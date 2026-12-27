@@ -12,9 +12,9 @@ export function spot(u, v, roll, bend) {
   if (bend < 1e-4) return [x, (v - .5) * h, z]; const b = bend * TAU, Q = h / b, p = (v - .5) * b; return [(Q + x) * Math.cos(p) - Q + Q * bend * bend, (Q + x) * Math.sin(p), z];
 }
 export const project = ([x, y, z], M, size) => { const X = M[0] * x + M[1] * y + M[2] * z, Y = M[3] * x + M[4] * y + M[5] * z, Z = M[6] * x + M[7] * y + M[8] * z, k = 3 / (3 + Z) * size; return { x: X * k, y: Y * k, z: Z }; };
-// tex: square canvas. o: {x, y, size, roll, bend, M, dough: colour of the back}
-export function donut(c, tex, { x, y, size, roll = 1, bend = 1, M = I3, dough = '#d98a3d', lw = 5, nu = 20, nv = 44 }) {
-  if (size < 4) return; const P = [], T = tex.width, W = nu + 1, closed = roll > .999 && bend > .999; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(project(spot(i / nu, j / nv, roll, bend), M, size));
+// tex: square canvas. o: {x, y, size, roll, bend, M, slip: how far the skin has rolled through the hole, in turns, dough: colour of the back}
+export function donut(c, tex, { x, y, size, roll = 1, bend = 1, M = I3, slip = 0, dough = '#d98a3d', lw = 5, nu = 20, nv = 44 }) {
+  if (size < 4) return; const P = [], T = tex.width, W = nu + 1, closed = roll > .999 && bend > .999; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(project(spot(i / nu + slip, j / nv, roll, bend), M, size));
   const Q = [], front = new Uint8Array(nu * nv); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = j * W + i, a = P[k], b = P[k + 1], d = P[k + W], e = P[k + W + 1], s = (e.x - a.x) * (d.y - b.y) - (e.y - a.y) * (d.x - b.x), f = s > 0; front[j * nu + i] = f ? 1 : 0; if (f || !closed) Q.push({ i, j, a, b, d, e, f, z: a.z + b.z + d.z + e.z }); }
   c.save(); c.translate(x, y); c.lineCap = c.lineJoin = 'round'; const sw = T / nu, sh = T / nv, wrapU = roll > .999, wrapV = bend > .999, on = (i, j) => { if (i < 0 || i >= nu) { if (!wrapU) return -1; i = (i + nu) % nu; } if (j < 0 || j >= nv) { if (!wrapV) return -1; j = (j + nv) % nv; } return front[j * nu + i]; };
   // ink wherever the surface turns away from the eye, or ends; a touch nearer than its patch, so that neighbours do not nibble at it
@@ -26,6 +26,12 @@ export function donut(c, tex, { x, y, size, roll = 1, bend = 1, M = I3, dough = 
     else { c.fillStyle = c.strokeStyle = dough; c.lineWidth = 1.2; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineTo(e.x, e.y); c.lineTo(d.x, d.y); c.closePath(); c.fill(); c.stroke(); }
   } c.restore();
 }
-export const spinner = () => ({ M: mul(rx(-.95), I3), v: { x: 0, y: 0 }, held: null,
-  update(dt, idle = .35, tumble = 0) { if (this.held) return; this.M = mul(mul(ry(this.v.x * dt), rx(this.v.y * dt)), this.M); const k = Math.exp(-2.2 * dt); this.v.x *= k; this.v.y *= k; tumble *= 1 + 7 * (1 - Math.abs(this.M[8])) ** 4; /* hurry past the dull side view */ this.M = mul(rx(tumble * dt), mul(this.M, rz(idle * dt))); },
+// A doughnut in the hand. Left alone it turns, and its skin rolls through the hole like a smoke ring, so every side comes past and the hole is always in view.
+// see: a spot {x, y} on the sheet to bring round to the front.
+const wrap = (a, T) => a - T * Math.round(a / T);
+export const spinner = () => ({ M: rx(-.85), v: { x: 0, y: 0 }, held: null, slip: 0, t: 0,
+  update(dt, { spin = .4, roll = .07, see = null } = {}) {
+    this.t += dt; if (this.held) return; this.M = mul(mul(ry(this.v.x * dt), rx(this.v.y * dt)), this.M); const k = Math.exp(-2.2 * dt); this.v.x *= k; this.v.y *= k; const M = this.M, s = M[8] < 0 ? -1 : 1, t = this.t;
+    const X = .4 * Math.sin(t * .31), Y = .68 + .16 * Math.cos(t * .23), L = Math.hypot(X, Y, .75) / s, q = 1.4 * dt; this.M = mul(mul(ry((M[8] * X - M[2] * .75) / L * q), rx((M[5] * .75 - M[8] * Y) / L * q)), M); // lean back to where it looks best
+    if (see) { this.slip += wrap((s > 0 ? .5 : 0) - see.x - this.slip, 1) * Math.min(1, dt * 3); this.M = mul(this.M, rz(wrap(Math.atan2(-this.M[7], -this.M[6]) - (see.y - .5) * TAU, TAU) * Math.min(1, dt * 1.6))); } else { this.slip += roll * dt; this.M = mul(this.M, rz(spin * dt)); } },
   grab(p) { this.held = p; this.v = { x: 0, y: 0 }; }, drag(p, R, dt = .016) { const dx = (p.x - this.held.x) / R, dy = (p.y - this.held.y) / R; this.held = p; this.M = mul(mul(ry(-dx), rx(dy)), this.M); this.v = { x: clamp(lerp(this.v.x, -dx / dt, .3), -9, 9), y: clamp(lerp(this.v.y, dy / dt, .3), -9, 9) }; }, drop() { this.held = null; } });

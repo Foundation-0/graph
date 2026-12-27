@@ -25,6 +25,7 @@ export default {
   face(ctx, t, pal) {},                     // its emblem on the map, inside a circle of radius ~80 at 0,0; iconic at 50px
   gift(ctx, r, t) {},                       // what the hero wears after finishing. Hero: black circle radius r at 0,0, eyes at y≈-.15r, legs from y≈.7r to 1.55r. Drawn BEHIND the body.
                                             //   taken: dot = party hat (top), walk = red shoes. Yours is assigned in your brief; keep it to its own place so all fourteen can be worn at once.
+                                            //   `WORN` in js/world.js says who is drawn over whom. Look at the full outfit before you settle.
   words: [{ id, word?, say, ground?, mini(ctx, t, pal) {} }],  // id unique in the game; word is spelled in graph-letters (a-z 0-9 ! ? . = + - '), short;
                                             //   say ≤ 12 plain words; mini = a looping living picture inside radius ~75 on paper white, t in seconds from 0
   rooms: [g => hooks, ...],                 // 4 to 6 rooms
@@ -66,3 +67,11 @@ Joy: `g.sparks(x,y,n,colors?)`, `g.shout('word')`, `S.pluck(e)`, `S.boop(n)`, `S
 
 `tests/play/<id>.js` plays every room of your world with a real pointer, at laptop and phone size, through to the win: see `tests/play/walk.js`.
 Run `SHOTS=/some/dir JOBS=1 ROOM=3 node tests/play/<id>.js`, and **look at the pictures** (before, middle, after, at both sizes). Add `play.shot('name')` mid-room and mid-proof.
+
+`node tests/play/journey.js` walks from the title to the finale (map, waking neighbours, presents, words, Back, reload). Run it after touching the map, `world.js`, `save.js` or the title.
+
+## Between the worlds
+
+- **The map** (`js/map.js`) fits itself to the screen: `at` in `worlds/index.js` is all a world needs. A world opens when a neighbour has two rooms done, and wakes up in front of the player the next time the map is seen.
+- **The finale** (`js/finale.js`) begins by itself once every world is done, and the eye on the map plays it again. It flies out of the first dot's eye until only that dot is left, alone, as in room one. Then it is the player's move.
+- **Addresses:** `#walk-3`, `#map`, `#playground`. A world opened from the map sits on top of it in the browser's history, so Back goes to the map.

@@ -19,8 +19,9 @@ await playWorld('disguises', {
       const n = await p.eval(() => dot.g.stage.nodes.length); await p.wait(500); await p.shot(`dis-4-${k}`);
       const bad = await p.eval(() => { const h = dot.world.level.hint()[0].from.w; return h.i; });
       if (!k) { await p.tap((i, S) => S.nodes.find(n => n.w.i !== i), bad); await p.wait(900); await p.shot('dis-4-wrong'); await p.wait(1200); }
+      await p.until(() => dot.world.level.hint().length, null, 40000); // it has stopped talking
       await p.tap((i, S) => S.nodes.find(n => n.w.i === i), bad); await p.wait(1250); await p.shot(`dis-4-${k}-same`); await p.wait(800); await p.shot(`dis-4-${k}-odd`); await p.wait(1000); await p.shot(`dis-4-${k}-tell`);
-      if (k < 2) await p.until(n => dot.g.stage.nodes.length !== n && dot.world.level.hint().length, n);
+      if (k < 2) await p.until(n => dot.g.stage.nodes.length !== n && dot.world.level.hint().length, n, 40000);
     }
   },
   async 5(p) { await follow(p, () => dot.g.stage.nodes.every(n => n.seat != null) && dot.g.stage.edges.filter(e => e.lit).length === 7); await p.shot('dis-5-seven'); await p.bell(); await p.wait(1700); await p.shot('dis-5-p1'); await p.wait(1700); await p.shot('dis-5-p2'); await p.wait(1700); await p.shot('dis-5-p3'); await p.wait(1700); await p.shot('dis-5-p4'); await p.wait(1900); await p.shot('dis-5-p5'); },

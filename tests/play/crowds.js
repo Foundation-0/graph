@@ -12,13 +12,13 @@ const claim = (ok, what) => { if (!ok) { console.log('FALSE', what); process.exi
 
 const speed = 2;
 await playWorld('crowds', {
-  async 1(p) {
-    await p.tap((_, S, g) => ({ x: 0, y: 0 })); await p.wait(200); // too early: he wants a guess first
-    await p.drag((_, S, g) => dot.world.level.hint()[0].from(), (_, S, g) => ({ x: -Math.min(g.hw - 46, 560) * .12, y: g.hh - 60 }));
-    for (let run = 0; run < 3 && !await p.eval(() => dot.world.won); run++) {
-      const q = await p.px(() => ({ x: 0, y: -60 })); await p.page.mouse.move(q.x, q.y); await p.page.mouse.down(); for (const k of ['early', 'mid', 'late']) { await p.wait(1700); await p.shot(`crowds-1-${p.page.viewportSize().width}-${run}${k}`); }
-      await p.until(() => /guessed|nothing|half/.test(document.getElementById('say').textContent) || dot.world.won, null, 40000); await p.page.mouse.up(); await p.wait(400); await p.shot(`crowds-1-${p.page.viewportSize().width}-${run}done`); await p.until(() => /new night|once more/.test(document.getElementById('say').textContent) || dot.world.won, null, 20000);
-    }
+  async 1(p) { // hold the cloud until a giant wakes; then guess; then see the same moment again
+    const W = p.page.viewportSize().width, hold = async run => {
+      const q = await p.px(() => ({ x: 30, y: -40 })); await p.page.mouse.move(q.x, q.y); await p.page.mouse.down(); for (const k of ['early', 'mid', 'late']) { await p.wait(1700); await p.shot(`crowds-1-${W}-${run}${k}`); }
+      await p.until(() => /then, at line|guessed|the same moment/.test(document.getElementById('say').textContent) || dot.world.won, null, 40000); await p.page.mouse.up(); await p.wait(400); await p.shot(`crowds-1-${W}-${run}done`);
+    };
+    await hold(0); await p.until(() => /new night/.test(document.getElementById('say').textContent), null, 20000); await p.tap(() => ({ x: 0, y: 0 })); await p.wait(200); if (await p.eval(() => !/guess/.test(document.getElementById('say').textContent))) throw Error('he wants a guess first');
+    await p.eval(() => { const h = dot.world.level.hint()[0]; dot.H = [h.from(), h.to()]; }); await p.drag(() => dot.H[0], () => dot.H[1]); await hold(1); await p.until(() => dot.world.won || /one more night/.test(document.getElementById('say').textContent), null, 20000); if (!await p.eval(() => dot.world.won)) await hold(2);
   },
   async 2(p) {
     const w = p.page.viewportSize().width; await p.wait(1200); await p.shot(`crowds-2-${w}-whisper`); await p.wait(1500);
@@ -32,7 +32,8 @@ await playWorld('crowds', {
   async 4(p) {
     const w = p.page.viewportSize().width, give = async f => { for (let k = 0; k < 4; k++) { await p.eval(f, k); await p.tap((_, S) => S.nodes[kid]); await p.wait(200); } };
     await p.bell(); await p.wait(900); await give(k => { globalThis.kid = [35, 34, 33, 32][k]; }); await p.wait(1300); await p.shot(`crowds-4-${w}-yawn`); await p.wait(1500); await p.shot(`crowds-4-${w}-lost`); await p.until(() => !dot.g.stage.locked);
-    await give(() => { globalThis.kid = dot.world.level.hint()[0].from.i; });
+    await p.drag((_, S, g) => ({ x: g.tall ? -26 : -Math.min(g.hw * 2 - 420, 760) / 2 - 72, y: -g.hh + (g.tall ? 110 : 40) }), (_, S) => dot.world.level.hint()[0].from); await p.wait(200); // a mug can be carried over, too
+    for (let k = 0; k < 3; k++) { await p.eval(() => { globalThis.kid = dot.world.level.hint()[0].from.i; }); await p.tap((_, S) => S.nodes[kid]); await p.wait(200); }
   },
   async 5(p) {
     const w = p.page.viewportSize().width;

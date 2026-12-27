@@ -42,7 +42,7 @@ export default {
   },
   face(ctx, t) { ouroboros(ctx, 0, 0, 62, 23, t, RED); },
   gift(ctx, r, t) { // someone has been shot by a fact
-    const w = Math.sin(t * 3.1) * r * .04, a = { x: r * .3, y: r * .22 }, b = { x: r * 1.72, y: r * .8 + w }, L = dist(a, b), x = (b.x - a.x) / L, y = (b.y - a.y) / L; rope(ctx, [a, b], { color: '#e0a05a', w: r * .13, edge: r * .07 });
+    const w = Math.sin(t * 3.1) * r * .04, a = { x: r * .3, y: r * .12 }, b = { x: r * 1.86, y: r * .42 + w }, L = dist(a, b), x = (b.x - a.x) / L, y = (b.y - a.y) / L; rope(ctx, [a, b], { color: '#e0a05a', w: r * .13, edge: r * .07 });
     for (const [s, col] of [[1, RED], [-1, RED]]) for (let i = 0; i < 3; i++) { const o = L - r * (.02 + i * .2), px = a.x + x * o, py = a.y + y * o, P = new Path2D(); P.moveTo(px - x * r * .2, py - y * r * .2); P.lineTo(px + x * r * .1 - y * s * r * .32, py + y * r * .1 + x * s * r * .32); P.lineTo(px + x * r * .26 - y * s * r * .28, py + y * r * .26 + x * s * r * .28); P.lineTo(px, py); P.closePath(); print(ctx, P, { fill: i === 1 ? PAPER : col, lw: r * .07, off: 0 }); }
   },
   words: [
@@ -78,24 +78,25 @@ function errand(g) {
   S.on.drawNode = (c, n) => { if (n.i === HOME) { house(c, n.x, n.y - n.hop, 1.25 + n.squash); return true; } if (n.i === SHOP) { print(c, blob(n.x, n.y, 42, { shape: 'flower', seed: 2 }), { fill: YEL, lw: 4.5 }); if (!got) cake(c, n.x, n.y - n.hop - 2, 1, g.t); return true; } return false; };
   return {
     over(c, t) { const w = S.walker; if (!w) return; const y = w.y - (w.lift ?? w.node.r * .9 + w.r * .6); if (got) cake(c, w.x, y - 42, .85, t); if (sky) { const by = y - (got ? 130 : 96); c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(w.x, y - 18); c.lineTo(w.x, by + 36); c.stroke(); print(c, blob(w.x, by, 40, { shape: 'egg', seed: 3, sy: 1.1 }), { fill: RED, lw: 4.5 }); } },
-    hint() { if (!S.walker || S.locked || over) return []; const at = S.walkerAt.i, p = G.shortestPath(gr, at, goal, { directed: true }); return p ? p.slice(1, 4).map((v, i) => ({ from: N[p[i]], to: N[v] })) : null; },
+    hint() { if (!S.walker || S.locked || over) return []; const at = S.walkerAt.i, p = G.shortestPath(gr, at, goal, { directed: true }); if (!p) { const e = S.edges.find(x => x.a.i === at); return e ? [{ from: e.a, to: e.b }] : null; } return p.slice(1, 4).map((v, i) => ({ from: N[p[i]], to: N[v] })); }, // trapped: keep walking, somebody will come
   };
 }
 
 // 2 ── six legs, eight garments. An arrow means before.
 function dressing(g) {
   const T = WEAR, n = T.ids.length, all = orders(T), S = g.newStage({ move: false, r: 40 }), spot = ([u, v]) => g.tall ? { x: lerp(-g.hw + 62, g.hw - 62, u), y: lerp(g.hh * .16, g.hh - 60, v) } : { x: lerp(-g.hw * .06, g.hw - 62, u), y: lerp(-g.hh + 86, g.hh - 60, v) };
-  const N = T.ids.map((id, i) => S.node({ ...spot(T.pos[i]), id2: id, i, seed: i + 4 })), worn = []; T.edges.forEach(([a, b]) => S.edge(N[a], N[b])); S.phys.spring = 0; const fly = [], fling = []; let mood = 'calm', oops = 0, row = 0;
+  const N = T.ids.map((id, i) => S.node({ ...spot(T.pos[i]), id2: id, i, seed: i + 4 })), worn = []; T.edges.forEach(([a, b]) => S.edge(N[a], N[b])); S.phys.spring = 0; const fly = [], fling = []; let from = null, mood = 'calm', oops = 0, row = 0;
   const place = () => g.tall ? { x: -8, y: -g.hh * .5, k: Math.min(g.hw * 2 / 400, g.hh / 450) } : { x: -g.hw * .57, y: 24, k: Math.min(g.hw * .86 / 400, g.hh * 2 / 440) };
   g.say('dress somebody. an arrow means: before.'); g.ghost([{ from: N[0] }]);
   const need = i => T.edges.filter(([a, b]) => b === i && !N[a].done).map(e => e[0]), JOKE = { pants: 'superman.', shirt: i => T.ids[i] === 'tie' ? 'where did the tie go?' : 'very summer.', socks: 'socks outside. bold.', tie: 'the tie wants to be seen.', trousers: 'over the shoes? ambitious.' };
-  const send = async (i, fat) => { const f = { i, t: 0, fat }; fly.push(f); g.sound.whoosh(.2); await g.wait(.34); fly.splice(fly.indexOf(f), 1); worn.push({ id: T.ids[i], t: 0, fat, i }); g.sound.pop(worn.length); return worn[worn.length - 1]; };
+  const send = async (i, fat) => { const f = { i, t: 0, fat, from: fat ? null : from }; from = null; fly.push(f); g.sound.whoosh(.2); await g.wait(.34); fly.splice(fly.indexOf(f), 1); worn.push({ id: T.ids[i], t: 0, fat, i }); g.sound.pop(worn.length); return worn[worn.length - 1]; };
   S.on.tap = async m => {
-    if (m.done || m.off || row) return; const i = m.i, miss = need(i);
+    if (m.done || m.off || row) { from = null; return; } const i = m.i, miss = need(i);
     if (!miss.length) { m.done = m.off = true; if (oops) g.say(''); await send(i); mood = 'happy'; g.sound.note(worn.length + 2, .3); g.after(.7, () => { mood = 'calm'; }); if (N.every(x => x.done) && worn.length === n) finish(); return; }
     oops++; S.locked = true; const bad = [i, ...miss]; bad.forEach(k => { N[k].off = true; }); await send(i); for (const k of miss) await send(k, true); mood = 'dizzy'; g.sound.boing(); const J = JOKE[T.ids[miss[0]]]; g.say(typeof J === 'function' ? J(i) : J); S.edges.forEach(e => { if (e.b.i === i && miss.includes(e.a.i)) e.hot = g.t; });
-    await g.wait(1.5); g.sound.no(); for (const k of bad) { const w = worn.findIndex(x => x.i === k); fling.push({ ...worn[w], t: 0, s: k % 2 ? 1 : -1 }); worn.splice(w, 1); } mood = 'calm'; await g.wait(.45); bad.forEach(k => { N[k].off = false; S.boop(N[k]); }); S.locked = false;
+    await g.wait(1.3); g.sound.no(); for (const k of bad) { const w = worn.findIndex(x => x.i === k); fling.push({ ...worn[w], t: 0, s: k % 2 ? 1 : -1 }); worn.splice(w, 1); } mood = 'calm'; await g.wait(.45); bad.forEach(k => { N[k].off = false; S.boop(N[k]); }); S.locked = false;
   };
+  S.on.drop = (m, p) => { from = p; S.on.tap(m); }; // dragged on is as good as tapped
   async function finish() { // the wardrobe lines up in the order it was put on
     row = 1; mood = 'love'; g.sparks(place().x, place().y, 26); await g.wait(.9); g.say('your order, in a line. every arrow points forward.'); const order = worn.map(w => w.i), line = () => order.forEach((k, j) => { const f = j / (n - 1), a = g.tall ? { x: lerp(-g.hw + 48, g.hw - 48, f), y: g.hh * .62 } : { x: lerp(-g.hw * .1, g.hw - 48, f), y: g.hh * .24 }; N[k].hx = a.x; N[k].hy = a.y; }); lined = line; line(); N.forEach(x => { x.off = false; }); const at = k => order.indexOf(k); g.tween({ k: 0 }, { k: 1 }, .8, ease.inOut, f => { N.forEach(x => { x.r = lerp(40, 33, f); }); S.edges.forEach(e => { e.bow = f * (at(e.b.i) - at(e.a.i)); }); row = 1 + f; }); g.sound.chord([0, 2, 4, 6, 8, 10, 12], .08); await g.wait(2.7);
     const tot = [...Array(n)].reduce((p, _, i) => p * (i + 1), 1); g.win({ say: `${all} right ways to get dressed. ${(tot - all).toLocaleString('en')} wrong ones.`, words: ['topological'] });
@@ -105,7 +106,7 @@ function dressing(g) {
   return {
     update(dt) { for (const w of worn) w.t += dt; for (const f of fly) f.t += dt; for (const f of fling) f.t += dt; while (fling[0]?.t > 1) fling.shift(); },
     under(c, t) { const p = place(), hop = mood === 'love' ? Math.abs(Math.sin(t * 6)) * 14 : 0; c.fillStyle = '#5fc0ea'; c.beginPath(); c.ellipse(p.x, p.y + 204 * p.k, 190 * p.k, 20 * p.k, 0, 0, TAU); c.fill(); c.save(); c.translate(p.x + 20 * p.k, p.y - hop); c.scale(p.k, p.k); somebody(c, worn, t, mood === 'love' ? 'happy' : mood); c.restore(); },
-    over(c, t) { const p = place(); for (const f of fly) { const a = N[f.i], q = ease.inOut(clamp(f.t / .34)); c.save(); c.translate(lerp(a.x, p.x, q), lerp(a.y, p.y, q) - Math.sin(q * Math.PI) * 90); c.rotate(q * TAU); c.scale(1 + q * 1.4, 1 + q * 1.4); ICON[T.ids[f.i]](c, t); c.restore(); } for (const f of fling) { const a = N[f.i], q = clamp(f.t / .45); if (q < 1) { c.save(); c.translate(lerp(p.x, a.x, q), lerp(p.y, a.y, q) - Math.sin(q * Math.PI) * 160); c.rotate(f.t * 14 * f.s); c.scale(2.2 - q * 1.2, 2.2 - q * 1.2); ICON[f.id](c, t); c.restore(); } } },
+    over(c, t) { const p = place(), P = S.press, d = P?.moved && P.n; if (d && !d.done && !d.off) { c.save(); c.translate(P.p.x, P.p.y - 10); c.scale(1.7, 1.7); ICON[d.id2](c, t); c.restore(); } for (const f of fly) { const a = f.from ?? N[f.i], q = ease.inOut(clamp(f.t / .34)); c.save(); c.translate(lerp(a.x, p.x, q), lerp(a.y, p.y, q) - Math.sin(q * Math.PI) * 90); c.rotate(q * TAU); c.scale(1 + q * 1.4, 1 + q * 1.4); ICON[T.ids[f.i]](c, t); c.restore(); } for (const f of fling) { const a = N[f.i], q = clamp(f.t / .45); if (q < 1) { c.save(); c.translate(lerp(p.x, a.x, q), lerp(p.y, a.y, q) - Math.sin(q * Math.PI) * 160); c.rotate(f.t * 14 * f.s); c.scale(2.2 - q * 1.2, 2.2 - q * 1.2); ICON[f.id](c, t); c.restore(); } } },
     hint() { const m = N.find(x => !x.done && !need(x.i).length); return m && !row ? [{ from: m }] : []; }, resize() { if (lined) lined(); else N.forEach((x, i) => { const p = spot(T.pos[i]); x.hx = p.x; x.hy = p.y; }); },
   };
 }
@@ -116,7 +117,7 @@ function morning(g) {
   const need = i => T.edges.filter(([a, b]) => b === i && !N[a].done).map(e => e[0]);
   g.say('monday. do everything on the list.'); g.ghost([{ from: N[0] }]);
   S.on.tap = m => { if (m.done || walk) return; const miss = need(m.i); if (!miss.length) { m.done = true; S.hop(m); g.sparks(m.x, m.y, 10); g.sound.note(N.filter(x => x.done).length * 2, .3); return; }
-    hits++; g.sound.no(); S.shake(m); const a = N[miss[0]]; S.hop(a); const e = S.between(a, m)[0]; e.hot = g.t; S.pluck(e, 1, true); g.say(`no ${T.say[m.i].replace(/^a /, '')} before ${T.say[miss[0]].replace(/^a /, 'the ')}.`); if (hits === 6) g.after(1.8, () => g.say('cannot be done? then ring the bell.')); };
+    hits++; g.sound.no(); S.shake(m); const a = N[miss[0]]; S.hop(a); const e = S.between(a, m)[0]; e.hot = g.t; S.pluck(e, 1, true); g.say(`no ${T.say[m.i].replace(/^a /, '')} before ${T.say[miss[0]].replace(/^a /, 'the ')}.`); if (hits === 6) g.after(1.8, () => g.say('cannot be done? then ring the bell.')); }; S.on.drop = m => S.on.tap(m); // a wobbly tap is still a tap
   S.on.drawNode = thing(g, S);
   S.on.drawEdge = (c, e) => { const hot = e.hot && g.t - e.hot < 1.2, gone = e.a.done; shaft(c, e.a, e.b, { color: red.has(e) || hot ? RED : gone ? '#bfeeff' : PAPER, w: red.has(e) ? 14 : hot ? 12 : 8, ra: e.a.r - 4, rb: e.b.r + 8, line: gone ? '#5fa9c9' : INK }); return true; };
   const back = i => { const L = need(i); return L.length ? L[L.length - 1] : -1; }; // somebody who has to come first, and has not
@@ -138,14 +139,14 @@ function morning(g) {
 function tournament(g) {
   const TOTAL = 7, S = g.newStage({ r: 36 }), beat = Array.from({ length: TOTAL }, () => Array(TOTAL).fill(false)), who = [['#a7a29a', 7, 'blob'], [PAPER, 16, 'square'], [RED, 4, 'dot'], ['#ffd400', 23, 'flower'], ['#7a45e0', 25, 'tri'], ['#00b8a9', 31, 'cloud'], ['#ff8fd0', 38, 'egg']];
   for (const [a, b] of G.pairs(TOTAL)) { const w = Math.random() < .5; beat[a][b] = w; beat[b][a] = !w; } for (const [a, b] of [[0, 2], [2, 1], [1, 0]]) { beat[a][b] = true; beat[b][a] = false; } // the first three are stone, paper, scissors
-  const add = i => { const n = S.node({ x: 0, y: 0, i, color: who[i][0], seed: who[i][1], shape: who[i][2] }); return n; }, row = [0, 2, 1].map(add); let wait = null, held = null, gap = -1, busy = true, demo = null, tries = 0, done = false; const all = { k: 0 };
+  const add = i => { const n = S.node({ x: 0, y: 0, i, color: who[i][0], seed: who[i][1], shape: who[i][2] }); return n; }, row = [0, 2, 1].map(add); let wait = null, held = null, gap = -1, busy = true, demo = null, tries = 0, done = false; const all = { k: 0 }, round = { k: 0 };
   const N = () => S.nodes, slot = (k, m) => { const f = m > 1 ? k / (m - 1) * 2 - 1 : 0, w = Math.min(1, m / 6.4); return g.tall ? { x: -g.hw * .48, y: f * (g.hh - 64) * w } : { x: f * (g.hw - 64) * w, y: -g.hh * .34 }; }, home = () => g.tall ? { x: g.hw * .56, y: 0 } : { x: 0, y: g.hh * .62 };
   const lay = () => { const inRow = row.filter(n => n !== held), m = inRow.length + (gap >= 0 ? 1 : 0); inRow.forEach((n, k) => { const p = slot(gap >= 0 && k >= gap ? k + 1 : k, m); n.hx = p.x; n.hy = p.y; }); if (wait && wait !== held) { const p = home(); wait.hx = p.x; wait.hy = p.y; } }; lay(); N().forEach(n => { n.x = n.hx; n.y = n.hy; n.mood = 'happy'; });
   const good = () => row.every((n, k) => !k || beat[row[k - 1].i][n.i]);
   const arrive = async () => { // walks in, fights everybody, sits down. The very last one loses twice first, so there is something to watch
     busy = true; const n = add(N().length), last = N().length === TOTAL; if (last) row.forEach((m, k) => { if (k < 3) { beat[n.i][m.i] = k === 2; beat[m.i][n.i] = k < 2; } }); const p = home(); n.x = g.tall ? g.hw + 90 : p.x; n.y = g.tall ? p.y : g.hh + 160; n.hx = p.x; n.hy = p.y; n.known = 0; wait = n; lay(); g.sound.whoosh(.3); await g.wait(.55); for (const m of row) { const w = beat[n.i][m.i]; n.x += (m.x - n.x) * .3; n.y += (m.y - n.y) * .3; S.boop(m, 1.6); S.boop(n, 1.4); n.known++; (w ? m : n).shakeT = .3; g.sound.note(w ? 9 : 2, .28); await g.wait(.2); } busy = false;
   };
-  g.say('stone beats scissors beats paper beats stone.'); g.after(2.6, async () => { await arrive(); g.say('someone new. squeeze them in: each must beat the next.'); g.ghost(hint()); });
+  g.say('stone beats scissors beats paper beats stone.'); g.tween(round, { k: 1 }, .8, ease.out); g.after(3.2, async () => { g.tween(round, { k: 0 }, .5); await arrive(); g.say('someone new. squeeze them in: each must beat the next.'); g.ghost(hint()); });
   S.on.move = n => { if (busy || done) return; held = n; const m = row.filter(x => x !== n).length, p = g.pointer ?? n, L = g.tall ? p.y : p.x, off = g.tall ? Math.abs(p.x - slot(0, 1).x) : Math.abs(p.y - slot(0, 1).y); if (off > (g.tall ? 150 : 150)) gap = -1; else { gap = 0; for (let k = 0; k < m; k++) { const q = slot(k, m); if ((g.tall ? q.y : q.x) < L) gap = k + 1; } } lay(); };
   S.on.drop = async n => {
     if (busy || done) { held = null; gap = -1; lay(); return; } const was = row.indexOf(n), into = gap; held = null; gap = -1; if (into < 0) { lay(); return; } if (was >= 0) row.splice(was, 1); row.splice(into, 0, n); if (n === wait) wait = null; lay(); g.sound.pop(into);
@@ -164,6 +165,7 @@ function tournament(g) {
   return {
     under(c, t) {
       if (all.k && !held) for (let i = 0; i < row.length; i++) for (let j = i + 2; j < row.length; j++) { const a = row[i], b = row[j], d = j - i, up = beat[a.i][b.i], W = (g.tall ? -1 : 1) * d * (g.tall ? 86 : 88) * all.k; up ? shaft(c, a, b, { color: PAPER, w: 4, line: null, ra: 40, rb: 42, bow: W, alpha: all.k }) : shaft(c, b, a, { color: BLUE, w: 4, line: null, ra: 40, rb: 42, bow: -W, alpha: all.k }); } // every other fight, for the record
+      if (round.k > .01 && !all.k) { const [a, , b] = row; shaft(c, b, a, { color: PAPER, w: 8, ra: 40, rb: 46, bow: 180, alpha: round.k }); } // paper beats stone: no strongest one, and still a line
       const n = held ?? wait; const V = row.filter(x => x !== held); // who beats whom, for whoever is being placed
       if (n && gap >= 0) for (const [m, before] of [[V[gap - 1], 1], [V[gap], 0]]) { if (!m) continue; const w = beat[n.i][m.i], ok = w !== !!before; w ? shaft(c, n, m, { color: ok ? YEL : RED, w: 11, ra: 40, rb: 46 }) : shaft(c, m, n, { color: ok ? YEL : RED, w: 11, ra: 40, rb: 46 }); }
       else if (n) V.forEach((m, k) => { if (n.known !== undefined && n === wait && k >= n.known) return; const w = beat[n.i][m.i], dim = demo && demo.at !== k; w ? shaft(c, n, m, { color: YEL, w: 8, ra: 40, rb: 46, alpha: dim ? .35 : 1 }) : shaft(c, m, n, { color: BLUE, w: 8, ra: 40, rb: 46, alpha: dim ? .35 : 1 }); });
@@ -194,6 +196,7 @@ function fame(g) {
   S.on.drawEdge = (c, e) => { const hot = e.a !== e.was, P = S.pts(e), m = P[6], q = ease.inOut(1 - e.turn), a = Math.PI * (1 - q), Q = e.turn > 0 ? P.map(p => ({ x: m.x + (p.x - m.x) * Math.cos(a) - (p.y - m.y) * Math.sin(a), y: m.y + (p.x - m.x) * Math.sin(a) + (p.y - m.y) * Math.cos(a) })) : P, bad = e.hot && g.t - e.hot < .8; march(c, Q, g.t, { color: hot ? '#ff8fd0' : '#d8f4ff', w: hot ? 17 : 12, from: e.a.r, to: e.b.r, gap: 26, speed: bad ? 200 : 40, ink: hot ? INK : '#2b7ea3' }); return true; };
   return {
     update(dt) { for (const e of S.edges) e.turn = Math.max(0, e.turn - dt * 3); N.forEach((x, i) => { x.r += (size(rank[i]) - x.r) * Math.min(1, dt * 1.4); if (!won || i !== me) x.mood = i === best() ? 'happy' : i === me ? 'sad' : 'calm'; }); for (const f of F) { f.q += dt / 1.15 * f.sp; if (f.q >= 1.45) { f.at = f.to; go(f); } } },
+    up() { const P = S.press; if (P?.e && P.moved) { S.press = null; if (!S.locked) S.on.tapEdge(P.e); return true; } }, // an arrow dragged round is an arrow turned
     over(c, t) {
       const pts = S.edges.map(e => S.pts(e)), ix = new Map(S.edges.map((e, i) => [e, i])); c.fillStyle = INK; c.beginPath();
       for (const f of F) { let x, y; const a = N[f.at], b = N[f.to], w = Math.sin(f.h * 7.3) * 7; if (f.q >= 1) { const R = b.r * (.35 + f.r * .95); x = b.x + Math.cos(f.a + f.r * 9) * R; y = b.y + Math.sin(f.a + f.r * 9) * R - Math.abs(Math.sin(t * 9 + f.h)) * 9; } else if (f.e) { const P = pts[ix.get(f.e)], q = clamp(f.q) * 12, i = Math.min(11, Math.floor(q)); x = lerp(P[i].x, P[i + 1].x, q - i) + w; y = lerp(P[i].y, P[i + 1].y, q - i) - Math.abs(Math.sin(f.q * 16 + f.h)) * 15 + w * .5; } else { x = lerp(a.x, b.x, f.q); y = lerp(a.y, b.y, f.q) - Math.sin(f.q * Math.PI) * 170; } c.moveTo(x + 3.6, y); c.arc(x, y, 3.6, 0, TAU); } c.fill();

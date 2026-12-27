@@ -7,6 +7,12 @@ export const boil = { f: 0, amp: 1 }; // set once per frame by the game
 export const FONT = '"Shantell Sans", "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif';
 
 const j = (seed, i) => hash(seed, i, boil.f) * boil.amp;
+// Hundreds of outlines are drawn every frame, so the two that matter (blob, rope) make no garbage and share what never changes.
+const X = new Float64Array(512), Y = new Float64Array(512), tables = new Map();
+function table(shape, seed, n) { // cos, sin and radius all the way round
+  const f = SHAPES[shape] ?? SHAPES.dot, key = shape === 'blob' ? shape + n + '|' + seed : shape + n; let T = tables.get(key); if (T) return T; if (tables.size > 600) tables.clear();
+  T = new Float64Array(n * 3); for (let i = 0; i < n; i++) { const a = i / n * TAU; T[i * 3] = Math.cos(a); T[i * 3 + 1] = Math.sin(a); T[i * 3 + 2] = f(a, seed); } tables.set(key, T); return T;
+}
 
 // Body shapes: radius as a function of angle. All stay close to 1 so hit-testing by circle works.
 export const SHAPES = {
@@ -25,13 +31,12 @@ export const SHAPES = {
 
 // Closed wobbly outline as a Path2D. opts: shape, seed, n, amp (share of r), sx, sy, rot
 export function blob(x, y, r, { shape = 'dot', seed = 1, n = 22, amp = .022, sx = 1, sy = 1, rot = 0 } = {}) {
-  const f = SHAPES[shape] ?? SHAPES.dot, pts = [], c = Math.cos(rot), s = Math.sin(rot);
-  if (shape !== 'dot' && n < 34) n = 34;
-  for (let i = 0; i < n; i++) {
-    const a = i / n * TAU, q = r * f(a, seed) * (1 + amp * j(seed, i)), px = Math.cos(a) * q * sx, py = Math.sin(a) * q * sy;
-    pts.push({ x: x + px * c - py * s, y: y + px * s + py * c });
-  }
-  return smooth(pts, true);
+  n = Math.min(512, Math.round(shape !== 'dot' && n < 34 ? 34 : n));
+  const T = table(shape, seed, n), c = Math.cos(rot), s = Math.sin(rot), P = new Path2D(), k = amp * boil.amp;
+  for (let i = 0; i < n; i++) { const q = r * T[i * 3 + 2] * (k ? 1 + k * hash(seed, i, boil.f) : 1), px = T[i * 3] * q * sx, py = T[i * 3 + 1] * q * sy; X[i] = x + px * c - py * s; Y[i] = y + px * s + py * c; }
+  P.moveTo((X[n - 1] + X[0]) / 2, (Y[n - 1] + Y[0]) / 2);
+  for (let i = 0; i < n; i++) { const m = i + 1 < n ? i + 1 : 0; P.quadraticCurveTo(X[i], Y[i], (X[i] + X[m]) / 2, (Y[i] + Y[m]) / 2); }
+  P.closePath(); return P;
 }
 // Smooth Path2D through points.
 export function smooth(p, closed = false) {
@@ -56,7 +61,10 @@ export function print(ctx, path, { fill, line = INK, lw = 4, off = 3 } = {}) {
 export const wobbly = (pts, seed = 1, amp = 1.2) => pts.map((p, i) => ({ x: p.x + amp * j(seed, i * 2), y: p.y + amp * j(seed, i * 2 + 1) }));
 // A hand-drawn line through points: coloured core with an ink edge.
 export function rope(ctx, pts, { color = PAPER, w = 7, line = INK, edge = 3.5, seed = 1, amp = 1.2, dash, cap = 'round' } = {}) {
-  const P = smooth(wobbly(pts, seed, amp));
+  const n = pts.length, P = new Path2D(), k = amp * boil.amp; if (!n) return P;
+  let x = pts[0].x, y = pts[0].y; if (k) { x += k * hash(seed, 0, boil.f); y += k * hash(seed, 1, boil.f); } P.moveTo(x, y); // smooth(wobbly(pts)), in one go
+  for (let i = 1; i < n; i++) { let u = pts[i].x, v = pts[i].y; if (k) { u += k * hash(seed, i * 2, boil.f); v += k * hash(seed, i * 2 + 1, boil.f); } if (i > 1) P.quadraticCurveTo(x, y, (x + u) / 2, (y + v) / 2); x = u; y = v; }
+  P.lineTo(x, y);
   ctx.lineCap = cap; ctx.lineJoin = 'round';
   if (dash) ctx.setLineDash(dash);
   if (line && edge) { ctx.strokeStyle = line; ctx.lineWidth = w + edge * 2; ctx.stroke(P); }
@@ -89,7 +97,7 @@ export function squiggle(x, y, len, { waves = 4, amp = 9, rot = 0, phase = 0 } =
   return pts;
 }
 export function checker(ctx, x, y, w, h, n, m, a, b) {
-  for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { ctx.fillStyle = (i + k) % 2 ? a : b; if (ctx.fillStyle && ((i + k) % 2 ? a : b)) ctx.fillRect(x + i * w / n, y + k * h / m, w / n + .5, h / m + .5); }
+  for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { const c = (i + k) % 2 ? a : b; if (c) { ctx.fillStyle = c; ctx.fillRect(x + i * w / n, y + k * h / m, w / n + .5, h / m + .5); } }
 }
 export function text(ctx, str, x, y, size, { color = INK, align = 'center', weight = 700, base = 'middle', rot = 0, outline } = {}) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
@@ -101,10 +109,11 @@ export const mix = (a, b, f) => {
   const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b);
   return '#' + A.map((v, i) => Math.round(lerp(v, B[i], f)).toString(16).padStart(2, '0')).join('');
 };
+let HAND;
 // A little pointing hand: how the game shows a move without words.
 export function hand(ctx, x, y, s, down = 0) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(-.35 - down * .1); ctx.scale(s * (1 - down * .1), s * (1 - down * .1));
-  const P = new Path2D('M-6 2 C-8 -4 6 -5 6 2 L7 24 C12 18 20 20 20 27 C27 24 33 28 32 34 C38 33 42 38 41 44 L39 62 C36 78 8 80 0 68 L-17 46 C-22 38 -12 32 -6 40 Z');
+  const P = HAND ??= new Path2D('M-6 2 C-8 -4 6 -5 6 2 L7 24 C12 18 20 20 20 27 C27 24 33 28 32 34 C38 33 42 38 41 44 L39 62 C36 78 8 80 0 68 L-17 46 C-22 38 -12 32 -6 40 Z');
   print(ctx, P, { fill: PAPER, lw: 3.5, off: 0 });
   ctx.restore();
 }

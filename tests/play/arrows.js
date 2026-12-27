@@ -10,7 +10,8 @@ await playWorld('arrows', {
   },
   async 2(p) {
     for (const [i, s] of [[1, 'super'], [5, 'tie'], [3, 'shoes']]) { await p.tap(node, i); await p.wait(700); await snap(p, `2-${s}`); await idle(p); await p.wait(100); }
-    for (const i of [7, 4, 2, 0, 1]) { await p.tap(node, i); await p.wait(120); } await p.wait(300); await snap(p, '2-half'); for (const i of [3, 5, 6]) { await p.tap(node, i); await p.wait(120); }
+    await p.drag(node, (_, S, g) => g.tall ? { x: 0, y: -g.hh * .5 } : { x: -g.hw * .57, y: 24 }, 7); await p.until(() => dot.g.stage.nodes[7].done); // dragging clothes on works too
+    for (const i of [4, 2, 0, 1]) { await p.tap(node, i); await p.wait(120); } await p.wait(300); await snap(p, '2-half'); for (const i of [3, 5, 6]) { await p.tap(node, i); await p.wait(120); }
   },
   async 3(p) {
     if (await p.eval(async () => (await import('/js/graph.js')).topo(dot.g.stage.graph()))) throw Error('this list should be impossible');

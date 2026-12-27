@@ -30,7 +30,7 @@ const count = (g, S) => S.nodes.forEach((n, i) => g.after(.25 + i * .13, () => {
 // The proof. Every glove leaves its arm and lines up in twos; somebody is left over. st.row describes what is drawn.
 async function parade(g, S, A, st, { quick = 1, y = 0, line } = {}) {
   A.shut = true; for (const e of [...S.edges]) A.letGo(e, true); S.nodes.forEach(n => { n.mood = 'wow'; }); A.calm = true; await g.wait(.45);
-  const H = A.all.filter(h => !h.gone), m = Math.ceil(H.length / 2), W = g.hw * 2 - 40, per = W / m > 62 ? m : Math.ceil(m / 2), rows = Math.ceil(m / per), gap = Math.min(96, W / per), size = Math.min(1.5, gap / 56), row = st.row = { m: [], n: H.length, size }, band = (rows - 1) * 95 + 75 * size + 62; // the crowd steps back to make room
+  const H = A.all.filter(h => !h.gone), m = Math.ceil(H.length / 2), W = g.hw * 2 - 40, per = W / m > 62 ? m : Math.ceil(m / 2), rows = Math.ceil(m / per), gap = Math.min(96, W / per), size = Math.min(1.5, gap / 56), row = st.row = { m: [], n: H.length, size }, band = (rows - 1) * 95 + 75 * size + 84; // the crowd steps back to make room
   S.nodes.forEach(n => { if (Math.abs(n.hy - y) < band) g.tween(n, { hy: clamp(y + (n.hy < y ? -1 : 1) * band, 58 - g.hh, g.hh - 58) }, .5); });
   H.forEach((h, i) => { const k = i >> 1, r = Math.floor(k / per), inRow = Math.min(per, m - r * per), top = i % 2 === 0, x = (k % per - (inRow - 1) / 2) * gap, cy = y + (r - (rows - 1) / 2) * 190; g.after(i * .05 * quick, () => { h.loose = size; h.at = { x, y: cy + (top ? -46 : 46) * size }; h.turn = top ? TAU / 4 : -TAU / 4; h.flip = 1; g.sound.pop(i % 9); }); if (top) row.m[k] = { x, y: cy, h, on: 0 }; else row.m[k].o = h; });
   await g.wait(H.length * .05 * quick + .9); if (line) g.say(line);
@@ -67,7 +67,7 @@ export default {
   bells: 3,
   rooms: [
     g => { // hello, hand
-      const S = g.newStage({ r: g.tall ? 56 : 48 }), A = new Arms(g, S), at = [[-.34, -.42], [.62, -.2], [.12, .66], [-.8, .52]], N = [S.node({ u: -.42, v: 0, color: SKIN[0], seed: 72 }), S.node({ u: .42, v: 0, color: SKIN[1], seed: 80 })]; let act = 0; g.say('two empty hands.'); A.grow(N[0], 1, .3); A.grow(N[1], 1, .5);
+      const S = g.newStage({ r: g.tall ? 56 : 48 }), A = new Arms(g, S), at = [[-.34, -.42], [.62, -.2], [.12, .66], [g.tall ? -.64 : -.8, .52]], N = [S.node({ u: -.42, v: 0, color: SKIN[0], seed: 72 }), S.node({ u: .42, v: 0, color: SKIN[1], seed: 80 })]; let act = 0; g.say('two empty hands.'); A.grow(N[0], 1, .3); A.grow(N[1], 1, .5);
       const st = party(g, S, A, { onFull() {
         if (act === 1) return; if (act === 2) { count(g, S); return g.win({ say: 'every hand held.', words: ['degree'] }); }
         act = 1; g.sound.win(); N.forEach(n => S.hop(n)); g.say('there.');
@@ -82,7 +82,7 @@ export default {
       return hooks(A, { hint: () => st.hint(), nope: { truth: false, tease: 'it can be done. feed the greedy ones first.' } });
     },
     g => { // eleven hands
-      const W = [3, 3, 2, 2, 1], S = g.newStage({ r: g.tall ? 54 : 48 }), A = new Arms(g, S), P = [[-.05, -.86], [.84, -.3], [.6, .8], [-.62, .8], [-.86, -.28]], N = P.map(([u, v], i) => S.node({ u, v, color: SKIN[[1, 0, 6, 2, 4][i]], seed: [66, 12, 25, 41, 57][i] })), show = {}; N.forEach((n, i) => A.grow(n, W[i], .2 + i * .1)); g.say('same again. fill every hand.');
+      const W = [3, 3, 2, 2, 1], S = g.newStage({ r: g.tall ? 54 : 48 }), A = new Arms(g, S), P = [[-.05, -.86], [g.tall ? .66 : .84, -.3], [.6, .8], [-.62, .8], [g.tall ? -.62 : -.86, -.28]], N = P.map(([u, v], i) => S.node({ u, v, color: SKIN[[1, 0, 6, 2, 4][i]], seed: [66, 12, 25, 41, 57][i] })), show = {}; N.forEach((n, i) => A.grow(n, W[i], .2 + i * .1)); g.say('same again. fill every hand.');
       const st = party(g, S, A, { onStuck(k, left) { A.all.forEach(h => { h.lone = !h.e; }); g.say(left > 1 ? 'left hanging. let go, try another way.' : ['so close. one hand left.', 'one hand left. again?', 'always one.', 'if you think it cannot be done, ring the bell.'][Math.min(3, k - 1)]); } }), ch = S.on.change; S.on.change = () => { A.all.forEach(h => { h.lone = false; }); ch(); };
       return hooks(A, { hint: () => st.hint(true), over: c => paradeOver(c, show), nope: { truth: true, after: { say: 'every line has two ends. hands only come in twos.', words: ['handshake'] }, async proof() {
         g.say('every grip takes two hands.'); for (const e of [...S.edges]) { S.pluck(e, 1.6); S.boop(e.a); S.boop(e.b); await g.wait(.22); } await g.wait(1);
@@ -97,7 +97,7 @@ export default {
       return hooks(A, {
         hint() { // head for the half-way staircase: 0 1 2 2 3 (or any four kinds), then the bell
           if (new Set(N.map(n => S.degree(n))).size >= 4) return [{ from: g.unit(centre('b-nope')) }]; const want = [[0, 1], [0, 2], [0, 3], [1, 2]], miss = want.find(([a, b]) => !S.linked(N[a], N[b])), extra = S.edges.find(e => !want.some(([a, b]) => (e.a === N[a] && e.b === N[b]) || (e.b === N[a] && e.a === N[b]))); return extra ? [{ from: () => S.at(extra, .5) }] : miss ? [{ from: N[miss[0]], to: N[miss[1]] }] : []; },
-        over(c, t) { if (!pr.a) return; for (let i = 0; i < 5; i++) { const f = ease.back(clamp(pr.a * 5 - i)); if (f <= 0) continue; const p = stool(i), out = pr.gone === i ? pr.fall : 0; c.save(); c.translate(p.x, p.y + 38 + out * 130); c.rotate(out * 1.3); c.scale(f, f); c.globalAlpha = 1 - out; for (const k of [-1, 1]) rope(c, [{ x: k * 20, y: 0 }, { x: k * 33, y: 50 }], { color: '#8d2f60', w: 8, edge: 3.5 }); print(c, blob(0, 0, 50, { sy: .34, n: 16, seed: i }), { fill: LOOK[i].color, lw: 4, off: 2 }); text(c, i, 0, 32, 36, { color: PAPER, outline: INK, weight: 800 }); c.restore(); }
+        over(c, t) { if (!pr.a) return; for (let i = 0; i < 5; i++) { const f = ease.back(clamp(pr.a * 5 - i)); if (f <= 0) continue; const p = stool(i), out = pr.gone === i ? Math.max(0, pr.fall) : 0; c.save(); c.translate(p.x, p.y + 38 + out * 130); c.rotate(out * 1.3); c.scale(f, f); c.globalAlpha = 1 - out; for (const k of [-1, 1]) rope(c, [{ x: k * 20, y: 0 }, { x: k * 33, y: 50 }], { color: '#8d2f60', w: 8, edge: 3.5 }); print(c, blob(0, 0, 50, { sy: .34, n: 16, seed: i }), { fill: LOOK[i].color, lw: 4, off: 2 }); text(c, i, 0, 32, 36, { color: PAPER, outline: INK, weight: 800 }); c.restore(); }
           for (const s of pr.sit) critter(c, { ...LOOK[s.d], ...s, y: s.y - s.up, r: 36, mood: s.mood ?? 'calm' }, t); },
         nope: { truth: true, after: { say: 'at every party, two people have equally many friends.', words: ['pigeonhole'] }, async proof() {
           A.shut = true; for (const e of [...S.edges]) A.letGo(e, true); dress(); const m = Math.min(g.hw, g.hh) * (g.tall ? .66 : .46), cy = g.hh * (g.tall ? -.32 : -.4); N.forEach((n, i) => { const [x, y] = G.make.cycle(5).pos[i]; g.tween(n, { hx: x * m, hy: cy + y * m, r: g.tall ? 48 : 38 }, .7); });
@@ -105,7 +105,9 @@ export default {
           const sit = (d, k = 0) => { const p = stool(d), s = { d, x: p.x + k, y: p.y, up: 420, seed: LOOK[d].seed }; pr.sit.push(s); g.sound.whoosh(.2); return g.tween(s, { up: 0 }, .45, ease.in).then(() => g.sound.pop(d)); };
           g.say('number four holds everyone.'); sit(4); for (let i = 1; i < 5; i++) { A.shut = false; const e = S.edge(N[0], N[i]); A.hold(e); A.shut = true; S.pluck(e); dress(); await g.wait(.28); } await g.wait(1.4);
           g.say('number zero holds no one.'); await sit(0); await g.wait(.9); g.say('but number four is holding everyone!'); pr.sit.forEach(s => { s.mood = 'grr'; }); for (let k = 0; k < 4; k++) { const n = N[1 + k]; S.shake(n); Object.assign(n, LOOK[0], { glyph: 0, mood: 'wow' }); g.after(.3, () => { Object.assign(n, LOOK[1], { glyph: 1, mood: 'dizzy' }); S.boop(n, 1.6); }); S.pluck(S.edges[k], 2); g.sound.no(); await g.wait(.42); } await g.wait(1);
-          g.say('they can never be at the same party.'); pr.gone = 0; pr.fall = 0; const z = pr.sit.find(s => s.d === 0); z.mood = 'wow'; g.sound.sweep(700, 90, .7, .2, 'triangle'); g.tween(z, { up: -260 }, .8, ease.in); await g.tween(pr, { fall: 1 }, .8, ease.in); await g.wait(1);
+          g.say('they can never be at the same party.'); // one of the two has to go; it does not matter which
+          const [four, z] = [4, 0].map(d => pr.sit.find(s => s.d === d)), out = s => { pr.gone = s.d; pr.fall = 0; s.mood = 'wow'; g.sound.sweep(700, 90, .7, .2, 'triangle'); g.tween(s, { up: -260 }, .8, ease.in); return g.tween(pr, { fall: 1 }, .8, ease.in); };
+          await out(four); z.mood = 'happy'; await g.wait(.5); g.sound.boing(); z.mood = 'grr'; four.mood = 'grr'; g.tween(four, { up: 0 }, .35, ease.back); await g.tween(pr, { fall: 0 }, .35, ease.back); await g.wait(.3); await out(z); four.mood = 'happy'; await g.wait(.9);
           g.say('four stools. five dots.'); pr.sit = pr.sit.filter(s => s !== z); for (const d of [1, 2, 3]) { sit(d); await g.wait(.2); } await g.wait(.7); const s4 = pr.sit.find(s => s.d === 2); g.tween(s4, { x: s4.x - 25 }, .3); await sit(2, 25); pr.sit.filter(s => s.d === 2).forEach(s => { s.mood = 'wow'; }); g.sound.boing(); await g.wait(2.2);
         } },
       });

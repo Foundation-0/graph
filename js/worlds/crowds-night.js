@@ -52,7 +52,7 @@ export function tidy(g, w, h, tries = 3) { let best = null, bad = Infinity; for 
 
 // ── the night
 export const pal = { ground: '#17131f', ink: '#fffdf6', shade: ['#221b30', '#1e182a', '#2a2240'], hues: ['#ffd400', '#ff4f9a', '#35d6bd', '#ff6a3d', '#8f8bff'] };
-export const DIM = ['#463a6b', '#34496b', '#5d3658', '#2f5557'], HUSH = '#3a3158';
+export const HUSH = '#3a3158';
 // Roofs of a town that was drawn after midnight. Kept as one path per screen size, because it never moves.
 let roofs = null;
 function skyline(F) {
@@ -84,9 +84,9 @@ export function mug(ctx, x, y, s, t = 0, full = true) {
   ctx.restore();
 }
 export function crown(ctx, x, y, s, { fill = '#ffd400', line = INK, rot = 0 } = {}) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); print(ctx, new Path2D('M-17 9 L-20 -12 L-9 -2 L0 -17 L9 -2 L20 -12 L17 9 Z'), { fill, line, lw: 4, off: 0 }); ctx.restore(); }
-export function cloud(ctx, x, y, r, { fill = PAPER, line = INK, wet = false, t = 0 } = {}) {
+export function cloud(ctx, x, y, r, { fill = PAPER, line = INK, wet = false, asleep = false } = {}) {
   ctx.save(); ctx.translate(x, y); const P = new Path2D(); P.moveTo(-r, r * .3); P.bezierCurveTo(-r * 1.5, -r * .3, -r * .8, -r * .8, -r * .5, -r * .5); P.bezierCurveTo(-r * .3, -r * 1.2, r * .5, -r * 1.1, r * .5, -r * .5); P.bezierCurveTo(r * 1.1, -r * .8, r * 1.5, -r * .1, r, r * .3); P.closePath(); print(ctx, P, { fill, line, lw: 3.5, off: 0 });
-  ctx.fillStyle = INK; for (const k of [-.3, .3]) { ctx.beginPath(); ctx.arc(k * r, -r * .16, r * .1, 0, TAU); ctx.fill(); } ctx.strokeStyle = INK; ctx.lineWidth = r * .09; ctx.lineCap = 'round'; ctx.beginPath(); wet ? ctx.arc(0, r * .1, r * .1, 0, TAU) : ctx.arc(0, -r * .04, r * .16, .4, Math.PI - .4); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = ctx.strokeStyle = INK; ctx.lineWidth = r * .08; for (const k of [-.3, .3]) { ctx.beginPath(); asleep ? ctx.arc(k * r, -r * .22, r * .12, .15 * Math.PI, .85 * Math.PI) : ctx.arc(k * r, -r * .16, r * .1, 0, TAU); asleep ? ctx.stroke() : ctx.fill(); } ctx.lineWidth = r * .09; ctx.lineCap = 'round'; ctx.beginPath(); wet ? ctx.arc(0, r * .1, r * .1, 0, TAU) : ctx.arc(0, -r * .04, r * .16, .4, Math.PI - .4); ctx.stroke(); ctx.restore();
 }
 // Hundreds of eyes in four strokes. each(i) → [x, y, r, open] ; look = pointer or null.
 export function eyes(ctx, n, each, look, t) {

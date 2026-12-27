@@ -33,7 +33,8 @@ await playWorld('ripples', {
   },
   async 3(p) {
     await p.tap(node, 0); await p.wait(1500); await snap(p, '3-mid'); await p.until(() => dot.g.stage.nodes[2].ghost === false, null, 30000); await p.wait(300); await snap(p, '3-hide');
-    await p.drag(node, () => dot.world.level.hint()[0].to(), 2); await p.wait(1800); await snap(p, '3-worm'); await p.wait(2600); await snap(p, '3-graph');
+    await p.drag(node, (_, S, g) => g.tall ? { x: -.5 * (g.hw - 72), y: 235 - g.hh } : { x: 235 - g.hw, y: -.5 * (g.hh - 72) }, 2); // one square from the start: a tie is not a win
+    await p.until(() => /tie/.test(document.getElementById('say').textContent)); await p.until(() => dot.g.stage.nodes[2].ghost === false); await p.wait(200); if (await p.eval(() => dot.world.won)) throw Error('a tie should not win'); await p.drag(node, () => dot.world.level.hint()[0].to(), 2); await p.wait(1800); await snap(p, '3-worm'); await p.wait(2600); await snap(p, '3-graph');
   },
   async 4(p) {
     const order = await p.eval(async () => { const G = await import('/js/graph.js'), d = G.dijkstra(dot.g.stage.graph(), 0); if (new Set(d.dist).size !== d.dist.length) throw Error('tie'); return d.order; });

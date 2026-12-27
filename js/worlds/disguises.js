@@ -50,7 +50,7 @@ const lay = (S, g, list) => list.map(([u, v], i) => { const p = g.tall ? [v, u] 
 
 // ── a square and a triangle sharing a dot. It is a fish. It is also a fox.
 const BEAST = { n: 6, edges: [[0, 1], [1, 2], [2, 3], [3, 0], [2, 4], [4, 5], [5, 2]] };
-const FISH = { ...BEAST, pos: [[-.92, .02], [-.2, -.5], [.36, 0], [-.2, .5], [.9, -.56], [.9, .56]] }, FOX = { ...BEAST, pos: [[0, -.36], [-.72, -.86], [0, .8], [.72, -.86], [-.36, .04], [.36, .04]] };
+const FISH = { ...BEAST, pos: [[-.92, .02], [-.2, -.5], [.36, 0], [-.2, .5], [.9, -.56], [.9, .56]] }, FOX = { ...BEAST, pos: [[0, -.47], [-.84, -.88], [0, .8], [.84, -.88], [-.22, -.06], [.22, -.06]] }; // the eyes stand well inside the ear-to-chin lines: a dot on a line would seem to hold it
 const SKIN = {
   fish: { fill: ORANGE, pts: [[-1.28, .02], [-.98, -.42], [-.3, -.98], [.3, -.44], [.46, -.12], [.72, -.96], [1.24, -.86], [1, 0], [1.24, .86], [.72, .96], [.46, .12], [.3, .44], [-.3, .98], [-.98, .42]] },
   fox: { fill: ORANGE, pts: [[0, 1.12], [-.34, .94], [-.74, .3], [-1.02, 0], [-.94, -.5], [-1.02, -1.3], [-.56, -1.06], [-.3, -.58], [0, -.62], [.3, -.58], [.56, -1.06], [1.02, -1.3], [.94, -.5], [1.02, 0], [.74, .3], [.34, .94]] },
@@ -165,16 +165,17 @@ export default {
           S.nodes.sort((a, b) => a.z - b.z); S.edges.sort((a, b) => a.a.z + a.b.z - b.a.z - b.b.z); S.edges.forEach(e => { e.w = clamp(6 + 4.5 * (e.a.z + e.b.z) / 2, 3, 11); e.color = PAPER; });
           bad = G.crossings(X, P); if (state === 'play') { calm = bad.length || moved < 20 ? 0 : calm + dt; if (calm > .3) flat(); }
         },
-        under(c) { X.faces.forEach((f, i) => { if (!glass[i] || state === 'free' && i === front) return; c.fillStyle = [ORANGE, TEAL, PINK, GOLD][paint[i]]; c.globalAlpha = state === 'free' ? .55 : 1; const mid = f.reduce((s, v) => ({ x: s.x + X0[v].x / f.length, y: s.y + X0[v].y / f.length }), { x: 0, y: 0 }); c.beginPath(); for (const v of f) c.lineTo(lerp(mid.x, X0[v].x, glass[i]), lerp(mid.y, X0[v].y, glass[i])); c.closePath(); c.fill(); c.globalAlpha = 1; }); },
+        under(c) { X.faces.forEach((f, i) => { if (!glass[i] || state === 'free' && i === front) return; c.fillStyle = [ORANGE, TEAL, PINK, GOLD][paint[i]]; c.globalAlpha = state === 'free' ? .75 : 1; const mid = f.reduce((s, v) => ({ x: s.x + X0[v].x / f.length, y: s.y + X0[v].y / f.length }), { x: 0, y: 0 }); c.beginPath(); for (const v of f) c.lineTo(lerp(mid.x, X0[v].x, glass[i]), lerp(mid.y, X0[v].y, glass[i])); c.closePath(); c.fill(); c.globalAlpha = 1; }); },
         over(c, t) { if (state === 'play') bad.forEach((q, i) => { const s = 15 + Math.sin(t * 9 + i * 2) * 2; print(c, blob(q.x, q.y, s, { shape: 'star', seed: i, n: 20, rot: i + t }), { fill: PINK, lw: 3.5, off: 0 }); }); },
       };
     },
     g => { // the line-up
       const S = g.newStage({ physics: 'free', r: 18, quiet: true }), who = [0, 1, 2, 3].map(i => ({ i, color: [PINK, TEAL, ORANGE, BLUE][i], trim: [GOLD, PINK, BLUE, GOLD][i], fall: 0, hop: 0, hv: 0, lean: 0, mood: 'calm' })); let R, round = 0, busy = false, glow = null, hands = 0;
-      const cell = w => { const wide = !g.tall, cw = wide ? g.hw / 2 : g.hw, x = wide ? (w.i - 1.5) * cw : (w.i % 2 - .5) * cw, y = wide ? (w.i % 2 ? 34 : 4) : (w.i < 2 ? -.5 : .5) * g.hh, r = wide ? Math.min(cw * .47, g.hh * .44) : Math.min(cw * .46, g.hh * .29); return { x: x + Math.sin(g.t * 1.3 + w.i * 2) * 5, y: y + (wide ? 62 : 74) - w.hop, r }; };
+      // A guest is 2.1 r wide and 3.6 r tall, hat to shoes. Four abreast or two by two, whichever makes them bigger.
+      const cell = w => { const W = g.full.w - 36, a = Math.min(W / 8.4, (g.hh * 2 - 30) / 3.66), b = Math.min(W / 4.2, g.hh / 3.66), row = a >= b, r = row ? a : b, gap = Math.min(W / (row ? 4 : 2), r * 2.5), x = row ? (w.i - 1.5) * gap : (w.i % 2 - .5) * gap, y = row ? (w.i % 2 ? 15 : -15) : (w.i < 2 ? -.5 : .5) * g.hh; return { x: x + Math.sin(g.t * 1.3 + w.i * 2) * 5, y: y + r * .35 - w.hop, r }; };
       const deal = () => {
         R = ROUNDS[round]; S.nodes = []; S.edges = []; busy = false; glow = null; hands = 0; const seat = shuffle([0, 1, 2, 3], rng(round * 7 + 5 + Math.floor(Math.random() * 1e4)));
-        who.forEach((w, i) => { const k = seat[i]; w.bad = k === 3; w.G = w.bad ? R.bad : R.g; w.pose = (w.bad ? R.fake : R.poses[k]).map(p => [...p]); w.fall = 0; w.mood = 'calm'; w.lean = 0; w.cleared = false; w.N = w.pose.map((_, j) => { const c = cell(w); return S.node({ x: c.x, y: c.y, w, j, r: R.g.n > 7 ? 15 : 20, color: w.color, face: undefined, seed: 40 + i * 13 + j, shape: 'dot' }); }); w.E = w.G.edges.map(([a, b], j) => S.edge(w.N[a], w.N[b], { w: 6, color: INK, line: INK, note: j })); });
+        who.forEach((w, i) => { const k = seat[i]; w.bad = k === 3; w.G = w.bad ? R.bad : R.g; w.pose = (w.bad ? R.fake : R.poses[k]).map(p => [...p]); w.fall = 0; w.mood = 'calm'; w.lean = 0; w.cleared = false; w.N = w.pose.map((_, j) => { const c = cell(w); return S.node({ x: c.x, y: c.y, w, j, r: 20, color: w.color, face: undefined, seed: 40 + i * 13 + j, shape: 'dot' }); }); w.E = w.G.edges.map(([a, b], j) => S.edge(w.N[a], w.N[b], { w: 6, color: INK, line: INK, note: j })); });
       };
       deal(); g.say(ROUNDS[0].ask);
       const paint = w => w.N.forEach((n, j) => g.after(j * .06, () => { n.color = pal.hues[j % 5]; S.boop(n); g.sound.note(j, .15); }));
@@ -189,12 +190,12 @@ export default {
         if (++round === ROUNDS.length) return g.win({ words: ['petersen'] }); await g.wait(1.4); who.forEach(x => { x.hv = 300; }); g.sound.whoosh(); await g.wait(.25); deal(); g.say(R.ask);
       }
       const at = p => who.find(w => { const c = cell(w); return Math.abs(p.x - c.x) < c.r * 1.05 && p.y > c.y - c.r * 2.1 && p.y < c.y + c.r * 1.35; });
-      S.on.tap = n => accuse(n.w); S.on.tapEdge = e => accuse(e.a.w); S.on.tapEmpty = p => { const w = at(p); if (w) accuse(w); }; S.on.drop = n => { const c = cell(n.w); n.w.pose[n.j] = [(n.x - c.x) / c.r / .74, (n.y - c.y) / c.r / .74]; };
+      S.on.tap = n => accuse(n.w); S.on.tapEdge = e => accuse(e.a.w); S.on.tapEmpty = p => { const w = at(p); if (w) accuse(w); }; S.on.drop = n => { const c = cell(n.w); n.w.pose[n.j] = [(n.x - c.x) / c.r / .7, (n.y - c.y) / c.r / .7]; };
       S.on.drawEdge = (c, e) => { rope(c, [e.a, e.b], { color: e.color, w: e.odd ? 8 : 5, edge: e.odd ? 3 : 0, seed: e.seed, amp: e.odd ? 3 : 1, dash: e.odd ? [9, 12] : undefined }); return true; };
       return {
-        update(dt) { const f = 1 - Math.exp(-dt * 7); for (const w of who) { w.hop += w.hv * dt; w.hv -= 2200 * dt; if (w.hop <= 0) { w.hop = 0; w.hv = 0; } const c = cell(w); for (const n of w.N) { const [x, y] = w.pose[n.j], q = { x: c.x + x * c.r * .74, y: c.y + y * c.r * .74 }; if (n.held) { const d = Math.hypot(n.x - c.x, n.y - c.y), m = c.r * .84; if (d > m) { n.x = c.x + (n.x - c.x) / d * m; n.y = c.y + (n.y - c.y) / d * m; } continue; } n.vx = n.vy = 0; n.x += (q.x - n.x) * f; n.y += (q.y - n.y) * f; } } },
+        update(dt) { const f = 1 - Math.exp(-dt * 7); for (const w of who) { w.hop += w.hv * dt; w.hv -= 2200 * dt; if (w.hop <= 0) { w.hop = 0; w.hv = 0; } const c = cell(w); for (const n of w.N) { n.r = c.r * (R.g.n > 7 ? .105 : .14); const [x, y] = w.pose[n.j], q = { x: c.x + x * c.r * .7, y: c.y + y * c.r * .7 }; if (n.held) { if (S.press) { n.x = S.press.p.x; n.y = S.press.p.y; } const d = Math.hypot(n.x - c.x, n.y - c.y), m = c.r * .8; if (d > m) { n.x = c.x + (n.x - c.x) / d * m; n.y = c.y + (n.y - c.y) / d * m; } continue; } n.vx = n.vy = 0; n.x += (q.x - n.x) * f; n.y += (q.y - n.y) * f; } } },
         under(c, t) { who.forEach(w => guest(c, cell(w), w, t, g.pointer)); if (glow) { c.fillStyle = GOLD; c.beginPath(); for (const j of glow.loop) c.lineTo(glow.w.N[j].x, glow.w.N[j].y); c.closePath(); c.fill(); c.strokeStyle = GOLD; c.lineWidth = 20; c.lineJoin = 'round'; c.stroke(); } },
-        over(c) { if (hands) for (const w of who) { const d = G.degrees(w.G); w.N.forEach((n, j) => { const big = d[j] > 3; print(c, blob(n.x + 15, n.y - 15, big ? 19 : 13, { n: 9, seed: j }), { fill: big ? GOLD : PAPER, lw: 3, off: 0 }); text(c, d[j], n.x + 15, n.y - 14, big ? 24 : 17, { weight: 800 }); }); } },
+        over(c) { if (hands) for (const w of who) { const d = G.degrees(w.G); w.N.forEach((n, j) => { const big = d[j] > 3, o = n.r * .75; print(c, blob(n.x + o, n.y - o, big ? 19 : 13, { n: 9, seed: j }), { fill: big ? GOLD : PAPER, lw: 3, off: 0 }); text(c, d[j], n.x + o, n.y - o + 1, big ? 24 : 17, { weight: 800 }); }); } },
         hint() { if (busy) return []; const w = who.find(x => x.bad); if (R.tell.hands) { const d = G.degrees(w.G), j = d.findIndex(x => x > 3); return G.adj(w.G)[j].map(({ to }) => ({ from: w.N[j], to: w.N[to] })); } const L = shortLoop(w.G, R.tell.loop); return L.map((j, i) => ({ from: w.N[j], to: w.N[L[(i + 1) % L.length]] })); },
       };
     },
@@ -203,7 +204,7 @@ export default {
       let best = 0, tries = 0, split = 0, tri = 0, sides = 0, count = null, hop = null;
       const st = shadow(g, S, HEX, { k: .84, onDrop: lit => { if (!st.seated()) return; tries++; best = Math.max(best, lit); if (tries === 1) g.say(`${['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][lit]} of nine. swap some.`); else if (lit === 7) g.say(tries > 5 ? 'seven again. think it cannot be done? ring the bell.' : 'seven of nine. so close.'); else if (tries === 5) g.say('if it cannot be done, ring the bell.'); } });
       let pose = null;
-      const home = s => ({ x: g.tall ? 0 : s * g.hw * .5, y: g.tall ? s * g.hh * .5 : 0 }), size = () => Math.min(g.hw, g.hh) * (g.tall ? .72 : .78), mine = i => { const c = home(-1), m = size() * .8; return { x: c.x + TUMBLE[pose][i][0] * m, y: c.y + TUMBLE[pose][i][1] * m }; };
+      const home = s => ({ x: g.tall ? 0 : s * g.hw * .5, y: g.tall ? s * g.hh * .5 : 0 }), size = () => Math.min(Math.min(g.hw, g.hh) * (g.tall ? .72 : .78), Math.max(g.hw, g.hh) * .55), mine = i => { const c = home(-1), m = size() * .8; return { x: c.x + TUMBLE[pose][i][0] * m, y: c.y + TUMBLE[pose][i][1] * m }; };
       const token = async (path, len) => { hop = { x: path[0]().x, y: path[0]().y - 60, h: 0 }; count = { n: 0, at: hop }; for (let i = 1; i <= len; i++) { const to = path[i % path.length], a = { ...hop }, q = { f: 0 }; await g.tween(q, { f: 1 }, .42, ease.inOut, () => { const p = to(); hop.x = lerp(a.x, p.x, q.f); hop.y = lerp(a.y, p.y - 60, q.f) - Math.sin(q.f * Math.PI) * 44; }); count.n = i; g.sound.note(2 + i * 2, .3); await g.wait(.16); } };
       return {
         hint() { if (split) return []; const m = nearest(PRISM, HEX).map, i = m.findIndex((j, i) => N[i].seat !== j); return i < 0 || S.nodes.every(n => n.seat != null) && st.lit === 7 ? [{ from: bellAt(g) }] : [{ from: N[i], to: () => st.at(m[i]) }]; },
@@ -218,7 +219,7 @@ export default {
           st.on = false; split = 1; pose = 0; N.forEach(n => { n.held = false; n.seat = null; n.mood = 'calm'; }); S.carry = null; S.edges.forEach(e => { e.color = PAPER; e.lit = e.off = false; e.w = 7; }); g.say('six dots, nine lines, three hands each. twins?'); g.sound.whoosh(); await g.wait(2.8);
           tri = 1; S.edges.slice(0, 3).forEach(e => { e.color = PINK; e.w = 11; }); g.say('here, three steps bring you home.'); await token([0, 1, 2].map(i => () => N[i]), 3); g.sound.chord([0, 2, 4]); await g.wait(1.5); hop = null;
           g.say('twist it how you like. three steps, home.'); for (const k of [1, 2, 3]) { pose = k; g.sound.whoosh(.25); await g.wait(1.05); } await g.wait(.5);
-          sides = 1; g.sound.chord([0, 3, 6]); g.say('over there, every line changes colour.'); await g.wait(2.2);
+          sides = 1; g.sound.chord([0, 3, 6]); g.say('over there, every line joins blue to gold.'); await g.wait(2.2);
           g.say('three steps: always the wrong colour. never home.'); await token([0, 3, 1, 4].map(i => () => st.at(i)), 3); g.sound.no(); await g.wait(2.6); hop = null; pose = 0;
         } },
       };

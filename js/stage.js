@@ -9,6 +9,7 @@ import { INK, PAPER, blob, print, rope, text } from './ink.js';
 import { critter, hero } from './critter.js';
 import { sound } from './sound.js';
 
+const CURVE = Array.from({ length: 13 }, (_, i) => { const f = i / 12, g = 1 - f; return [g * g, 2 * g * f, f * f]; });
 const PHYS = {
   jelly: { home: 55, spring: 16, repel: 0, centre: 0, damp: 7, fall: 0 },
   free: { home: 0, spring: 0, repel: 0, centre: 0, damp: 9, fall: 0 },
@@ -55,7 +56,7 @@ export class Stage {
   degree(n) { let d = 0; for (const e of this.edges) { if (e.a === n) d++; if (e.b === n) d++; } return d; }
   other(e, n) { return e.a === n ? e.b : e.a; }
   drop(e) { const i = this.edges.indexOf(e); if (i >= 0) { this.edges.splice(i, 1); this.fan(e.a, e.b); } }
-  remove(n) { for (const e of this.around(n)) this.drop(e); const i = this.nodes.indexOf(n); if (i >= 0) this.nodes.splice(i, 1); }
+  remove(n) { for (const e of this.around(n)) this.drop(e); const i = this.nodes.indexOf(n); if (i >= 0) this.nodes.splice(i, 1); for (const k of ['sel', 'carry', 'cursor']) if (this[k] === n) this[k] = null; if (this.press?.n === n) this.press = null; }
   // Plain {n, edges} for graph.js. Indices follow this.nodes / this.edges (after the filter).
   graph(filter = () => true) { const ix = new Map(this.nodes.map((n, i) => [n, i])); return { n: this.nodes.length, edges: this.edges.filter(filter).map(e => [ix.get(e.a), ix.get(e.b), e.weight ?? 1]) }; }
   // ── geometry
@@ -64,7 +65,7 @@ export class Stage {
     const { a, b } = e, L = dist(a, b) || 1, nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L;
     if (a === b) return Array.from({ length: 13 }, (_, i) => { const q = i / 12 * TAU, R = a.r; return { x: a.x + Math.sin(q) * R, y: a.y - R * .7 - (1 - Math.cos(q)) * R * .8 }; });
     const c = (e.curve ?? 0) + Math.sin(e.ph) * e.amp, cx = (a.x + b.x) / 2 + nx * c * 2, cy = (a.y + b.y) / 2 + ny * c * 2 + (e.sag ?? 0) * 2;
-    return Array.from({ length: 13 }, (_, i) => { const f = i / 12, g = 1 - f; return { x: g * g * a.x + 2 * g * f * cx + f * f * b.x, y: g * g * a.y + 2 * g * f * cy + f * f * b.y }; });
+    const P = new Array(13); for (let i = 0; i < 13; i++) { const [u, v, w] = CURVE[i]; P[i] = { x: u * a.x + v * cx + w * b.x, y: u * a.y + v * cy + w * b.y }; } return P;
   }
   at(e, f, from = e.a) { const p = this.pts(e); if (from === e.b && e.a !== e.b) f = 1 - f; const q = clamp(f) * 12, i = Math.min(11, Math.floor(q)); return { x: lerp(p[i].x, p[i + 1].x, q - i), y: lerp(p[i].y, p[i + 1].y, q - i) }; }
   hitNode(p, slop = 1.35) { let best = null, d = Infinity; for (const n of this.nodes) { if (n.ghost) continue; const q = dist(p, n), R = Math.max(n.r * slop, 24 / this.g.s); if (q < R && q < d) { d = q; best = n; } } return best; }
@@ -111,10 +112,14 @@ export class Stage {
   down(p) {
     if (this.locked) return;
     const n = this.hitNode(p), o = this.opts, e = n ? null : this.hitEdge(p);
-    this.press = { n, e, s: p, p, moved: false, trail: [p] };
+    this.lastP = p; /* or a quick swipe would begin where the last one ended */ this.press = { n, e, s: p, p, moved: false, trail: [p], ox: n ? n.x - p.x : 0, oy: n ? n.y - p.y : 0 };
     if (n) { this.boop(n, .7); if (!(o.walk && this.walker)) sound.note((n.note ?? this.nodes.indexOf(n)) % 12, .16, 0, .35); if (o.move && !o.link && !n.fixed) n.held = true; }
     this.swipe = [];
   }
+  // Where a held dot belongs: touched off-centre it does not jump, but slides under the finger as it is carried.
+  grip(p) { const P = this.press, k = P.s ? clamp(1 - dist(P.s, p) / 90) : 0; return this.g.inside({ x: p.x + (P.ox ?? 0) * k, y: p.y + (P.oy ?? 0) * k }); }
+  // The finger was taken away, not lifted: a carried dot is put down as usual, anything else is forgotten.
+  cancel() { const P = this.press; if (P && !(P.moved && P.n?.held)) { if (P.n) P.n.held = false; this.press = null; this.swipe = []; } }
   move(p) {
     const P = this.press, last = this.lastP ?? p; this.lastP = p; this.hover = this.hitNode(p);
     if (!P) { this.strum(last, p); return; }
@@ -126,14 +131,14 @@ export class Stage {
     else if (this.opts.cut) { this.swipe.push({ ...p, t: this.g.t }); this.slice(last, p); } else this.strum(last, p);
   }
   up(p) {
-    const P = this.press; this.press = null; if (!P) return; if (P.n) P.n.held = false; if (this.locked) return;
+    const P = this.press; if (!P) return; const at = this.grip(p); this.press = null; if (P.n) P.n.held = false; if (this.locked) return;
     if (P.n && this.opts.link && P.moved) {
       const t = this.hitNode(p);
       if (t && t !== P.n) this.tryLink(P.n, t);
       else if (!t && this.opts.birth) { const q = this.g.inside(p); if (this.on.birth?.(P.n, q) !== false) { const n = this.node({ x: q.x, y: q.y }); n.pop = 0; const e = this.edge(P.n, n); this.pluck(e); sound.pop(this.nodes.length % 8); this.on.born?.(n, e); this.on.change?.(); } }
       return;
     }
-    if (P.moved) { if (P.n && !this.opts.link && !P.n.fixed && this.opts.move) { const n = P.n, q = this.g.inside(p); n.x = q.x; n.y = q.y; n.vx = n.vy = 0; } if (P.n) this.on.drop?.(P.n, p); return; } // it lands where the finger is
+    if (P.moved) { if (P.n && !this.opts.link && !P.n.fixed && this.opts.move) { const n = P.n; n.x = at.x; n.y = at.y; n.vx = n.vy = 0; } if (P.n) this.on.drop?.(P.n, p); return; } // it lands where the finger is
     this.tap(P.n, P.e, p);
   }
   tap(n, e, p) {
@@ -146,7 +151,7 @@ export class Stage {
       this.pluck(e); if (this.opts.cut) this.tryCut(e); else this.on.tapEdge?.(e);
     } else { if (this.sel && this.opts.birth) { const a = this.sel; this.sel = null; this.press = { n: a, moved: true }; this.up(p); return; } this.sel = null; this.on.tapEmpty?.(p); }
   }
-  crossed(a, b) { const out = []; for (const e of this.edges) { if (e.hidden) continue; const P = this.pts(e); for (let i = 0; i < 12; i++) if (cross(a, b, P[i], P[i + 1], 1e-6)) { out.push([e, (i + .5) / 12]); break; } } return out; }
+  crossed(a, b) { const out = [], x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y); for (const e of this.edges) { if (e.hidden) continue; const A = e.a, B = e.b, far = e.amp + Math.abs(e.curve ?? 0) + Math.abs(e.sag ?? 0) + (A === B ? A.r * 4 : 1); if (Math.max(A.x, B.x) + far < x0 || Math.min(A.x, B.x) - far > x1 || Math.max(A.y, B.y) + far < y0 || Math.min(A.y, B.y) - far > y1) continue; const P = this.pts(e); for (let i = 0; i < 12; i++) if (cross(a, b, P[i], P[i + 1], 1e-6)) { out.push([e, (i + .5) / 12]); break; } } return out; }
   strum(a, b) { if (this.opts.quiet || a === b) return; for (const [e] of this.crossed(a, b)) this.pluck(e, clamp(dist(a, b) / 30, .25, 1)); }
   slice(a, b) { for (const [e, f] of this.crossed(a, b)) if (this.edges.includes(e)) this.tryCut(e, f); }
   // Arrow keys move a cursor; Enter touches. When dots can be dragged, Enter picks up and arrows carry.
@@ -174,9 +179,10 @@ export class Stage {
     for (const n of N) { n.ax = n.ay = 0; if (F.home) { n.ax += (n.hx - n.x) * F.home; n.ay += (n.hy - n.y) * F.home; } if (F.centre) { n.ax -= n.x * F.centre; n.ay -= n.y * F.centre; } n.ay += F.fall; }
     if (F.spring) for (const e of this.edges) { if (e.slack) continue; const { a, b } = e, L = dist(a, b) || 1, k = (L - (F.len ?? e.rest)) * F.spring / L, x = (b.x - a.x) * k, y = (b.y - a.y) * k; a.ax += x; a.ay += y; b.ax -= x; b.ay -= y; }
     if (F.repel) for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) { const a = N[i], b = N[j], dx = a.x - b.x || .1, dy = a.y - b.y || .1, q = Math.max(900, dx * dx + dy * dy), k = F.repel / q / Math.sqrt(q); a.ax += dx * k; a.ay += dy * k; b.ax -= dx * k; b.ay -= dy * k; }
-    const damp = Math.exp(-F.damp * dt);
+    const damp = Math.exp(-F.damp * dt), grip = 1 - Math.exp(-dt * 90); if (this.locked && this.press?.n?.held) { this.press.n.held = false; this.press = null; }
     for (const n of N) {
-      if (n.held && this.press) { const q = g.inside(this.press.p); n.vx = (q.x - n.x) / Math.max(dt, .008) * .3; n.vy = (q.y - n.y) / Math.max(dt, .008) * .3; n.x += (q.x - n.x) * Math.min(1, dt * 28); n.y += (q.y - n.y) * Math.min(1, dt * 28); }
+      if (n.held && this.press?.n !== n) n.held = false;
+      if (n.held) { const q = this.grip(this.press.p); n.vx = (q.x - n.x) / Math.max(dt, .008) * .3; n.vy = (q.y - n.y) / Math.max(dt, .008) * .3; n.x += (q.x - n.x) * grip; n.y += (q.y - n.y) * grip; }
       else if (!n.fixed && n !== this.carry && (F.home || F.spring || F.repel || F.centre || F.fall || n.vx || n.vy)) { n.vx = clamp((n.vx + n.ax * dt) * damp, -2500, 2500); n.vy = clamp((n.vy + n.ay * dt) * damp, -2500, 2500); n.x += n.vx * dt; n.y += n.vy * dt; if (!F.unbound) { const q = g.inside(n); if (q.x !== n.x) n.vx *= -.4; if (q.y !== n.y) n.vy *= -.4; n.x = q.x; n.y = q.y; } }
       n.sv += -n.squash * 420 * dt; n.sv *= Math.exp(-8 * dt); n.squash = clamp(n.squash + n.sv * dt, -.4, .4);
       if (n.hop > 0 || n.hv > 0) { n.hop += n.hv * dt; n.hv -= 1500 * dt; if (n.hop <= 0) { n.hop = 0; if (n.hv < -120) n.sv += 2; n.hv = 0; } }

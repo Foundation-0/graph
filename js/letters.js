@@ -34,7 +34,7 @@ export function fitSpell(str, maxW, maxH, top = 200) {
   let s = top; for (; s > 14; s *= .93) { const L = spell(str, s, maxW); if (L.w <= maxW && L.h <= maxH) return { ...L, size: s }; }
   return { ...spell(str, s, maxW), size: s };
 }
-// Springy letters: they shy away from the pointer, and can be plucked.
+// Springy letters: tint[i] colours a line; they shy away from the pointer, and can be plucked.
 export class Letters {
   constructor(str, maxW, maxH, { top, color = PAPER, dot = INK, line = INK, from = 1 } = {}) {
     Object.assign(this, fitSpell(str, maxW, maxH, top), { color, dot, line, age: 0 });
@@ -57,6 +57,6 @@ export class Letters {
 export function drawSpell(ctx, L, { color = PAPER, dot = INK, line = INK, grow = 1 } = {}) {
   const w = L.size * .13, g = ease.back(clamp(grow));
   // edge pass first, then colour, so joins look like one continuous stroke
-  for (const pass of [0, 1]) L.lines.forEach(([a, b], i) => { const p = L.dots[a], q = L.dots[b], m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; rope(ctx, [p, m, q], pass ? { color, w, edge: 0, line: null, seed: i, amp: w * .12 } : { color: line, w: w + L.size * .07, edge: 0, line: null, seed: i, amp: w * .12 }); });
+  for (const pass of [0, 1]) L.lines.forEach(([a, b], i) => { const p = L.dots[a], q = L.dots[b], m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; rope(ctx, [p, m, q], pass ? { color: L.tint?.[i] ?? color, w, edge: 0, line: null, seed: i, amp: w * .12 } : { color: line, w: w + L.size * .07, edge: 0, line: null, seed: i, amp: w * .12 }); });
   L.dots.forEach((d, i) => { ctx.fillStyle = dot; ctx.fill(blob(d.x, d.y, w * 1.02 * g, { n: 10, seed: i, amp: .08 })); });
 }
