@@ -13,9 +13,9 @@ export const wear = () => { g.gifts = Object.values(worlds).filter(w => w.gift &
 
 export const world = {
   enter(w, i = 0, { hello = i === 0 } = {}) { this.w = w; save.at = w.id; keep(); $('hud').hidden = false; wear(); this.room(i, hello); },
-  leave() { sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; this.level = null; },
+  leave() { this.ringing = g.rush = false; sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; this.level = null; },
   room(i, hello) {
-    const { w } = this; g.clear(); this.i = i; this.won = false; this.next = null; g.setPal(w.pal); sound.scale = w.scale ?? [0, 2, 4, 7, 9]; sound.root = w.root ?? 50; g.seed = i * 31 + w.id.length * 7;
+    const { w } = this; g.clear(); this.i = i; this.won = this.ringing = g.rush = false; this.next = null; g.setPal(w.pal); sound.scale = w.scale ?? [0, 2, 4, 7, 9]; sound.root = w.root ?? 50; g.seed = i * 31 + w.id.length * 7;
     $('b-next').hidden = $('b-nope').hidden = true; g.say(''); g.stage = null; this.level = null;
     const L = w.rooms[i](g) ?? {}; this.level = L; $('b-nope').hidden = !L.nope; $('b-hint').hidden = !L.hint; this.pips(); if (location.hash !== `#${w.id}-${i + 1}`) history.replaceState(null, '', `#${w.id}-${i + 1}`);
     if (hello) g.shout(w.name, { sec: 1 });
@@ -31,14 +31,14 @@ export const world = {
     };
     g.after(quiet ? .2 : .7, () => { $('b-next').hidden = false; });
   },
-  home() { g.toMap(this.w.id); },
+  home() { g.toMap(save.at); },
   // Ringing the bell: "this cannot be done".
   async nope() {
     const N = this.level?.nope; if (!N || this.won || g.layer || this.ringing) return; this.ringing = true; $('b-nope').hidden = true; sound.bell(); g.ghost(null); const at = this.level;
-    if (N.truth) { if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); add('bells', `${this.w.id}-${this.i + 1}`); await g.shout('nope!', { sec: .9 }); await N.proof?.(g); this.ringing = false; if (at === this.level) this.win(N.after ?? {}); }
+    if (N.truth) { if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); add('bells', `${this.w.id}-${this.i + 1}`); await g.shout('nope!', { sec: .9 }); g.rush = true; await N.proof?.(g); this.ringing = g.rush = false; if (at === this.level) this.win(N.after ?? {}); }
     else { await g.shout('hmm', { sec: .5 }); this.ringing = false; g.say(N.tease ?? 'it can be done. promise.'); $('b-nope').hidden = this.won; }
   },
-  hint() { const h = this.level?.hint?.(); if (h?.length) g.ghost(h); },
+  hint() { if (this.ringing || g.layer) return; const h = this.level?.hint?.(); if (h?.length) g.ghost(h); },
   update(dt) { if (!g.layer) this.level?.update?.(dt); },
   draw(ctx, t) { const { w, level: L } = this; w.backdrop ? w.backdrop(ctx, g.full, t, w.pal) : drift(ctx, g.full, t, w.pal, w.id.length); L?.under?.(ctx, t); g.stage?.draw(ctx); L?.over?.(ctx, t); },
   down(p) { if (this.level?.down?.(p) !== true) g.stage?.down(p); }, move(p) { if (this.level?.move?.(p) !== true) g.stage?.move(p); }, up(p) { if (this.level?.up?.(p) !== true) g.stage?.up(p); },
@@ -56,7 +56,7 @@ $('b-next').onclick = () => { sound.unlock(); world.next?.(); };
 export function reveal(w, x, done, { from = { x: 0, y: 0 } } = {}) {
   const pal = { ...w.pal, ground: x.ground ?? w.pal.hues[0] }, make = () => new Letters(x.word ?? x.id, g.full.w * .84, g.full.h * .2, { top: 130 });
   g.iris(from.x, from.y, pal.ground, () => {
-    $('hud').hidden = true; $('b-next').hidden = $('b-nope').hidden = true; g.say(x.say); let L = make(), over = false; const born = g.t;
+    g.jobs.clear(); $('hud').hidden = true; $('b-next').hidden = $('b-nope').hidden = true; g.say(x.say); let L = make(), over = false; const born = g.t;
     const end = () => { if (over || g.t - born < .5) return; over = true; sound.pop(4); $('b-next').hidden = true; $('hud').hidden = g.scene !== world; done(); };
     g.after(.9, () => { if (!over && g.layer === layer) { $('b-next').hidden = false; world.next = end; } });
     const layer = g.layer = {
@@ -70,7 +70,7 @@ export function reveal(w, x, done, { from = { x: 0, y: 0 } } = {}) {
 // The end of a world: the hero grows something new.
 function present(w, done) {
   g.iris(0, 0, w.pal.ground, () => {
-    const old = Object.values(worlds).filter(x => x !== w && x.gift && worldDone(x)).map(x => x.gift), born = g.t; let on = false, over = false; $('hud').hidden = true; g.say('a present.');
+    g.jobs.clear(); const old = Object.values(worlds).filter(x => x !== w && x.gift && worldDone(x)).map(x => x.gift), born = g.t; let on = false, over = false; $('hud').hidden = true; g.say('a present.');
     const end = () => { if (over || g.t - born < 1.6) return; over = true; $('b-next').hidden = true; done(); };
     g.after(1.1, () => { on = true; sound.win(); g.sparks(0, 0, 40); }); g.after(2, () => { $('b-next').hidden = false; world.next = end; });
     g.layer = {

@@ -52,7 +52,7 @@ export const g = {
     const top = short ? 54 : 66, bot = short ? 62 : 106, pw = W - 12, ph = H - top - bot, ow = this.hw, oh = this.hh;
     this.s = clamp(Math.min(pw, ph) / 700, .3, 1.6); this.ox = W / 2; this.oy = top + ph / 2; this.hh = ph / this.s / 2; this.hw = Math.min(pw / this.s / 2, this.hh * 1.75); this.hh = Math.min(this.hh, this.hw * 1.75);
     this.full = { x: -this.ox / this.s, y: -this.oy / this.s, w: W / this.s, h: H / this.s };
-    this.stage?.resize(ow, oh, this.hw, this.hh); this.scene?.resize?.();
+    this.stage?.resize(ow, oh, this.hw, this.hh); this.scene?.resize?.(); this.stage?.settle();
   },
   unit(e) { return { x: (e.clientX - this.ox) / this.s, y: (e.clientY - this.oy) / this.s }; },
   pixel(p) { return { x: p.x * this.s + this.ox, y: p.y * this.s + this.oy }; }, // for tests and DOM placement
@@ -74,16 +74,16 @@ export function drift(ctx, F, t, pal, seed = 1) {
   for (let i = 0; i < 5; i++) { const x = F.x + F.w * (.5 + .52 * hash(seed, i)) + Math.sin(t * .1 + i * 2) * 24, y = F.y + F.h * (.5 + .52 * hash(seed, i, 7)) + Math.cos(t * .13 + i) * 20, r = Math.min(F.w, F.h) * (.16 + .1 * (hash(seed, i, 3) + 1)); ctx.fillStyle = C[i % C.length]; const s = ['blob', 'dot', 'flower', 'tri', 'egg', 'cloud'][(i + seed) % 6]; ctx.save(); const a = boil.amp; boil.amp = 0; ctx.fill(blob(x, y, r, { shape: s, seed: i + seed, rot: t * .03 * (i % 2 ? 1 : -1), n: 40 })); boil.amp = a; ctx.restore(); }
 }
 
-let last = 0, slow = 0, frames = 0;
+let last = 0, slow = 0, frames = 0, id = null; // id: the one finger we listen to
 function frame(now) {
   requestAnimationFrame(frame); if (document.hidden) { last = now; return; }
-  const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, 1 / 24) * g.speed;
+  const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, 1 / 24) * g.speed * (g.rush && id !== null ? 3 : 1); // hold to hurry a proof along
   if (raw < .2) { slow = slow * .97 + raw * .03; if (++frames > 200 && slow > .03 && g.dpr > 1) { g.maxDpr = 1; frames = 0; g.resize(); } }
   g.t += dt; boil.f = Math.floor(g.t * (g.calm ? 1.5 : 7)) % 997; boil.amp = g.calm ? .35 : 1;
   const sub = Math.max(1, Math.ceil(dt / (1 / 50)));
   for (let i = 0; i < sub; i++) { for (const j of [...g.jobs]) j.run(dt / sub); g.stage?.update(dt / sub); }
   g.scene?.update?.(dt);
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = g.pal.ground; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.setLineDash([]); ctx.fillStyle = g.pal.ground; ctx.fillRect(0, 0, canvas.width, canvas.height);
   const k = g.dpr * g.s; ctx.setTransform(k, 0, 0, k, g.ox * g.dpr, g.oy * g.dpr);
   if (g.layer) { g.layer.update?.(dt); g.layer.draw(ctx, g.t); } else g.scene?.draw?.(ctx, g.t);
   drawBits(dt); drawGhost(dt);
@@ -95,12 +95,12 @@ export function start(first) {
   // paper grain, once
   const n = document.createElement('canvas'); n.width = n.height = 180; const c = n.getContext('2d'), d = c.createImageData(180, 180); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random(); d.data[i] = d.data[i + 1] = d.data[i + 2] = v > .5 ? 255 : 0; d.data[i + 3] = Math.random() ** 3 * 255; } c.putImageData(d, 0, 0); $('grain').style.backgroundImage = `url(${n.toDataURL()})`;
   addEventListener('resize', () => g.resize()); g.resize();
-  let id = null;
   canvas.addEventListener('pointerdown', e => { if (id !== null) return; e.preventDefault(); canvas.focus({ preventScroll: true }); id = e.pointerId; try { canvas.setPointerCapture(id); } catch { /* fine */ } sound.unlock(); g.pointer = g.unit(e); if (g.veil) return; g.ghostly = null; (g.layer ?? g.scene)?.down?.(g.pointer); });
   canvas.addEventListener('pointermove', e => { if (id !== null && e.pointerId !== id) return; for (const q of e.getCoalescedEvents?.().slice(-6) ?? []) if (id !== null) { g.pointer = g.unit(q); (g.layer ?? g.scene)?.move?.(g.pointer); } g.pointer = g.unit(e); (g.layer ?? g.scene)?.move?.(g.pointer); });
   const up = e => { if (e.pointerId !== id) return; id = null; (g.layer ?? g.scene)?.up?.(g.unit(e)); if (e.pointerType !== 'mouse') g.pointer = null; };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => { if (id === null) g.pointer = null; });
   addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || g.veil) return; if (e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' ')) return; sound.unlock(); if ((g.layer ?? g.scene)?.key?.(e.key)) { g.ghostly = null; e.preventDefault(); } });
+  document.addEventListener('click', e => { if (e.detail && e.target.closest?.('#hud, #foot, #b-mute')) canvas.focus({ preventScroll: true }); }); // so the keyboard goes back to the game
   const mute = () => { sound.mute(save.muted); $('b-mute').setAttribute('aria-pressed', save.muted); }; mute();
   $('b-mute').onclick = () => { save.muted = !save.muted; import('./save.js').then(m => m.keep()); sound.unlock(); mute(); };
   first(); requestAnimationFrame(t => { last = t; frame(t); });

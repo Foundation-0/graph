@@ -40,14 +40,14 @@ export function toSegment(p, a, b) {
   const x = a.x + dx * f, y = a.y + dy * f;
   return { d: Math.hypot(p.x - x, p.y - y), f, x, y };
 }
-// Proper crossing of segments ab and cd. Returns the point, or null.
-export function cross(a, b, c, d) {
+// Crossing of segments ab and cd. Returns the point, or null. Merely touching does not count, unless slack > 0.
+export function cross(a, b, c, d, slack = 0) {
   const rx = b.x - a.x, ry = b.y - a.y, sx = d.x - c.x, sy = d.y - c.y;
   const den = rx * sy - ry * sx;
   if (Math.abs(den) < 1e-9) return null;
   const t = ((c.x - a.x) * sy - (c.y - a.y) * sx) / den;
   const u = ((c.x - a.x) * ry - (c.y - a.y) * rx) / den;
-  return t > 0 && t < 1 && u > 0 && u < 1 ? { x: a.x + t * rx, y: a.y + t * ry, t, u } : null;
+  return t > -slack && t < 1 + slack && u > -slack && u < 1 + slack ? { x: a.x + t * rx, y: a.y + t * ry, t, u } : null;
 }
 // Evenly spaced points on a circle; first one at the top.
 export const ring = (n, r = 1, turn = 0) => Array.from({ length: n }, (_, i) => {

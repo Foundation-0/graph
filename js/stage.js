@@ -43,7 +43,8 @@ export class Stage {
     const N = Array.from({ length: G.n }, (_, i) => {
       const [u, v] = G.pos[i]; let p = this.g.place(u * scale + dx, v * scale + dy);
       if (fit === 'square') { const m = Math.min(this.g.hw, this.g.hh); const c = this.g.place(dx, dy); p = { x: c.x + u * scale * m, y: c.y + v * scale * m }; }
-      return this.node({ x: p.x, y: p.y, i, ...node(i) });
+      const spot = () => { const c = this.g.place(dx, dy), m = Math.min(this.g.hw, this.g.hh); return fit === 'square' ? { x: c.x + u * scale * m, y: c.y + v * scale * m } : this.g.place(u * scale + dx, v * scale + dy); }; // where it belongs on any screen
+      return this.node({ x: p.x, y: p.y, i, spot, sx: p.x, sy: p.y, ...node(i) });
     });
     G.edges.forEach(([a, b, w], i) => this.edge(N[a], N[b], { weight: w, i, ...edge(i) })); return N;
   }
@@ -67,7 +68,8 @@ export class Stage {
   }
   at(e, f, from = e.a) { const p = this.pts(e); if (from === e.b && e.a !== e.b) f = 1 - f; const q = clamp(f) * 12, i = Math.min(11, Math.floor(q)); return { x: lerp(p[i].x, p[i + 1].x, q - i), y: lerp(p[i].y, p[i + 1].y, q - i) }; }
   hitNode(p, slop = 1.35) { let best = null, d = Infinity; for (const n of this.nodes) { if (n.ghost) continue; const q = dist(p, n), R = Math.max(n.r * slop, 24 / this.g.s); if (q < R && q < d) { d = q; best = n; } } return best; }
-  hitEdge(p, slop) { // when walking, only lines the hero could take count, so crossings are never ambiguous
+  hitEdge(p, slop) { const amps = this.edges.map(e => e.amp); this.edges.forEach(e => { e.amp = 0; }); const hit = this.nearEdge(p, slop); this.edges.forEach((e, i) => { e.amp = amps[i]; }); return hit; } // aim at the string at rest, not mid-ring
+  nearEdge(p, slop) { // when walking, only lines the hero could take count, so crossings are never ambiguous
     slop ??= Math.max(16, 20 / this.g.s); let best = null, d = slop; const at = this.opts.walk && this.walker ? this.walkerAt : null;
     for (const e of this.edges) { if (e.hidden || (at && !(e.a === at || (e.b === at && !e.arrow)))) continue; const P = this.pts(e); for (let i = 0; i < 12; i++) { const q = toSegment(p, P[i], P[i + 1]).d; if (q < d) { d = q; best = e; } } } return best; }
   // ── feelings
@@ -131,7 +133,7 @@ export class Stage {
       else if (!t && this.opts.birth) { const q = this.g.inside(p); if (this.on.birth?.(P.n, q) !== false) { const n = this.node({ x: q.x, y: q.y }); n.pop = 0; const e = this.edge(P.n, n); this.pluck(e); sound.pop(this.nodes.length % 8); this.on.born?.(n, e); this.on.change?.(); } }
       return;
     }
-    if (P.moved) { if (P.n) this.on.drop?.(P.n); return; }
+    if (P.moved) { if (P.n && !this.opts.link && !P.n.fixed && this.opts.move) { const n = P.n, q = this.g.inside(p); n.x = q.x; n.y = q.y; n.vx = n.vy = 0; } if (P.n) this.on.drop?.(P.n, p); return; } // it lands where the finger is
     this.tap(P.n, P.e, p);
   }
   tap(n, e, p) {
@@ -144,7 +146,7 @@ export class Stage {
       this.pluck(e); if (this.opts.cut) this.tryCut(e); else this.on.tapEdge?.(e);
     } else { if (this.sel && this.opts.birth) { const a = this.sel; this.sel = null; this.press = { n: a, moved: true }; this.up(p); return; } this.sel = null; this.on.tapEmpty?.(p); }
   }
-  crossed(a, b) { const out = []; for (const e of this.edges) { if (e.hidden) continue; const P = this.pts(e); for (let i = 0; i < 12; i++) if (cross(a, b, P[i], P[i + 1])) { out.push([e, (i + .5) / 12]); break; } } return out; }
+  crossed(a, b) { const out = []; for (const e of this.edges) { if (e.hidden) continue; const P = this.pts(e); for (let i = 0; i < 12; i++) if (cross(a, b, P[i], P[i + 1], 1e-6)) { out.push([e, (i + .5) / 12]); break; } } return out; }
   strum(a, b) { if (this.opts.quiet || a === b) return; for (const [e] of this.crossed(a, b)) this.pluck(e, clamp(dist(a, b) / 30, .25, 1)); }
   slice(a, b) { for (const [e, f] of this.crossed(a, b)) if (this.edges.includes(e)) this.tryCut(e, f); }
   // Arrow keys move a cursor; Enter touches. When dots can be dragged, Enter picks up and arrows carry.
@@ -227,5 +229,14 @@ export class Stage {
     if (this.sel === n) { ctx.strokeStyle = this.g.pal.ink; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(n.x, n.y, R + 12 + Math.sin(this.g.t * 6) * 3, 0, TAU); ctx.stroke(); }
     critter(ctx, { ...n, x: n.x + sh, r: Math.max(1, R * k) }, this.g.t, { look: this.g.pointer, line: this.g.pal.ink });
   }
-  resize(ow, oh, nw, nh) { const f = nw / ow, k = nh / oh; for (const n of this.nodes) { n.x *= f; n.hx *= f; n.y *= k; n.hy *= k; } for (const e of this.edges) if (!e.keepRest) e.rest = Math.hypot(e.a.hx - e.b.hx, e.a.hy - e.b.hy); if (this.walker) { this.walker.x *= f; this.walker.y *= k; } }
+  resize(ow, oh, nw, nh) {
+    const f = (nw - 58) / (ow - 58), k = (nh - 58) / (oh - 58); // the same map g.place uses
+    for (const n of this.nodes) {
+      const x = n.hx * f, y = n.hy * k, q = n.spot && Math.abs(n.hx - n.sx) < 1 && Math.abs(n.hy - n.sy) < 1 ? n.spot() : { x, y }, stray = Math.hypot(n.x - n.hx, n.y - n.hy);
+      if (stray < 60) { n.x += q.x - n.hx; n.y += q.y - n.hy; } else { n.x *= f; n.y *= k; }
+      n.hx = q.x; n.hy = q.y; if (n.spot) { n.sx = q.x; n.sy = q.y; }
+    }
+    if (this.walker) { const w = this.walker; w.x = w.node.x; w.y = w.node.y; }
+  }
+  settle() { for (const e of this.edges) if (!e.keepRest) e.rest = Math.hypot(e.a.hx - e.b.hx, e.a.hy - e.b.hy); } // after any relayout
 }
