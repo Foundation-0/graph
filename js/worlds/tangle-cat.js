@@ -47,9 +47,15 @@ export function ball(c, x, y, r, { color = '#ff5fa2', roll = 0, lw = 4 } = {}) {
   const P = blob(x, y, r, { n: 16, seed: 6 }); print(c, P, { fill: color, lw, off: r * .1 }); c.save(); c.clip(P); c.translate(x, y); c.rotate(roll); c.strokeStyle = INK; c.lineWidth = Math.max(1.2, r * .1);
   c.beginPath(); for (const [a, k] of [[0, .9], [0, .45], [0, 0], [1.9, .75], [1.9, .35], [-1.2, .8]]) { const ca = Math.cos(a), sa = Math.sin(a); for (let i = -6; i <= 6; i++) { const u = i / 6 * r, v = k * r + (1 - (i / 6) ** 2) * r * -.35, px = u * ca - v * sa, py = u * sa + v * ca; i > -6 ? c.lineTo(px, py) : c.moveTo(px, py); } } c.stroke(); c.restore();
 }
-// Where two strings cross, a knot sits, and it is furious.
-export function knot(c, x, y, r, t, seed = 1) {
+// Strings on a stage are drawn as yarn.
+export const twine = S => (c, e) => { if (e.hidden) return true; let P = S.pts(e); if (e.grow < 1) P = P.slice(0, Math.max(2, Math.ceil(13 * e.grow))); yarn(c, P, { color: e.color, w: e.w, seed: e.seed }); return true; };
+// Two gangs. Three cats with three wishes, and five friends who all hold each other.
+export const FIVE = [['#ff5fa2', 3], ['#3f6bff', 12], ['#ffe14d', 21], ['#00b39b', 4], ['#8d6bff', 9]].map(([color, seed]) => ({ color, seed }));
+export const drawDot = (c, n, t, look) => { if (n.side) wish(c, n.kind, n, t); else cat(c, n, t, { look }); };
+// Where two strings cross, a knot sits, and it is furious. Unless it knows something: then it laughs.
+export function knot(c, x, y, r, t, seed = 1, laugh = false) {
   c.save(); c.translate(x + Math.sin(t * 38 + seed) * 1.4, y + Math.cos(t * 31 + seed * 2) * 1.4); c.rotate(Math.sin(t * 5 + seed) * .16); const P = new Path2D(); for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, q = r * (i % 2 ? .86 : 1.24 + .1 * hash(seed, i, boil.f)); P.lineTo(Math.cos(a) * q, Math.sin(a) * q); } P.closePath(); print(c, P, { fill: '#e2263f', lw: 3.5, off: 0 });
+  if (laugh) { const j = Math.abs(Math.sin(t * 13 + seed)); c.strokeStyle = c.fillStyle = INK; c.lineCap = c.lineJoin = 'round'; c.lineWidth = r * .17; for (const d of [-1, 1]) { c.beginPath(); c.arc(d * r * .42, -r * .16, r * .24, 1.1 * Math.PI, 1.9 * Math.PI); c.stroke(); } c.beginPath(); c.moveTo(-r * .5, r * .16); c.lineTo(r * .5, r * .16); c.quadraticCurveTo(r * .4, r * (.5 + j * .34), 0, r * (.5 + j * .34)); c.quadraticCurveTo(-r * .4, r * (.5 + j * .34), -r * .5, r * .16); c.closePath(); c.fill(); c.fillStyle = '#ff9ac4'; c.beginPath(); c.ellipse(0, r * (.46 + j * .26), r * .2, r * .11, 0, 0, TAU); c.fill(); c.restore(); return; }
   for (const d of [-1, 1]) { c.fillStyle = '#fff'; c.beginPath(); c.arc(d * r * .36, -r * .02, r * .27, 0, TAU); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(d * r * .3, r * .02, r * .13, 0, TAU); c.fill(); }
   c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = r * .17; c.beginPath(); c.moveTo(-r * .66, -r * .48); c.lineTo(-r * .1, -r * .16); c.moveTo(r * .66, -r * .48); c.lineTo(r * .1, -r * .16); c.moveTo(-r * .26, r * .56); c.lineTo(0, r * .42); c.lineTo(r * .26, r * .56); c.stroke(); c.restore();
 }

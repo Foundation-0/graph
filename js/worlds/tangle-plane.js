@@ -1,5 +1,6 @@
 // Lines cut the paper into rooms. Finding those rooms, with nothing but angles.
-import { toSegment } from '../util.js';
+import { TAU, toSegment } from '../util.js';
+import { flatRooms } from '../graph.js';
 
 // Half-line 2i runs along line i from a to b, 2i+1 runs back. ang(h) is the direction in which h leaves its dot.
 // Keep turning the same way at every dot and you walk once round a room. Works on any surface: it never looks at positions.
@@ -26,3 +27,17 @@ export function middle(box, ok, walls, like = (p, d) => d) {
   return best;
 }
 export const boxOf = P => ({ x0: Math.min(...P.map(p => p.x)), x1: Math.max(...P.map(p => p.x)), y0: Math.min(...P.map(p => p.y)), y1: Math.max(...P.map(p => p.y)) });
+// Draw a flat graph flat: {pos: [{x, y}] in the unit circle, rooms: rings of dots without the outside}, or null.
+// Nail one room to a circle, stretch a rubber band along every line and from the middle of every other room to its corners, and let go (Tutte, 1963).
+// Every room gets a turn at being the outside; the airiest drawing wins.
+export function flatPose(g) {
+  const R = flatRooms(g); if (!R || new Set(R.flat()).size < g.n) return null; let best = null;
+  for (const out of R) { const p = nailed(g, out, R.filter(r => r !== out)); let air = Infinity; for (let i = 0; i < g.n; i++) { for (let j = 0; j < i; j++) air = Math.min(air, Math.hypot(p.pos[i].x - p.pos[j].x, p.pos[i].y - p.pos[j].y) * .6); for (const [a, b] of g.edges) if (a !== i && b !== i) air = Math.min(air, toSegment(p.pos[i], p.pos[a], p.pos[b]).d); } if (!best || air > best.air) best = { ...p, air }; }
+  return best;
+}
+function nailed(g, out, rooms) {
+  const pos = Array.from({ length: g.n + rooms.length }, () => ({ x: 0, y: 0 })), pull = pos.map(() => []);
+  out.forEach((v, i) => { const a = i / out.length * TAU - TAU / 4; pos[v] = { x: Math.cos(a), y: Math.sin(a) }; }); const link = (a, b) => { pull[a].push(b); pull[b].push(a); }; g.edges.forEach(([a, b]) => link(a, b)); rooms.forEach((r, k) => r.forEach(v => link(v, g.n + k))); const free = pos.map((_, i) => i).filter(i => !out.includes(i));
+  for (let k = 0; k < 220; k++) for (const v of free) { let x = 0, y = 0; for (const u of pull[v]) { x += pos[u].x; y += pos[u].y; } pos[v] = { x: x / pull[v].length, y: y / pull[v].length }; }
+  return { pos: pos.slice(0, g.n), rooms };
+}

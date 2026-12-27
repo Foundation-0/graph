@@ -3,19 +3,14 @@ import { TAU, clamp, dist, ease, hash, lerp } from '../util.js';
 import { INK, PAPER, blob, print, rope, text } from '../ink.js';
 import { critter, hero } from '../critter.js';
 import * as G from '../graph.js';
-import { ICON, cake, house, somebody } from './arrows-closet.js';
+import { ICON, cake, house, march, somebody } from './arrows-closet.js';
+import { strongMini, town } from './arrows-town.js';
 
 const pal = { ground: '#7ed9ff', shade: ['#6fcff8', '#92e1ff', '#63c6f0'], hues: ['#ff4f5e', '#ffd400', '#3b55e6', '#fffdf6', '#ff8fd0'] };
 const RED = '#ff4f5e', YEL = '#ffd400', BLUE = '#3b55e6';
 const upright = (g, P) => P.map(([u, v]) => g.tall ? [v, u] : [u, v]);
 const badge = (c, x, y, s, { r = 20, fill = YEL, color = INK } = {}) => { print(c, blob(x, y, r, { n: 11, seed: 3 }), { fill, lw: 3.5, off: 0 }); text(c, s, x, y + 1.5, r * 1.15, { color, weight: 800 }); };
 
-// An arrow you can read from anywhere along it: chevrons march the way it goes.
-function march(c, P, t, { color = PAPER, w = 15, ink = INK, from = 0, to = 0, speed = 46, gap = 30, still = false } = {}) {
-  const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + dist(P[i], P[i - 1])); const L = S[S.length - 1], at = s => { let i = 1; while (i < P.length - 1 && S[i] < s) i++; const f = clamp((s - S[i - 1]) / (S[i] - S[i - 1] || 1)); return { x: lerp(P[i - 1].x, P[i].x, f), y: lerp(P[i - 1].y, P[i].y, f), a: Math.atan2(P[i].y - P[i - 1].y, P[i].x - P[i - 1].x) }; };
-  rope(c, P, { color, w, edge: 3.5, seed: Math.round(P[0].x) }); c.strokeStyle = ink; c.lineWidth = Math.max(2.5, w * .26); c.lineCap = c.lineJoin = 'round'; c.beginPath(); const h = w * .3;
-  for (let s = from + 8 + (still ? gap / 2 : t * speed % gap); s < L - to - 4; s += gap) { const p = at(s), x = Math.cos(p.a), y = Math.sin(p.a); c.moveTo(p.x - x * h + y * h, p.y - y * h - x * h); c.lineTo(p.x + x * h * .5, p.y + y * h * .5); c.lineTo(p.x - x * h - y * h, p.y - y * h + x * h); } c.stroke();
-}
 // A plain arrow between two points, stopping short of both.
 function shaft(c, a, b, { color = INK, w = 7, ra = 34, rb = 40, bow = 0, line = INK, alpha = 1, head = w + 11 } = {}) {
   const L = dist(a, b) || 1, nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L, m = { x: (a.x + b.x) / 2 + nx * bow, y: (a.y + b.y) / 2 + ny * bow }, q = (p, o, r) => { const d = dist(p, o) || 1; return { x: p.x + (o.x - p.x) * r / d, y: p.y + (o.y - p.y) * r / d }; }, s = q(a, m, ra), e = q(b, m, rb), h = head, an = Math.atan2(e.y - m.y, e.x - m.x), n = { x: e.x - Math.cos(an) * h * 1.2, y: e.y - Math.sin(an) * h * 1.2 };
@@ -47,12 +42,13 @@ export default {
   },
   words: [
     { id: 'directed', say: 'lines that only go one way. like falling.', ground: YEL, mini(c, t) { const A = { x: -46, y: -34 }, B = { x: 46, y: 34 }; march(c, [A, { x: 8, y: -12 }, B], t, { w: 13, color: '#7ed9ff', gap: 20, speed: 30 }); critter(c, { ...A, r: 15, color: '#ff8fd0', seed: 5 }, t); critter(c, { ...B, r: 15, color: RED, seed: 8, mood: 'happy' }, t); const q = t * .7 % 2.4, f = q < 1 ? ease.inOut(q) : 1 - Math.max(0, Math.sin(clamp((q - 1.2) / .9) * Math.PI)) * .2; hero(c, lerp(A.x, B.x, f), lerp(A.y, B.y, f) - 24, 10, t, { walking: q < 1 || (q > 1.2 && q < 2.1), step: t * 13, face: q < 1.2 ? 1 : -1, mood: q > 1.4 ? 'sad' : 'happy' }); } },
+    { id: 'strong', word: 'strongly connected', say: 'obey every arrow, and still get from anyone to anyone.', ground: '#00b8a9', mini: strongMini },
     { id: 'topological', say: 'a line-up in which every arrow points forward.', ground: '#ff8fd0', mini(c, t) { const E = [[0, 2], [1, 2], [2, 4], [1, 3], [3, 4]], k = ease.inOut(clamp(Math.sin(t * 1.3) * 1.4 + .5)), R = [[-30, -42], [44, 30], [-48, 20], [38, -34], [2, 54]], P = R.map(([x, y], i) => ({ x: lerp(x, -56 + i * 28, k), y: lerp(y, 14, k) })); for (const [a, b] of E) shaft(c, P[a], P[b], { color: k > .97 ? YEL : PAPER, w: 4.5, head: 9, ra: 10, rb: 13, bow: -k * (b - a) * 34 }); P.forEach((p, i) => critter(c, { ...p, r: 11, color: pal.hues[i], seed: i + 3, mood: k > .97 ? 'happy' : 'calm' }, t)); } },
     { id: 'cycle', say: 'a walk that bites its own tail.', ground: RED, mini(c, t) { ouroboros(c, 0, 0, 50, 17, t, '#00b8a9'); } },
     { id: 'tournament', say: 'everyone meets everyone. a line-up always exists.', ground: '#7a45e0', mini(c, t) { const B = [[0, 1], [1, 2], [2, 0], [0, 3], [3, 1], [2, 3]], L = [2, 0, 3, 1], k = ease.inOut(clamp(Math.sin(t * 1.2) * 1.5 + .5)), R = [[-40, -40], [42, -38], [40, 42], [-42, 40]], P = R.map(([x, y], i) => ({ x: lerp(x, -54 + L.indexOf(i) * 36, k), y: lerp(y, 14, k) })); for (const [a, b] of B) { const d = L.indexOf(b) - L.indexOf(a); shaft(c, P[a], P[b], { color: d === 1 ? YEL : PAPER, w: d === 1 ? 5 : 3, head: d === 1 ? 9 : 8, ra: 11, rb: d === 1 ? 14 : 16, bow: k * (d === 1 ? 0 : -d * 34) }); } P.forEach((p, i) => critter(c, { ...p, r: 11, color: pal.hues[i], seed: i + 30, mood: 'happy' }, t)); } },
     { id: 'pagerank', say: 'important if important ones point at you. google began here.', ground: YEL, mini(c, t) { const P = [[0, 0], [-52, -34], [50, -40], [54, 32], [-46, 42]].map(([x, y]) => ({ x, y })), E = [[1, 0], [2, 0], [3, 0], [4, 0], [0, 2]]; for (const [a, b] of E) shaft(c, P[a], P[b], { color: '#7ed9ff', w: 4.5, head: 10, ra: a ? 8 : 24, rb: b ? 14 : 27, bow: 12 }); P.forEach((p, i) => critter(c, { ...p, r: i ? i === 2 ? 14 : 8 : 26, color: i ? '#c9c2b4' : RED, seed: i + 3, mood: i ? 'calm' : 'happy' }, t)); c.fillStyle = INK; for (let i = 0; i < 44; i++) { const e = E[i % 5], f = (t * .5 + (hash(i, 2) + 1) / 2) % 1, a = P[e[0]], b = P[e[1]], h = Math.abs(Math.sin(f * 14 + i)) * 6; c.fillRect(lerp(a.x, b.x, f) + hash(i, 3) * 5, lerp(a.y, b.y, f) - h + hash(i, 4) * 5, 3, 3); } } },
   ],
-  bells: 1, rooms: [errand, dressing, morning, tournament, fame],
+  bells: 2, rooms: [errand, town, dressing, morning, tournament, fame],
 };
 function ouroboros(c, x, y, R, w, t, color) { // an arrow with a head, an eye, and a tail it cannot leave alone
   c.save(); c.translate(x, y); c.rotate(t * .8); const G0 = .52, P = Array.from({ length: 32 }, (_, i) => { const a = i / 31 * (TAU - G0); return { x: Math.cos(a) * R, y: Math.sin(a) * R }; }), chomp = .1 + Math.abs(Math.sin(t * 4)) * .2; c.lineCap = 'round';
@@ -82,7 +78,9 @@ function errand(g) {
   };
 }
 
-// 2 ── six legs, eight garments. An arrow means before.
+// 2 ── a town where nobody may be trapped: arrows-town.js
+
+// 3 ── six legs, eight garments. An arrow means before.
 function dressing(g) {
   const T = WEAR, n = T.ids.length, all = orders(T), S = g.newStage({ move: false, r: 40 }), spot = ([u, v]) => g.tall ? { x: lerp(-g.hw + 62, g.hw - 62, u), y: lerp(g.hh * .16, g.hh - 60, v) } : { x: lerp(-g.hw * .06, g.hw - 62, u), y: lerp(-g.hh + 86, g.hh - 60, v) };
   const N = T.ids.map((id, i) => S.node({ ...spot(T.pos[i]), id2: id, i, seed: i + 4 })), worn = []; T.edges.forEach(([a, b]) => S.edge(N[a], N[b])); S.phys.spring = 0; const fly = [], fling = []; let from = null, mood = 'calm', oops = 0, row = 0;
@@ -111,7 +109,7 @@ function dressing(g) {
   };
 }
 
-// 3 ── BELL. A morning in which nothing can go first.
+// 4 ── BELL. A morning in which nothing can go first.
 function morning(g) {
   const T = MORNING, S = g.newStage({ move: false, r: 40 }), N = S.load({ n: T.ids.length, edges: T.edges, pos: upright(g, T.pos) }, { node: i => ({ id2: T.ids[i], seed: i + 9 }) }); S.phys.spring = 0; let hits = 0, walk = null; const red = new Set();
   const need = i => T.edges.filter(([a, b]) => b === i && !N[a].done).map(e => e[0]);
@@ -135,7 +133,7 @@ function morning(g) {
   };
 }
 
-// 4 ── everyone has fought everyone. Find the gap.
+// 5 ── everyone has fought everyone. Find the gap.
 function tournament(g) {
   const TOTAL = 7, S = g.newStage({ r: 36 }), beat = Array.from({ length: TOTAL }, () => Array(TOTAL).fill(false)), who = [['#a7a29a', 7, 'blob'], [PAPER, 16, 'square'], [RED, 4, 'dot'], ['#ffd400', 23, 'flower'], ['#7a45e0', 25, 'tri'], ['#00b8a9', 31, 'cloud'], ['#ff8fd0', 38, 'egg']];
   for (const [a, b] of G.pairs(TOTAL)) { const w = Math.random() < .5; beat[a][b] = w; beat[b][a] = !w; } for (const [a, b] of [[0, 2], [2, 1], [1, 0]]) { beat[a][b] = true; beat[b][a] = false; } // the first three are stone, paper, scissors
@@ -177,7 +175,7 @@ function tournament(g) {
   };
 }
 
-// 5 ── four hundred fleas decide who matters.
+// 6 ── four hundred fleas decide who matters.
 function fame(g) {
   const n = FAME.n, me = FAME.me, S = g.newStage({ move: false, r: 26 }), N = S.load({ ...FAME, pos: upright(g, FAME.pos) }, { node: i => ({ color: i === me ? '#b9b4aa' : [RED, YEL, PAPER, '#ff8fd0', '#7a45e0', '#00b8a9'][i % 6], seed: i === me ? 50 : i + 61, mood: i === me ? 'sad' : 'calm' }) }), LIMIT = 2; S.phys.spring = 0; S.edges.forEach(e => { e.was = e.a; e.turn = 0; });
   let rank = G.pagerank(S.graph()), won = false, tries = 0; const flipped = () => S.edges.filter(e => e.a !== e.was), size = p => 15 + Math.sqrt(p) * 82; N.forEach((x, i) => { x.r = size(rank[i]); });

@@ -21,17 +21,17 @@ The map is itself a graph. Finishing rooms wakes up the worlds next door and flo
 |---|---|
 | a dot | dots, lines, what counts as a graph |
 | hands | how many lines a dot holds, and why the total is always even |
-| disguises | the same graph in different poses |
+| disguises | the same graph in different poses, and as a quilt you can hear |
 | walk | every line once |
 | visits | every dot once, and why that is so much harder |
 | ripples | steps, distance, shortest ways |
-| trees | one piece without loops |
-| tangle | what can be drawn flat, and what never can |
-| paint | neighbours must differ: maps, timetables, sudoku |
-| arrows | one-way lines, before and after, who is important |
-| pairs | matching things up, and what gets in the way |
+| trees | one piece without loops, and the weak points that hold things together |
+| tangle | what can be drawn flat, and the only two reasons why something can't |
+| paint | neighbours must differ: maps, sudoku, and why six paints always do |
+| arrows | one-way lines, getting home again, before and after, who is important |
+| pairs | matching things up, what gets in the way, and how many songs a dance needs |
 | rivers | how much fits through |
-| sixes | why complete chaos is impossible |
+| sixes | all friends, all strangers, and why complete chaos is impossible |
 | crowds | small worlds, and why your friends have more friends |
 | your turn | an empty page where any graph you draw can be asked questions |
 

@@ -1,7 +1,14 @@
 // Somebody with six legs, everything they own, and small pictures of things. Drawing only, no rules.
-import { TAU } from '../util.js';
+import { TAU, clamp, dist, lerp } from '../util.js';
 import { INK, PAPER, blob, print, rope } from '../ink.js';
 import { critter } from '../critter.js';
+
+// An arrow you can read from anywhere along it: chevrons march the way it goes.
+export function march(c, P, t, { color = PAPER, w = 15, ink = INK, from = 0, to = 0, speed = 46, gap = 30, still = false } = {}) {
+  const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + dist(P[i], P[i - 1])); const L = S[S.length - 1], at = s => { let i = 1; while (i < P.length - 1 && S[i] < s) i++; const f = clamp((s - S[i - 1]) / (S[i] - S[i - 1] || 1)); return { x: lerp(P[i - 1].x, P[i].x, f), y: lerp(P[i - 1].y, P[i].y, f), a: Math.atan2(P[i].y - P[i - 1].y, P[i].x - P[i - 1].x) }; };
+  rope(c, P, { color, w, edge: 3.5, seed: Math.round(P[0].x) }); c.strokeStyle = ink; c.lineWidth = Math.max(2.5, w * .26); c.lineCap = c.lineJoin = 'round'; c.beginPath(); const h = w * .3;
+  for (let s = from + 8 + (still ? gap / 2 : t * speed % gap); s < L - to - 4; s += gap) { const p = at(s), x = Math.cos(p.a), y = Math.sin(p.a); c.moveTo(p.x - x * h + y * h, p.y - y * h - x * h); c.lineTo(p.x + x * h * .5, p.y + y * h * .5); c.lineTo(p.x - x * h - y * h, p.y - y * h + x * h); } c.stroke();
+}
 
 const LEGS = [0, 1, 2, 3, 4, 5].map(i => -118 + i * 40), SKIN = '#ff9ac4';
 const cuffs = (top, y, w) => new Path2D(`M-148 ${top}H108V112` + [...LEGS].reverse().map(x => `H${x + w}V${y}H${x - w}V112`).join('') + 'H-148Z'); // everything that has six leg holes

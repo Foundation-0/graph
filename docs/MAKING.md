@@ -28,7 +28,7 @@ export default {
                                             //   `WORN` in js/world.js says who is drawn over whom. Look at the full outfit before you settle.
   words: [{ id, word?, say, ground?, mini(ctx, t, pal) {} }],  // id unique in the game; word is spelled in graph-letters (a-z 0-9 ! ? . = + - '), short;
                                             //   say ≤ 12 plain words; mini = a looping living picture inside radius ~75 on paper white, t in seconds from 0
-  rooms: [g => hooks, ...],                 // 4 to 6 rooms
+  rooms: [g => hooks, ...],                 // 4 to 7 rooms. Adding one between old ones? Tell `NEW` in js/save.js, or saved ticks shift
   bells: 1,                                 // how many rooms have nope.truth === true
 };
 ```

@@ -32,6 +32,8 @@ export function components(g) {
 export const isConnected = g => g.n > 0 && components(g).count === 1;
 export const hasCycle = g => g.edges.length > g.n - components(g).count;
 export const isTree = g => isConnected(g) && g.edges.length === g.n - 1;
+// Dots that hold others together all alone: with one of them away, somebody can no longer reach somebody. (The absent dot itself is one clump more.)
+export const cutDots = g => { const was = components(g).count; return Array.from({ length: g.n }, (_, v) => v).filter(v => components({ n: g.n, edges: g.edges.filter(e => e[0] !== v && e[1] !== v) }).count > was + 1); };
 
 // Ripple outwards. dist = Infinity when unreachable. order = visiting order. via = line used to arrive.
 export function bfs(g, s, directed = false) {
@@ -142,6 +144,15 @@ export function kColour(g, k, fixed = []) {
 }
 export function chromatic(g) { for (let k = g.n ? 1 : 0; ; k++) if (kColour(g, k)) return k; }
 export const conflicts = (g, c) => g.edges.map((e, i) => c[e[0]] >= 0 && c[e[0]] === c[e[1]] ? i : -1).filter(i => i >= 0);
+// Take the least attached dot off, again and again. Returns the order they left in, and width: the most lines anybody still held on leaving.
+// Put back in reverse, every dot meets at most width neighbours, so width + 1 colours are plenty. On flat ground width never passes 5.
+export function peel(g) {
+  const A = adj(g), d = A.map(l => l.length), gone = Array(g.n).fill(false), order = []; let width = 0;
+  while (order.length < g.n) { let v = -1; for (let i = 0; i < g.n; i++) if (!gone[i] && (v < 0 || d[i] < d[v])) v = i; gone[v] = true; order.push(v); width = Math.max(width, d[v]); for (const x of A[v]) d[x.to]--; }
+  return { order, width };
+}
+// Every line becomes a dot; two are joined when the lines met. Painting lines is painting the dots of this.
+export const lineGraph = g => ({ n: g.edges.length, edges: pairs(g.edges.length).filter(([i, j]) => { const [a, b] = g.edges[i], [c, d] = g.edges[j]; return a === c || a === d || b === c || b === d; }) });
 
 // Two sides, or the odd loop that forbids it: {side} or {side: null, oddLoop: [dots]}.
 export function bipartite(g) {
@@ -201,6 +212,23 @@ export function topo(g) {
   for (let k = 0; k < q.length; k++) for (const { to } of A[q[k]]) if (!--need[to]) q.push(to);
   return q.length === g.n ? q : null;
 }
+// Obeying arrows: comp[i] = the group in which everyone can reach everyone, and come back. Groups are numbered so that arrows between them lead from low to high.
+export function strongComponents(g) {
+  const A = adj(g, true), B = adj({ n: g.n, edges: g.edges.map(([a, b]) => [b, a]) }, true), seen = Array(g.n).fill(false), comp = Array(g.n).fill(-1), done = [];
+  const go = v => { seen[v] = true; for (const { to } of A[v]) if (!seen[to]) go(to); done.push(v); }; for (let v = 0; v < g.n; v++) if (!seen[v]) go(v);
+  let count = 0; const back = v => { comp[v] = count; for (const { to } of B[v]) if (comp[to] < 0) back(to); }; for (const v of done.reverse()) if (comp[v] < 0) { back(v); count++; }
+  return { comp, count };
+}
+export const isStrong = g => g.n > 0 && strongComponents(g).count === 1;
+// Lines with no way round them: without one of these, a clump falls in two.
+export const bridges = g => { const was = components(g).count; return g.edges.map((_, i) => i).filter(i => components({ n: g.n, edges: g.edges.filter((_, k) => k !== i) }).count > was); };
+// One walk that obeys every arrow, uses every arrow and comes home: {dots, lines}, or null. Short, not shortest.
+export function roundTrip(g, start = 0) {
+  if (!isStrong(g)) return null; const A = adj(g, true), left = new Set(g.edges.keys()), dots = [start], lines = []; let at = start;
+  const goto = t => { const { prev, via } = bfs(g, at, true), P = []; for (let v = t; v !== at; v = prev[v]) P.unshift([via[v], v]); for (const [i, v] of P) { lines.push(i); dots.push(v); left.delete(i); } at = t; };
+  while (left.size) { const { dist } = bfs(g, at, true), i = [...left].reduce((b, k) => dist[g.edges[k][0]] < dist[g.edges[b][0]] ? k : b); goto(g.edges[i][0]); if (left.delete(i)) { lines.push(i); at = g.edges[i][1]; dots.push(at); } }
+  goto(start); return { dots, lines };
+}
 // Share of time a wandering dot spends at each place.
 export function pagerank(g, damp = .85, rounds = 100) {
   const A = adj(g, true); let p = Array(g.n).fill(1 / g.n);
@@ -221,6 +249,48 @@ export function crossings(g, pts) {
     if (p) out.push({ i, j, x: p.x, y: p.y });
   }
   return out;
+}
+// Lines sorted into blocks: two lines share a block when some ring uses both. Returns lists of line indices.
+export function blocks(g) {
+  const A = adj(g), at = Array(g.n).fill(-1), low = [], st = [], out = []; let k = 0;
+  const go = (v, came) => { at[v] = low[v] = k++; for (const { to, i } of A[v]) { if (i === came || to === v) continue; if (at[to] < 0) { const mark = st.length; st.push(i); go(to, i); low[v] = Math.min(low[v], low[to]); if (low[to] >= at[v]) out.push(st.splice(mark)); } else if (at[to] < at[v]) { st.push(i); low[v] = Math.min(low[v], at[to]); } } };
+  for (let v = 0; v < g.n; v++) if (at[v] < 0) go(v, -1); return out;
+}
+// Lay a graph flat: its rooms, each a ring of dots (the outside is one of them), or null if every drawing crosses. Asks for one block without doubled lines.
+// Start with any ring; whatever is not drawn yet must fit whole into one room, so put the fussiest piece first, one path at a time. (Demoucron, Malgrange and Pertuiset, 1964)
+export function flatRooms(g) {
+  if (g.edges.length < 3) return null; const A = adj(g), [a, b] = g.edges[0], ringed = shortestPath({ n: g.n, edges: g.edges.slice(1) }, a, b); if (!ringed) return null; if (g.edges.length > 3 * g.n - 6) return null;
+  const R = [ringed, ringed.slice()], on = new Set(ringed), key = (x, y) => x < y ? x * g.n + y : y * g.n + x, done = new Set(ringed.map((x, i) => key(x, ringed[(i + 1) % ringed.length])));
+  while (done.size < g.edges.length) {
+    const bits = g.edges.filter(([x, y]) => on.has(x) && on.has(y) && !done.has(key(x, y))).map(([x, y]) => ({ touch: [x, y], mine: null })), seen = new Set(on);
+    for (let s = 0; s < g.n; s++) if (!seen.has(s) && A[s].length) { const mine = new Set([s]), touch = new Set(), q = [s]; seen.add(s); while (q.length) for (const { to } of A[q.pop()]) if (on.has(to)) touch.add(to); else if (!seen.has(to)) { seen.add(to); mine.add(to); q.push(to); } bits.push({ touch: [...touch], mine }); }
+    let pick = null; for (const p of bits) { p.fits = R.filter(r => p.touch.every(x => r.includes(x))); if (!p.fits.length || p.touch.length < 2) return null; if (!pick || p.fits.length < pick.fits.length) pick = p; }
+    const [x, y] = pick.touch, P = pick.mine ? shortestPath({ n: g.n, edges: g.edges.filter(([u, v]) => [u, v].every(z => pick.mine.has(z) || z === x || z === y) && !(on.has(u) && on.has(v))) }, x, y) : [x, y];
+    const r = pick.fits[0], t = r.indexOf(x), turned = [...r.slice(t), ...r.slice(0, t)], c = turned.indexOf(y), mid = P.slice(1, -1); R.splice(R.indexOf(r), 1, [...turned.slice(0, c + 1), ...mid.slice().reverse()], [...turned.slice(c), x, ...mid]);
+    P.forEach((v, i) => { on.add(v); if (i) done.add(key(P[i - 1], v)); });
+  } return R;
+}
+// Can it be drawn without crossings? Exactly when every block can.
+export function planar(g) {
+  const seen = new Set(), E = g.edges.filter(([a, b]) => { const k = Math.min(a, b) + ',' + Math.max(a, b); return a !== b && !seen.has(k) && seen.add(k); });
+  return blocks({ n: g.n, edges: E }).every(B => { if (B.length < 9) return true; const id = new Map(), at = v => id.get(v) ?? (id.set(v, id.size), id.size - 1), e = B.map(i => [at(E[i][0]), at(E[i][1])]); return !!flatRooms({ n: id.size, edges: e }); });
+}
+// Squeeze line i to nothing: its two dots become one, doubled lines become one. was[v] = the new number of old dot v.
+export function squeeze(g, i) {
+  const [a, b] = g.edges[i], lo = Math.min(a, b), hi = Math.max(a, b), was = Array.from({ length: g.n }, (_, v) => v === hi ? lo : v > hi ? v - 1 : v), seen = new Set();
+  return { n: a === b ? g.n : g.n - 1, was: a === b ? was.map((_, v) => v) : was, edges: g.edges.map(([x, y]) => a === b ? [x, y] : [was[x], was[y]]).filter(([x, y]) => { const k = Math.min(x, y) + ',' + Math.max(x, y); return x !== y && !seen.has(k) && seen.add(k); }) };
+}
+// Is h (in one piece) still inside g, for somebody who may squeeze lines short and drop dots and lines? Returns for each dot of h the dots of g that shrink into it, or null. For small graphs: it tries everything.
+export function minor(g, h) {
+  const { comp, count } = components(g), want = new Set(h.edges.flatMap(([a, b]) => [a + ',' + b, b + ',' + a])), need = degrees(h);
+  for (let c = 0; c < count; c++) {
+    const all = comp.map((x, v) => x === c ? v : -1).filter(v => v >= 0), E = g.edges.filter(([a, b]) => comp[a] === c && a !== b), tried = new Set(); if (all.length < h.n || E.length < h.edges.length) continue;
+    const inside = (n, own, L) => { const near = Array.from({ length: n }, () => new Set()); for (const [a, b] of L) { near[a].add(b); near[b].add(a); } const map = [], go = i => { if (i === h.n) return true; for (let v = 0; v < n; v++) if (!map.includes(v) && near[v].size >= need[i]) { let ok = true; for (let k = 0; ok && k < i; k++) ok = !want.has(i + ',' + k) || near[v].has(map[k]); if (ok) { map[i] = v; if (go(i + 1)) return true; map.length = i; } } return false; }; return go(0) ? map.map(v => own[v]) : null; };
+    const shrink = (own, from) => { // own: clumps of dots. Lines are squeezed in rising order, so no two routes to the same clumps are both walked
+      if (own.length === h.n) { const key = own.map(o => o.join()).join('|'); if (tried.has(key)) return null; tried.add(key); const at = new Map(own.flatMap((o, k) => o.map(v => [v, k]))); return inside(own.length, own, E.map(([a, b]) => [at.get(a), at.get(b)]).filter(([a, b]) => a !== b)); }
+      for (let i = from; i < E.length; i++) { const x = own.find(o => o.includes(E[i][0])), y = own.find(o => o.includes(E[i][1])); if (x === y) continue; const r = shrink([...own.filter(o => o !== x && o !== y), [...x, ...y].sort((p, q) => p - q)].sort((p, q) => p[0] - q[0]), i + 1); if (r) return r; } return null;
+    }; const r = shrink(all.map(v => [v]), 0); if (r) return r;
+  } return null;
 }
 // A renaming that turns g into h (map[i] = dot of h), or null.
 export function isomorphism(g, h) {
@@ -244,6 +314,18 @@ export const triangles = g => {
   for (let a = 0; a < g.n; a++) for (let b = a + 1; b < g.n; b++) if (has.has(a + ',' + b)) for (let c = b + 1; c < g.n; c++) if (has.has(a + ',' + c) && has.has(b + ',' + c)) out.push([a, b, c]);
   return out;
 };
+
+// The same dots with every line gone and every missing line there. A bunch of friends in one is a bunch of strangers in the other.
+export function complement(g) { const has = new Set(g.edges.flatMap(([a, b]) => [a + ',' + b, b + ',' + a])); return { ...g, edges: pairs(g.n).filter(([a, b]) => !has.has(a + ',' + b)) }; }
+// Every bunch in which all know all and which nobody else could join, biggest first (Bron and Kerbosch). Nobody knows a way that stays quick when g is big.
+export function cliques(g) {
+  const A = Array.from({ length: g.n }, () => new Set()), out = []; for (const [a, b] of g.edges) if (a !== b) { A[a].add(b); A[b].add(a); }
+  const go = (R, P, X) => { // R: chosen, P: could still join, X: could join, but those bunches were counted already
+    if (!P.length) { if (!X.length && R.length) out.push(R.sort((a, b) => a - b)); return; }
+    const know = (L, v) => L.filter(w => A[v].has(w)), hub = [...P, ...X].reduce((b, v) => know(P, v).length > know(P, b).length ? v : b);
+    for (const v of P.filter(w => !A[hub].has(w))) { go([...R, v], know(P, v), know(X, v)); P = P.filter(w => w !== v); X = [...X, v]; } };
+  go([], Array.from({ length: g.n }, (_, i) => i), []); return out.sort((a, b) => b.length - a.length);
+}
 
 // ── Famous graphs. Each returns {n, edges, pos}; pos are [x, y] in -1..1.
 export const make = {

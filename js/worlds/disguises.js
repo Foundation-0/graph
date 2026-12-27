@@ -4,25 +4,11 @@ import { INK, PAPER, blob, eye, mix, print, rope, smooth, text } from '../ink.js
 import { critter } from '../critter.js';
 import * as G from '../graph.js';
 import { solid, still, turn, rotate, faceOn, look } from './disguises-solid.js';
+import { isos, key, nearest, pairset } from './disguises-maths.js';
+import { quilt, mini as quilted } from './disguises-quilt.js';
 
 const PINK = '#ff2f7d', GOLD = '#ffd400', BLUE = '#2f35d8', TEAL = '#00b8a0', ORANGE = '#ff7a1a', SHADOW = '#7c5fe0', DUSK = '#a283f5';
 const pal = { ground: '#b79cff', shade: ['#ad90fa', '#c3acff', '#a283f5'], hues: [PINK, GOLD, TEAL, ORANGE, BLUE] };
-
-// ── the mathematics of dressing up
-const key = (a, b) => a < b ? a * 99 + b : b * 99 + a, pairset = g => new Set(g.edges.map(([a, b]) => key(a, b)));
-// Every renaming that turns g into h (G.isomorphism stops at the first one).
-function isos(g, h, cap = 200) {
-  const P = pairset(g), Q = pairset(h), dg = G.degrees(g), dh = G.degrees(h), map = [], out = [];
-  if (g.n !== h.n || P.size !== Q.size) return out;
-  const go = i => { if (i === g.n) { out.push([...map]); return; } for (let j = 0; j < h.n && out.length < cap; j++) if (!map.includes(j) && dg[i] === dh[j] && map.every((m, k) => P.has(key(i, k)) === Q.has(key(j, m)))) { map.push(j); go(i + 1); map.pop(); } };
-  go(0); return out;
-}
-// The least bad way to dress g up as h: swaps while they help, from many starts.
-function nearest(g, h, tries = 30) {
-  const Q = pairset(h), score = m => g.edges.reduce((s, [a, b]) => s + Q.has(key(m[a], m[b])), 0), r = rng(7); let best = null, top = -1;
-  for (let t = 0; t < tries; t++) { const m = shuffle(Array.from({ length: g.n }, (_, i) => i), r); let s = score(m); for (let again = true; again;) { again = false; for (const [i, j] of G.pairs(g.n)) { [m[i], m[j]] = [m[j], m[i]]; const q = score(m); if (q > s) { s = q; again = true; } else [m[i], m[j]] = [m[j], m[i]]; } } if (s > top) { top = s; best = m; } }
-  return { map: best, score: top };
-}
 
 // ── a shadow to step into. T: {n, edges, pos}. Dots click into its places; a line wakes when it covers a shadow line.
 function shadow(g, S, T, { k = .86, strict = false, onDone, onDrop } = {}) {
@@ -119,6 +105,7 @@ export default {
   },
   words: [
     { id: 'isomorphic', say: 'the same graph in a different pose.', ground: PINK, mini(c, t) { const k = 1 + ease.inOut(clamp(Math.sin(t * 1.5) * .9 + .5)), P = [-2, -1, 0, 1, 2].map(i => ({ x: Math.sin(i * k * TAU / 5) * 58, y: -Math.cos(i * k * TAU / 5) * 58 })); P.forEach((p, i) => rope(c, [p, P[(i + 1) % 5]], { color: GOLD, w: 6, edge: 3, seed: i })); P.forEach((p, i) => critter(c, { ...p, r: 13, color: pal.hues[i], seed: i + 3 }, t)); } },
+    { id: 'matrix', say: 'a graph in yes and no. computers see it this way.', ground: BLUE, mini: quilted },
     { id: 'petersen', say: 'ten dots, many faces. a famous troublemaker.', ground: TEAL, mini(c, t) { const k = Math.floor(t / 1.8), f = ease.inOut(clamp(t / .9 % 2)), A = PETER_POSES[k % 3], B = PETER_POSES[(k + 1) % 3], P = A.map(([x, y], i) => ({ x: lerp(x, B[i][0], f) * 62, y: lerp(y, B[i][1], f) * 62 })); PETER.edges.forEach(([a, b], i) => rope(c, [P[a], P[b]], { color: PAPER, w: 3.5, edge: 2, seed: i })); P.forEach((p, i) => critter(c, { ...p, r: 8.5, color: pal.hues[i % 5], seed: i + 3 }, t)); } },
     { id: 'invariant', say: 'whatever stays the same when everything moves.', ground: ORANGE, mini(c, t) { const k = Math.floor(t / 1.4), f = ease.inOut(clamp(t / 1.4 % 1 * 1.7)), A = TUMBLE[k % 4], B = TUMBLE[(k + 1) % 4], P = A.map(([x, y], i) => ({ x: lerp(x, B[i][0], f) * 58, y: lerp(y, B[i][1], f) * 58 })); c.fillStyle = GOLD; c.beginPath(); for (const i of [0, 1, 2]) c.lineTo(P[i].x, P[i].y); c.fill(); PRISM.edges.forEach(([a, b], i) => rope(c, [P[a], P[b]], { color: i < 3 ? PINK : '#d9cfe8', w: i < 3 ? 6 : 3, edge: i < 3 ? 3 : 1.5, seed: i })); P.forEach((p, i) => critter(c, { ...p, r: 10, color: i < 3 ? PINK : '#b79cff', seed: i + 5 }, t)); } },
   ],
@@ -169,6 +156,7 @@ export default {
         over(c, t) { if (state === 'play') bad.forEach((q, i) => { const s = 15 + Math.sin(t * 9 + i * 2) * 2; print(c, blob(q.x, q.y, s, { shape: 'star', seed: i, n: 20, rot: i + t }), { fill: PINK, lw: 3.5, off: 0 }); }); },
       };
     },
+    quilt, // the same graph once more, sewn as yes and no
     g => { // the line-up
       const S = g.newStage({ physics: 'free', r: 18, quiet: true }), who = [0, 1, 2, 3].map(i => ({ i, color: [PINK, TEAL, ORANGE, BLUE][i], trim: [GOLD, PINK, BLUE, GOLD][i], fall: 0, hop: 0, hv: 0, lean: 0, mood: 'calm' })); let R, round = 0, busy = false, glow = null, hands = 0;
       // A guest is 2.1 r wide and 3.6 r tall, hat to shoes. Four abreast or two by two, whichever makes them bigger.

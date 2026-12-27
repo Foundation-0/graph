@@ -4,6 +4,7 @@ import { INK, PAPER, blob, mix, print, rope, text } from '../ink.js';
 import { critter } from '../critter.js';
 import * as G from '../graph.js';
 import { HATS, dog, gob, PLUM, TEAL, SUN, RED, SKY, LEAF } from './pairs-props.js';
+import { songs, songWords } from './pairs-songs.js';
 
 const GROUND = '#ffb0a3', pal = { ground: GROUND, shade: ['#ffa294', '#ffbfb4', '#ff9988'], hues: [PLUM, TEAL, SUN, PAPER, RED] };
 const button = id => () => { const b = document.getElementById(id).getBoundingClientRect(); return { clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 }; }, theBell = g => [{ from: () => g.unit(button('b-nope')()) }];
@@ -82,7 +83,7 @@ function hall(g, GR, sides, { changed } = {}) {
 }
 
 export default {
-  pal, scale: [0, 2, 4, 6, 7, 9, 11], root: 48, bells: 3,
+  pal, scale: [0, 2, 4, 6, 7, 9, 11], root: 48, bells: 4,
   backdrop(ctx, F, t) { // two lazy spotlights, and curtains
     const R = Math.min(F.w, F.h); ctx.fillStyle = '#ffbfb4'; for (const [x, s, k] of [[.24, .23, .62], [.8, -.19, .5]]) { ctx.save(); ctx.translate(F.x + F.w * (x + Math.sin(t * s) * .1), F.y + F.h * .72); ctx.beginPath(); ctx.ellipse(0, 0, R * k, R * k * .5, Math.sin(t * s) * .12, 0, TAU); ctx.fill(); ctx.restore(); }
     const n = Math.max(4, Math.round(F.w / 190)), w = F.w / n; for (const [d, f] of [[92, '#ff9988'], [56, '#ffa294']]) { ctx.fillStyle = f; ctx.beginPath(); ctx.moveTo(F.x - 9, F.y - 9); for (let i = 0; i < n; i++) ctx.quadraticCurveTo(F.x + (i + .5) * w, F.y + d * 1.9 + Math.sin(t * .7 + i) * 5, F.x + (i + 1) * w, F.y + d * .3); ctx.lineTo(F.x + F.w + 9, F.y - 9); ctx.fill(); }
@@ -94,6 +95,7 @@ export default {
     { id: 'matching', say: 'a way of pairing up. nobody gets two.', ground: PLUM, mini(c, t) { const y = 36, k = Math.floor(t * .8) % 3, W = [[0, 1, 2], [1, 0, 2], [0, 2, 1]][k], f = ease.back(clamp((t * .8 % 1) * 3)), X = [-46, 0, 46]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (Math.abs(i - j) < 2) rope(c, [{ x: X[i], y: -y }, { x: X[j], y }], { color: '#e6ddcf', w: 2, edge: 0, line: null }); W.forEach((j, i) => rope(c, [{ x: X[i], y: -y }, { x: lerp(X[i], X[j], f), y: lerp(-y, y, f) }], { color: RED, w: 8, edge: 3, seed: i })); X.forEach((x, i) => { critter(c, { x, y: -y, r: 15, color: SUN, seed: 21 + i, mood: 'happy', shape: 'dot' }, t); critter(c, { x, y, r: 15, color: TEAL, seed: 31 + i, mood: 'happy', shape: 'square' }, t); }); } },
     { id: 'shuffle', say: 'one more fits, if everyone moves over.', ground: TEAL, mini(c, t) { const n = 6, P = Array.from({ length: n }, (_, i) => ({ x: -58 + i * 23.2, y: i % 2 ? 26 : -26 })), q = t * 1.6 % 9, k = clamp(q - 1.5, 0, 5); for (let i = 0; i < 5; i++) { const on = i < k ? i % 2 === 0 : i % 2 === 1; rope(c, [P[i], P[i + 1]], on ? { color: RED, w: 9, edge: 3, seed: i } : { color: '#d8cdbb', w: 2.5, edge: 0, line: null }); } P.forEach((p, i) => { const lone = (i === 0 && k < 1) || (i === 5 && k < 5); critter(c, { ...p, y: p.y - (Math.abs(k - i) < .6 && q > 1.5 ? 6 : 0), r: 12, color: i % 2 ? TEAL : SUN, shape: i % 2 ? 'square' : 'dot', seed: 21 + i, mood: lone ? 'sad' : 'happy' }, t); }); } },
     { id: 'hall', word: "hall's rule", say: 'more heads than hats they like? then somebody goes bare.', ground: SKY, mini(c, t) { const X = [-46, 0, 46], b = Math.floor(t * .9) % 3; X.forEach((x, i) => critter(c, { x, y: 26, r: 20, color: [SUN, '#9fe8dc', '#ffc2e6'][i], seed: [21, 40, 14][i], shape: 'dot', mood: i === b ? 'sad' : 'happy' }, t)); const f = clamp((t * .9 % 1) * 2.4), at = (k, q) => X[(q + 1 + k) % 3]; [0, 1].forEach(k => { const x = lerp(at(k, (b + 2) % 3), at(k, b), ease.inOut(f)); c.save(); c.translate(x, 10 - Math.sin(f * Math.PI) * 34); c.scale(.55, .55); HATS[k ? 'spin' : 'tall'].draw(c, t); c.restore(); }); } },
+    ...songWords,
     { id: 'bipartite', say: 'two camps. every line crosses over.', ground: SUN, mini(c, t) { const f = ease.inOut(clamp(Math.sin(t * .9) * 1.3 + .5)), E = [[0, 3], [0, 4], [1, 3], [1, 5], [2, 4], [2, 5], [2, 6], [0, 6]], M = [[-20, -46], [34, 34], [-30, 40], [36, -38], [-52, -8], [4, 2], [10, 58]], S = [[-44, -44], [-44, 0], [-44, 44], [44, -50], [44, -17], [44, 17], [44, 50]], P = M.map(([x, y], i) => ({ x: lerp(x, S[i][0], f), y: lerp(y, S[i][1], f) })); E.forEach(([a, b], i) => rope(c, [P[a], P[b]], { color: PAPER, w: 4.5, edge: 2.6, seed: i })); P.forEach((p, i) => print(c, blob(p.x, p.y, 12, { n: 10, seed: i, shape: i > 2 ? 'square' : 'dot' }), { fill: f > .5 ? (i > 2 ? TEAL : RED) : '#ffc2e6', lw: 3.4, off: 1 })); } },
     { id: 'perfect', word: 'perfect matching', say: 'nobody left over. both camps must be the same size.', ground: RED, mini(c, t) { const s = 33, q = Math.floor(t * .9) % 3, L = [[[0, 1], [2, 3], [4, 8], [5, 9], [6, 7], [10, 11], [12, 13], [14, 15]], [[0, 4], [1, 5], [2, 3], [6, 7], [8, 9], [12, 13], [10, 14], [11, 15]], [[0, 1], [4, 5], [2, 6], [3, 7], [8, 12], [9, 13], [10, 11], [14, 15]]][q], at = i => ({ x: (i % 4 - 1.5) * s, y: ((i >> 2) - 1.5) * s }); for (let i = 0; i < 16; i++) { const p = at(i); c.fillStyle = (i + (i >> 2)) % 2 ? PLUM : '#ffd9c4'; c.fillRect(p.x - s / 2, p.y - s / 2, s + .5, s + .5); } const f = ease.back(clamp((t * .9 % 1) * 3)); L.forEach(([a, b], i) => { const A = at(a), B = at(b); dog(c, A, { x: lerp(A.x, B.x, f), y: lerp(A.y, B.y, f) }, 23, [SUN, TEAL, '#ff9326', SKY][i % 4], t, { seed: i }); }); } },
   ],
@@ -151,6 +153,7 @@ export default {
         } },
       };
     },
+    g => songs(g, theBell), // everyone with everyone, on a record that turns
     g => { // no line may stay on its own side
       const goal = G.bipartite(CAMPS).side, st = hall(g, CAMPS, [0, 1, 0, 0, 1, 0, 1, 1, 1, 0], { changed(s) { if (!s.bad().length && !st.off) done(); } }), { S } = st; g.say('every line must cross the floor. switch sides.'); g.ghost(st.hint(goal));
       async function done() { st.off = S.locked = true; st.spread(true); st.spread(true); g.sound.whoosh(.4); await st.go(.8); S.edges.forEach((e, i) => g.after(i * .05, () => { S.pluck(e, 1, true); g.sound.pluck(i, .25); })); await g.wait(.7); st.off = S.locked = false; g.win({ say: 'two camps, and not one line at home.', words: ['bipartite'] }); }

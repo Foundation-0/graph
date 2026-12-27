@@ -3,6 +3,7 @@ import { TAU, clamp, dist, ease, hash, lerp, rng } from '../util.js';
 import { INK, PAPER, blob, boil, eye, print, rope, smooth, text } from '../ink.js';
 import { critter, hero } from '../critter.js';
 import * as G from '../graph.js';
+import { bridgeMini, cutDotMini, weakRoom } from './trees-weak.js';
 
 const pal = { ground: '#86d63f', shade: ['#7acb35', '#93e04d', '#70bd2d'], hues: ['#ff4f9a', '#fffdf6', '#7a45e0', '#ffd400', '#ff5136'] };
 const MANY = ['#ff4f9a', '#ffd400', '#7a45e0', '#ff5136', '#7ed9ff', '#fffdf6', '#3f6bff', '#ff9326', '#e8b6ff', '#00b8a9', '#ffb0a3', '#c23bd1'];
@@ -46,7 +47,7 @@ const across = (S, e) => () => { const m = S.at(e, .5), L = dist(e.a, e.b) || 1,
 const loose = g1 => g1.edges.findIndex((_, i) => G.isConnected({ n: g1.n, edges: g1.edges.filter((__, j) => j !== i) })); // a line that can go
 const hue = (S, own) => { const { comp } = G.components(S.graph(e => e.on)); S.nodes.forEach((x, i) => { const q = own[comp.indexOf(comp[i])]; if (x.color !== q) { x.color = q; S.boop(x); } }); };
 
-// ── room 4: silk, and what it costs
+// ── room 5: silk, and what it costs
 const WEB = [
   { P: [[.06, -.82], [-.33, -.74], [-.16, .07], [.54, .99], [-.62, .98], [-.52, .21], [-1, .12], [.33, -.22]], W: [[2, 5, 2], [0, 1, 3], [0, 7, 4], [4, 5, 4], [5, 6, 4], [1, 2, 5], [2, 7, 5], [1, 5, 6], [4, 6, 7], [2, 4, 8], [1, 7, 8], [1, 6, 10], [2, 3, 11]] },
   { P: [[-.12, -.58], [-.64, .18], [-.95, .35], [.49, -.56], [-.24, .5], [-.57, .69], [-.57, -.41], [.59, .87], [-.89, -.81], [.24, -.94], [.36, .08], [-.04, -.07]], W: [[1, 5, 1], [0, 11, 1], [1, 2, 2], [3, 9, 2], [4, 5, 2], [1, 6, 2], [6, 8, 3], [4, 11, 3], [3, 10, 3], [10, 11, 3], [0, 9, 3], [2, 5, 3], [1, 4, 3], [0, 6, 4], [6, 11, 6], [9, 11, 6], [9, 10, 6], [4, 6, 7], [1, 8, 7], [4, 10, 7], [2, 8, 8], [0, 8, 9], [3, 7, 10], [4, 7, 11]] },
@@ -84,6 +85,8 @@ export default {
       const P = [[0, 56], [0, 14], [-34, -10], [34, -4], [-56, -40], [-16, -48], [20, -46], [58, -34]].map(([x, y], i) => ({ x: x + Math.sin(t * 1.3 + i) * 2, y })), up = [0, 0, 1, 1, 2, 2, 3, 3], k = Math.min(8, (t * 1.6) % 13);
       for (let i = 1; i < 8; i++) { const f = ease.out(clamp(k - i + .4)); if (f > 0) { const a = P[up[i]]; rope(c, [a, { x: lerp(a.x, P[i].x, f), y: lerp(a.y, P[i].y, f) }], { color: MANY[i], w: 6, edge: 2.8, seed: i }); } }
       for (let i = 0; i < 8; i++) { const f = ease.out(clamp(k - i + .4)), a = P[up[i]]; if (f > 0 || !i) critter(c, { x: lerp(a.x, P[i].x, i ? f : 1), y: lerp(a.y, P[i].y, i ? f : 1), r: 12, color: MANY[i], seed: i + 3, mood: 'happy' }, t); } } },
+    { id: 'bridge', say: 'the only way across. it sits on no loop.', ground: '#ff5136', mini: bridgeMini },
+    { id: 'cutdot', word: 'cut dot', say: 'the only way through. without it, the others come apart.', ground: '#3f6bff', mini: cutDotMini },
     { id: 'root', say: 'the dot you hang a tree from. any dot will do.', ground: '#7a45e0', mini(c, t) {
       const T = { n: 6, edges: [[0, 1], [1, 2], [1, 3], [3, 4], [3, 5]] }, k = Math.floor(t / 2) % 4, R = [1, 0, 3, 4], A = hang(T, R[(k + 3) % 4]), B = hang(T, R[k]), f = ease.elastic(clamp(t % 2)), P = A.pos.map((p, i) => ({ x: lerp(p.x - A.mid, B.pos[i].x - B.mid, f) * 34 + Math.sin(t * 3) * lerp(p.y, B.pos[i].y, f) * 1.5, y: -58 + lerp(p.y, B.pos[i].y, f) * 32 }));
       c.strokeStyle = INK; c.lineWidth = 4; c.lineCap = 'round'; const r = P[R[k]]; c.beginPath(); c.moveTo(r.x, r.y); c.lineTo(r.x, -84); c.stroke(); T.edges.forEach(([a, b], i) => rope(c, [P[a], P[b]], { color: PAPER, w: 5, edge: 2.5, seed: i })); P.forEach((p, i) => critter(c, { ...p, r: i === R[k] ? 15 : 11, color: MANY[i], seed: i + 3, mood: i === R[k] ? 'happy' : 'calm' }, t)); } },
@@ -125,6 +128,7 @@ export default {
         },
       };
     },
+    weakRoom, // whatever hangs by one thread, and how to be sure nothing does
     g => { // a tree has no up. you give it one
       const T = { n: 12, edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [3, 7], [7, 8], [1, 9], [4, 10], [7, 11]] }, ecc = G.eccentricity(T), least = Math.min(...ecc), S = g.newStage({ r: 29, physics: { home: 62, spring: 0, damp: 6.5, unbound: true } }), N = Array.from({ length: 12 }, (_, i) => S.node({ x: 0, y: 0, color: MANY[i], seed: i + 40 })); T.edges.forEach(([a, b]) => S.edge(N[a], N[b], { w: 8 }));
       let root = 0, L, up, tried = new Set([0]), croc = { x: 0, open: 0 }, won = false, bx = 0, calm = 0; const deg = G.degrees(T);
@@ -230,7 +234,7 @@ function crocodile(c, x, y, t, open) {
   c.save(); c.rotate(-o); print(c, new Path2D('M-64 22C-68 -14 -36 -22 -14 -10L82 0Q96 2 90 13L-40 13Z'), { fill: g1, lw: 4 }); for (let i = 0; i < 5; i++) { const p = new Path2D(`M${4 + i * 16} 13l7 13l7 -13Z`); c.fillStyle = '#fff'; c.lineWidth = 2; c.fill(p); c.stroke(p); } print(c, blob(-32, -18, 15, { n: 12, seed: 2 }), { fill: g1, lw: 4, off: 0 }); eye(c, -30, -19, 9.5, { x: 1, y: -1 }, open ? 0 : .35); print(c, blob(80, 1, 5, { n: 8 }), { fill: INK, lw: 1, off: 0 }); c.restore(); c.restore();
 }
 
-// ── room 5. Every tree there is.
+// ── room 6. Every tree there is.
 const SQ = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 const RING = n => n === 4 ? SQ.map(([x, y]) => [x * .82, y * .82]) : G.make.cycle(n).pos;
 function garden(g) {

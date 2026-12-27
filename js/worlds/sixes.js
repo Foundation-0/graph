@@ -4,6 +4,7 @@ import { INK, PAPER, blob, boil, eye, print, rope, smooth, text } from '../ink.j
 import { critter } from '../critter.js';
 import * as G from '../graph.js';
 import * as M from './sixes-maths.js';
+import { photograph, words as PHOTO } from './sixes-photo.js';
 
 const RED = '#ff3d2e', BLUE = '#2f5bff', HUE = [RED, BLUE], NAME = ['red', 'blue'], SHADE = ['#92e5b4', '#b9f7d4'];
 const pal = { ground: '#a5f0c5', shade: SHADE, hues: ['#ff5fa2', '#ffd400', '#b18cff', '#ff9a3d', '#fffdf6'] };
@@ -78,6 +79,7 @@ export default {
   face(ctx, t) { maw(ctx, [[0, -112], [104, 74], [-104, 74]].map(([x, y]) => ({ x, y: y + 6 })), 0, .12 + .8 * Math.max(0, Math.sin(t * 2.6)) ** 9, t, { seed: 2 }); },
   gift(ctx, r, t) { const w = Math.sin(t * 2.6) * r * .14, P = [{ x: -r * .5, y: r * .55 }, { x: -r * 1.05, y: r * 1.3 }, { x: -r * 1.75, y: r * 1.4 }, { x: -r * 1.95 + w * .5, y: r * 1.02 + w * .2 }], e = P[3]; rope(ctx, P, { color: INK, w: r * .17, edge: r * .11, line: PAPER, amp: r * .015 }); ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(-.25 + w / r); print(ctx, new Path2D(`M${-r * .34} ${r * .1}L0 ${-r * .52}L${r * .34} ${r * .1}Z`), { fill: RED, lw: r * .1, off: r * .04 }); ctx.restore(); }, // a tail with a point
   words: [
+    ...PHOTO,
     { id: 'ramsey', say: 'among any six: three all friends, or three all strangers.', ground: '#ff5fa2', mini(c, t) {
       const k = Math.floor(t / 2.4), q = t % 2.4, R = rng(k * 7 + 3), K = KIT6, col = K.E.map(() => R() < .5 ? 0 : 1), P = G.make.complete(6).pos.map(([x, y]) => ({ x: x * 62, y: y * 62 })), gap = ([a, b, d]) => Math.min(b - a, d - b, 6 - d + a), T = M.traps(K, col).sort((a, b) => gap(b.dots) - gap(a.dots))[0], bite = q > 1.2; if (bite) maw(c, T.dots.map(i => P[i]), col[T.lines[0]], clamp(1 - (q - 1.35) * 3, .15), t, { eyes: false });
       K.E.forEach(([a, b], i) => { const f = clamp(q * 3 - i * .1), on = bite && T.lines.includes(i); if (f <= 0) return; c.globalAlpha = bite && !on ? .16 : 1; rope(c, [P[a], { x: lerp(P[a].x, P[b].x, f), y: lerp(P[a].y, P[b].y, f) }], { color: HUE[col[i]], w: on ? 7 : 4, edge: on ? 3 : 1.6, seed: i }); c.globalAlpha = 1; }); P.forEach((p, i) => critter(c, { ...p, r: 11, color: SKIN[i], seed: SEED[i], mood: bite && T.dots.includes(i) ? 'wow' : 'calm' }, t)); } },
@@ -86,6 +88,7 @@ export default {
   ],
   bells: 2,
   rooms: [
+    photograph, // red is friends, blue is strangers: the ground everything after stands on
     g => { // five can hide
       const S = g.newStage({ edge: {} }), B = board(g, S, 5, 42), W = M.clean(B.K); let bit = 0; B.touch = flip(g, B); g.say('paint every line. no triangle in one colour.');
       B.onbite = () => { if (++bit === 1) g.say('snap! three of a colour bite. tap to repaint.'); };

@@ -5,7 +5,8 @@ import { critter } from '../critter.js';
 import * as G from '../graph.js';
 import { area, orbits, rooms, middle, inside, boxOf } from './tangle-plane.js';
 import { Loom } from './tangle-loom.js';
-import { Counter, FUR, WISH, ball, cat, fight, knot, paw, two, wish, yarn } from './tangle-cat.js';
+import { Counter, FIVE, FUR, WISH, ball, cat, drawDot, fight, knot, paw, twine, two, yarn } from './tangle-cat.js';
+import { culprits, drawHeap, heap, mug } from './tangle-culprits.js';
 import { donut, mul, rx, rz, spinner } from './tangle-donut.js';
 
 const pal = { ground: '#ff9326', shade: ['#ff8712', '#ffa03f', '#fb8a1c'], hues: ['#ff5fa2', '#3f6bff', '#ffe14d', '#fffdf6', '#00b39b'] };
@@ -25,7 +26,8 @@ export function scramble(M, want, seed) {
     const X = G.crossings(M, P); let tight = 0; for (let i = 0; i < X.length; i++) { for (let j = 0; j < i; j++) tight += Math.max(0, 1 - dist(X[i], X[j]) / 46); for (const p of P) tight += 2 * Math.max(0, 1 - dist(X[i], p) / 60); }
     const s = Math.abs(X.length - want) * 26 + tight * 9 - Math.min(80, near) + Math.max(0, 52 - near) * 8; if (!best || s < best.s) best = { s, pos }; } return best.pos;
 }
-const twine = S => (c, e) => { if (e.hidden) return true; let P = S.pts(e); if (e.grow < 1) P = P.slice(0, Math.max(2, Math.ceil(13 * e.grow))); yarn(c, P, { color: e.color, w: e.w, seed: e.seed }); return true; };
+// A dot lying on a string slides off by itself. Says whether somebody is still right on top of one.
+function slideOff(S) { let tight = false; for (const n of S.nodes) if (!n.held && S.carry !== n) for (const e of S.edges) if (e.a !== n && e.b !== n) { const q = toSegment(n, e.a, e.b), R = n.r + 11; if (q.d < R) { const L = q.d || 1, k = (R - q.d) * 5; n.vx += (n.x - q.x || 1) / L * k; n.vy += (n.y - q.y) / L * k; if (q.d < 7) tight = true; } } return tight; }
 function untangle(g, S, flat, done) {
   const K = new Map(), st = { live: true, n: Infinity, home: false, calm: 0 }; S.on.drawEdge = twine(S);
   const look = () => G.crossings(S.graph(), S.nodes);
@@ -34,8 +36,7 @@ function untangle(g, S, flat, done) {
     for (const [k, o] of K) { if (now.has(k)) o.r += (15 - o.r) * Math.min(1, dt * 12); else { K.delete(k); if (o.r > 3 && st.live) { g.sparks(o.x, o.y, 6, ['#e2263f', PAPER, '#ffe14d']); g.sound.pop(Math.max(0, 12 - now.size)); } } }
     if (now.size > st.n && st.live && st.n !== Infinity) g.sound.sweep?.(180, 120, .08, .1, 'triangle'); st.n = now.size;
     const busy = new Set(); X.forEach(({ i, j }) => [S.edges[i], S.edges[j]].forEach(e => { busy.add(e.a); busy.add(e.b); })); S.nodes.forEach(n => { n.mood = n.held ? 'wow' : busy.has(n) ? 'grr' : 'happy'; }); st.busy = X;
-    // a dot lying on a string slides off by itself
-    let tight = false; if (st.live) for (const n of S.nodes) if (!n.held && S.carry !== n) for (const e of S.edges) if (e.a !== n && e.b !== n) { const q = toSegment(n, e.a, e.b), R = n.r + 11; if (q.d < R) { const L = q.d || 1, k = (R - q.d) * 5; n.vx += (n.x - q.x || 1) / L * k; n.vy += (n.y - q.y) / L * k; if (q.d < 7) tight = true; } }
+    const tight = st.live && slideOff(S);
     if (st.live && !now.size && !tight && !S.press?.n && !S.carry && S.edges.length) { st.calm += dt; if (st.calm > .22) { st.live = false; done(); } } else st.calm = 0;
   };
   st.over = (c, t) => { for (const o of K.values()) if (o.r > 1) knot(c, o.x, o.y, o.r, t, o.seed); };
@@ -50,8 +51,7 @@ function untangle(g, S, flat, done) {
 }
 const square = (g, P, k = 1) => { const m = Math.min(g.hw, g.hh) - 50; return P.map(([x, y]) => ({ x: x * m * k, y: y * m * k })); }, spread = (g, P) => P.map(([u, v]) => g.place(u, v));
 
-// ── rooms 4 and 5: three cats, three wishes
-const drawDot = (c, n, t, look) => { if (n.side) wish(c, n.kind, n, t); else cat(c, n, t, { look }); };
+// ── rooms 4 and 7: three cats, three wishes
 function pips(c, n, L, s = 1) { for (let k = 0; k < 3; k++) { const on = L.lines.some(l => (l.a === n || l.b === n) && (l.a.side ? l.a : l.b).kind === k), x = n.x + (k - 1) * 19 * s, y = n.y - n.r * 1.55 - (n.hop ?? 0); c.beginPath(); c.arc(x, y, 7 * s, 0, TAU); if (on) { c.fillStyle = WISH[k]; c.fill(); } c.strokeStyle = on ? INK : WISH[k]; c.lineWidth = 3 * s; c.stroke(); } }
 const tint = l => WISH[(l.a.side ? l.a : l.b).kind];
 // The finger, translated for the loom. from: screen → sheet.
@@ -119,6 +119,7 @@ const face = (c, P, t, { mood = 1, lw = 4 } = {}) => { // panes, then the featur
   for (const d of [-1, 1]) for (const i of [0, 1, 2]) { c.beginPath(); c.moveTo(P[12].x + d * u * .34, P[12].y + u * (-.03 + i * .07)); c.lineTo(P[12].x + d * u * 1.16, P[12].y + u * (-.16 + i * .16 + Math.sin(t * 3 + i) * .012)); c.stroke(); } c.restore();
 };
 
+const heaps = [];
 export default {
   pal, scale: [0, 2, 4, 5, 7, 9, 11], root: 48,
   backdrop(ctx, F, t) { // noodles, and an enormous cat who is asleep in them
@@ -136,9 +137,12 @@ export default {
     { id: 'face', say: 'what grown-ups call a room between the lines.', ground: '#ff5136', mini(c, t) { const P = CAT.flat.map(([x, y]) => ({ x: x * 58, y: y * 58 + 4 })), k = Math.floor(t * 3); c.save(); c.globalAlpha = clamp(t * 1.4); face(c, P, t, { lw: 2.6 }); c.restore(); CAT.edges.forEach(([a, b], i) => rope(c, [P[a], P[b]], { color: INK, w: 3, edge: 0, line: null, seed: i, amp: .5 })); P.forEach((p, i) => { c.fillStyle = INK; c.beginPath(); c.arc(p.x, p.y, 4.5 + (k % 13 === i ? 2 : 0), 0, TAU); c.fill(); }); } },
     { id: 'two', word: 'always 2', say: 'dots minus lines plus rooms. flat, in one piece: always 2.', ground: '#ff5fa2', mini(c, t) { const all = [[0, 1], [1, 2], [2, 0], [2, 3], [3, 0], [0, 4], [4, 1]], P = [[-26, -12], [34, -22], [14, 26], [-48, 30], [-14, -58]].map(([x, y]) => ({ x: x * .95 - 6, y: y * .85 - 14 })), k = 1 + Math.floor(t * 1.1) % 7, E = all.slice(0, k), n = 1 + Math.max(...E.flat()), R = rooms({ n, edges: E }, P); R.forEach((r, i) => { if (!r.out) { c.fillStyle = ROOMS[i % 6]; c.beginPath(); r.poly.forEach(p => c.lineTo(p.x, p.y)); c.fill(); } }); mini(c, P.slice(0, n), E, t, { r: 9, w: 4, color: PAPER }); c.save(); c.translate(38, 42); two(c, { r: 21, squash: Math.exp(-(t * 1.1 % 1) * 6) * .16, mood: 'calm', seed: 91, color: '#ff5fa2' }, 2, t); c.restore(); } },
     { id: 'k33', say: 'three and three, each joined across. never flat.', ground: '#3f6bff', mini(c, t) { const P = [-46, 0, 46].flatMap((x, i) => [{ x, y: -44, kind: i, side: 0, r: 15, seed: i, color: FUR[i], mood: t % 2 < .8 ? 'grr' : 'calm' }, { x, y: 46, kind: i, side: 1, r: 14 }]), A = P.filter(p => !p.side), B = P.filter(p => p.side); A.forEach(a => B.forEach(b => yarn(c, [a, b], { color: WISH[b.kind], w: 4.5, edge: 2.5, seed: b.kind }))); P.forEach(p => drawDot(c, p, t)); if (t % 2 < .8) { c.save(); c.scale(.5, .5); const s = Math.floor(t / 2) % 3; fight(c, [0, -46, 46][s], 2, t % 2 / .8, FUR[s], FUR[(s + 1) % 3]); c.restore(); } } },
+    { id: 'k5', say: 'five, everyone joined to everyone. never flat.', ground: '#8d6bff', mini(c, t) { const u = t * .9, P = [[-54, 44], [54, 44], [0, -54], [Math.cos(u) * 17 - 4, 16 + Math.sin(u) * 13], [Math.cos(u * .7 + 2) * 8 + 5, -8 + Math.sin(u * 1.3) * 7]].map(([x, y]) => ({ x, y })), E = G.pairs(5), X = G.crossings({ n: 5, edges: E }, P); E.forEach(([a, b], i) => yarn(c, [P[a], P[b]], { color: PAPER, w: 4.5, edge: 2.5, seed: i, amp: .5 })); P.forEach((p, i) => critter(c, { ...p, ...FIVE[i], r: i > 2 ? 9 : 13, mood: 'calm' }, t)); for (const x of X) knot(c, x.x, x.y, 8.5, t, 3, true); } },
+    { id: 'minor', say: 'squeeze lines, snip lines: what is left is a minor.', ground: '#00b39b', mini(c, t) { const P = G.make.petersen(), f = ease.inOut(clamp((t % 5 - 1) / 1.6)) * (1 - ease.inOut(clamp((t % 5 - 4.4) / .6))), at = P.pos.map(([x, y], i) => { const [u, v] = P.pos[i % 5], q = lerp(i > 4 ? 1.1 : 1, i > 4 ? 1.72 : .86, f); return { x: (i > 4 ? x : u) * q * 60, y: (i > 4 ? y : v) * q * 60 + 4 }; }); P.edges.forEach(([a, b], i) => { if (i % 3 !== 1 || f < .97) yarn(c, [at[a], at[b]], { color: i % 3 === 1 ? '#ff8fc0' : PAPER, w: 5, edge: 2.5, seed: i, amp: .5 }); }); at.forEach((p, i) => { if (i < 5 && f > .97) return; critter(c, { ...p, r: lerp(9, 13, f), color: f > .97 ? FIVE[i % 5].color : PAPER, seed: FIVE[i % 5].seed, mood: f > .9 ? 'happy' : 'calm' }, t); }); } },
+    { id: 'kuratowski', say: 'proved in 1930: there are only these two. no third.', ground: '#3f6bff', mini(c, t) { const k = Math.floor(t / 2.6), u = t % 2.6, h = heaps[k % 4] ??= heap(k % 4 + 3), f = clamp((u - .5) / .8), fly = ease.in(clamp((u - 1.6) / .5)); for (const w of [0, 1]) { const z = 1 + (h.who === w && u > 2.1 ? Math.sin((u - 2.1) * 6.3) * .1 : 0); c.save(); c.translate(w ? 34 : -34, 36); c.scale(z, z); mug(c, w, 0, 0, 30, t); c.restore(); } if (u < 2.1) drawHeap(c, h, lerp(0, h.who ? 34 : -34, fly), lerp(-32, 30, fly), 32 * (1 - fly * .5) * clamp(u * 4), f, t); } },
     { id: 'torus', say: 'change the world, not the lines. on a doughnut it works.', ground: '#ffe14d', mini(c, t) { donut(c, stillTile(), { x: 0, y: 0, size: 200, M: mul(rx(-.85 + Math.sin(t * .5) * .3), rz(t * .5)), lw: 3, nu: 14, nv: 32 }); } },
   ],
-  bells: 2,
+  bells: 3,
   rooms: [
     g => { // one crossing. then the cat has an idea
       const S = g.newStage({ physics: 'free', r: 38 }), N = S.load(FIRST, { node: i => ({ color: pal.hues[i], seed: [3, 12, 21, 4][i] }), edge: () => ({ color: PAPER, w: 8 }) }); let arm = null, wave = 0; g.say('strings hate crossing. move a dot.'); g.ghost([{ from: N[0], to: () => g.place(...FIRST.flat[0]) }]);
@@ -161,7 +165,7 @@ export default {
         under(c, t) { CAT.panes.forEach(([d, color], k) => { if (lit[k] < .01 || show.f) return; c.globalAlpha = lit[k]; c.fillStyle = color; c.beginPath(); d.forEach(i => c.lineTo(N[i].x, N[i].y)); c.fill(); c.globalAlpha = 1; }); if (show.f) face(c, N, t, { mood: show.f, lw: 5 }); },
         over(c, t) { if (!out) st.over(c, t); } };
     },
-    always, flat, round,
+    always, flat, five, culprits, round,
   ],
 };
 
@@ -253,7 +257,59 @@ function flat(g) {
   };
 }
 
-// ── room 5: so change the world
+// ── room 5: everyone wants to hold everyone. Four can. The fifth brings a knot that never leaves; it only jumps
+function five(g) {
+  const S = g.newStage({ physics: 'free', r: 35 }), AT = [[-.62, .55], [.62, .5], [-.02, -.42]], known = () => S.nodes.map((_, i) => g.place(...[[-.8, .75], [.8, .75], [0, -.75], [-.02, .3], [0, -.2]][i])), tool = untangle(g, S, known, () => {});
+  let K = [], jumps = 0, calm = 0, live = true, P = null, last = false, touched = false; const join = (a, b, o) => S.edge(a, b, { color: PAPER, w: 8, ...o }), look = () => G.crossings(S.graph(), S.nodes);
+  const born = (i, o) => S.node({ ...FIVE[i], i, ...o }); AT.forEach(([u, v], i) => born(i, { u, v })); G.pairs(3).forEach(([a, b]) => join(S.nodes[a], S.nodes[b])); g.say('everyone wants to hold everyone.');
+  // A guest lands where it makes trouble, but on nobody's toes.
+  const guest = async line => {
+    live = false; S.locked = true; g.say(line); const k = S.nodes.length, E = { n: k + 1, edges: G.pairs(k + 1) }; let best = null; for (let u = -8; u <= 8; u++) for (let v = -8; v <= 8; v++) { const q = g.place(u / 9, v / 9), W = [...S.nodes, q], near = Math.min(...S.nodes.map(n => dist(n, q) * .6), ...S.edges.map(e => toSegment(q, e.a, e.b).d), ...S.nodes.flatMap(n => S.nodes.map(m => n === m ? 99 : toSegment(m, n, q).d * 1.6))), s = Math.min(near, 70) + 30 * Math.min(k - 2, G.crossings(E, W).length); if (!best || s > best.s) best = { q, s }; }
+    const n = born(k, { x: best.q.x, y: g.full.y - 90, mood: 'wow' }), from = { ...best.q, a: 0 }; await g.tween(from, { a: 1 }, .75, ease.in, f => { n.x = best.q.x; n.y = lerp(g.full.y - 90, best.q.y, f * f); }); S.boop(n, 2.4); g.sound.boing(); S.nodes.forEach(m => m !== n && S.hop(m, 200)); await g.wait(.25);
+    for (const m of S.nodes.slice(0, k)) { const e = join(n, m, { grow: 0 }); g.sound.pluck(k + S.edges.length, .25); S.pluck(e, 1, true); await g.tween(e, { grow: 1 }, .2); } S.locked = false; live = true; calm = 0; if (look().length) { g.say(k === 3 ? 'drag somebody. no knots, please.' : 'flat again?'); if (k === 3) g.after(2.5, () => { if (live && !touched) g.ghost(tool.hint()); }); }
+  };
+  S.on.move = () => { touched = true; };
+  // Flat with four means one inside three. Stretch, so that the fifth has somewhere to try.
+  const roomy = async () => { const N = S.nodes, k = Math.max(0, N.findIndex(n => inside(n, N.filter(m => m !== n)))), out = N.filter((_, i) => i !== k), W = [[-.86, .8], [.86, .8], [0, -.86]].map(q => g.place(...q)), T = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].map(p => ({ p, d: p.reduce((s, w, i) => s + dist(out[i], W[w]), 0) })).sort((a, b) => a.d - b.d)[0].p; out.forEach((n, i) => g.tween(n, W[T[i]], .8)); await g.tween(N[k], g.place(0, .3), .8); guest('and one more.'); };
+  g.after(1.5, () => guest('here comes one more.'));
+  const settle = dt => { // knots are somebody: when one crossing goes and another comes, that is the same knot, jumping
+    const X = look().map(x => ({ ...x, key: S.edges[x.i].id + S.edges[x.j].id })), all = S.nodes.length === 5, has = new Map(X.map(x => [x.key, x])); for (const k of K) { const x = has.get(k.key); if (x) { has.delete(k.key); k.to = x; k.gone = 0; } else k.gone += dt; k.f = Math.min(1, k.f + dt * 3.2); k.r += (k.big - k.r) * Math.min(1, dt * 12); }
+    for (const x of has.values()) { const k = K.filter(k => k.gone).sort((a, b) => dist(a.to, x) - dist(b.to, x))[0]; if (k) { Object.assign(k, { key: x.key, from: { ...k.at }, to: x, f: 0, gone: 0 }); if (K.length === 1 && all && live) hop(); } else K.push({ key: x.key, to: x, at: { x: x.x, y: x.y }, from: x, f: 1, gone: 0, r: 0, seed: K.length * 5 + x.i }); }
+    K = K.filter(k => { if (k.gone < .09 || (all && K.length === 1)) return true; g.sparks(k.at.x, k.at.y, 7, ['#e2263f', PAPER, '#ffe14d']); g.sound.pop(12 - K.length); return false; });
+    last = all && K.length === 1; for (const k of K) { const f = ease.inOut(k.f); k.at = { x: lerp(k.from.x, k.to.x, f), y: lerp(k.from.y, k.to.y, f) - Math.sin(f * Math.PI) * 80 }; k.big = last ? 24 : 16; }
+    if (last && live && !jumps) { jumps = .5; g.say('one knot left.'); } if (K.length > 1 && ['one knot left.', 'it jumped.'].includes(document.getElementById('say').textContent)) g.say('');
+    S.nodes.forEach(n => { n.mood = n.held ? 'wow' : 'happy'; }); for (const { i, j } of X) for (const e of [S.edges[i], S.edges[j]]) for (const n of [e.a, e.b]) if (!n.held) n.mood = 'grr'; return X;
+  };
+  const hop = () => { jumps = Math.floor(jumps) + 1; g.sound.sweep?.(330 + jumps % 3 * 60, 720, .1, .14, 'triangle'); g.sound.sweep?.(720, 420, .1, .12, 'triangle', .11); if (jumps === 1) g.say('it jumped.'); if (jumps === 3) g.say('it is always somewhere.'); if (jumps === 6 || (jumps > 6 && jumps % 5 === 0)) g.say('will it ever go? if not, ring the bell.'); };
+  // The proof lives on this: five dots in a ring, seven hungry rooms, twenty walls.
+  const C = new Counter([5, 10, 0]), lay = () => { const row = g.tall ? 4 : 7, w = Math.min(172, (g.hw * 2 - 30) / row), r = w * .5, rows = 7 / row > 1 ? 2 : 1, low = g.hh - r * .62 - 6, T = Array.from({ length: 7 }, (_, i) => { const y = Math.floor(i / row), n = y ? 7 - row : row; return { x: (i % row - (n - 1) / 2) * w, y: low - (rows - 1 - y) * r * 1.8, r }; }), top = -g.hh + 150, end = T[0].y - r, y = (top + end) / 2; return { T, x: 0, y: y + 8, R: Math.min(g.hw - 70, (end - top) / 2 - 34) }; }, corner = (T, i) => { const a = -TAU / 4 + i * TAU / 3; return { x: T.x + Math.cos(a) * T.r * .86, y: T.y + Math.sin(a) * T.r * .86 }; };
+  const side = (T, k) => { const a = corner(T, k), b = corner(T, (k + 1) % 3); return [a, b].map((p, i) => ({ x: lerp(p.x, [b, a][i].x, .13), y: lerp(p.y, [b, a][i].y, .13) })); };
+  return {
+    hint: () => { if (S.locked) return []; const n = look().length; return n === 1 && S.nodes.length === 5 ? [{ from: centre(g, 'b-nope') }] : tool.hint(); }, knots: () => K.length, jumps: () => jumps,
+    update(dt) { C.update(dt); if (P) { const L = lay(); S.nodes.forEach((n, i) => { const a = -TAU / 4 + i * TAU / 5, w = P.from[i]; n.x = lerp(w.x, L.x + Math.cos(a) * L.R, P.ring); n.y = lerp(w.y, L.y + Math.sin(a) * L.R, P.ring); n.r = lerp(35, 27, P.ring); }); return; } const X = settle(dt), tight = live && slideOff(S); if (live && S.nodes.length === 4 && !X.length && !tight && !S.press?.n && !S.carry) { if ((calm += dt) > .3) { live = false; S.locked = true; S.cheer(); g.sound.chord([0, 2, 4], .08); g.say('four. everyone holds everyone. flat.'); g.after(1.5, roomy); } } else calm = 0; },
+    under(c, t) { if (!P) return; const L = lay(); L.T.forEach((T, k) => { // a room: eyes, an empty stomach, three places for a wall
+      const q = P.rooms[k], f = ease.back(clamp(q.f)); if (f <= 0) return; const full = q.got === 3, sad = P.over && !full; c.save(); c.translate(T.x, T.y); c.scale(f, f); c.translate(-T.x, -T.y - (full ? Math.abs(Math.sin(t * 5 + k)) * 5 : 0)); const B = new Path2D(); for (let i = 0; i < 3; i++) { const p = corner(T, i); B.lineTo(p.x, p.y); } B.closePath(); c.fillStyle = full ? ROOMS[k % 6] : '#ffb765'; c.fill(B); c.lineCap = 'round'; c.strokeStyle = INK;
+      for (let i = q.got; i < 3; i++) { const [a, b] = side(T, i), p = sad ? 1 : P.pulse; c.globalAlpha = .45 + .55 * p; c.lineWidth = 3 + p * 3; c.setLineDash([3, 12]); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
+      const e = T.r * .15, sh = sad ? Math.sin(t * 30) * 1.5 : 0; for (const d of [-1, 1]) eye(c, T.x + d * e * 1.25 + sh, T.y - e * .3, e, { x: sad ? 0 : Math.sin(t + k), y: sad ? 1 : -.7 }, (t + k * .7) % 4 < .12 ? 1 : sad ? .35 : 0); c.lineWidth = T.r * .05; c.beginPath(); if (full) c.arc(T.x, T.y + e * 1.1, e * .8, .1 * Math.PI, .9 * Math.PI); else if (sad) c.arc(T.x, T.y + e * 2.2, e * .8, 1.2 * Math.PI, 1.8 * Math.PI); else { c.fillStyle = INK; c.ellipse(T.x, T.y + e * 1.6, e * .55, e * (.45 + .25 * Math.sin(t * 7 + k)), 0, 0, TAU); c.fill(); } c.stroke(); c.restore(); }); },
+    over(c, t) {
+      if (!P) { for (const k of K) if (k.r > 1) knot(c, k.at.x, k.at.y, k.r * (1 + Math.sin(Math.min(1, k.f) * Math.PI) * .35), t, k.seed, last); return; }
+      const L = lay(); for (const w of P.walls) { const e = S.edges[w.e], A = e.a, B = e.b, l = dist(A, B) || 1, o = w.s * P.split * 9, nx = -(B.y - A.y) / l * o, ny = (B.x - A.x) / l * o, [a, b] = side(L.T[Math.floor(w.k / 3)], w.k % 3), f = ease.inOut(clamp(w.f)), up = Math.sin(f * Math.PI) * 60, p = { x: lerp(A.x + nx, a.x, f), y: lerp(A.y + ny, a.y, f) - up }, q = { x: lerp(B.x + nx, b.x, f), y: lerp(B.y + ny, b.y, f) - up }; if (P.split) yarn(c, [p, { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, q], { color: [PAPER, '#ffe14d'][(w.s + 1) / 2], w: lerp(5, 7.5, f), edge: 3, seed: w.k }); }
+      if (P.split) for (const n of S.nodes) critter(c, { ...n }, t, { look: g.pointer }); C.draw(c, -g.hh + 50 - (1 - P.count) * 220, t); if (P.over) { const T = L.T[6], [a, b] = side(T, 2); knot(c, (a.x + b.x) / 2 - T.r * .2, (a.y + b.y) / 2 - T.r * .1, 21 * P.over, t, 3, true); }
+    },
+    nope: { truth: true, after: { say: 'five, all joined: always one wall short. never flat.', words: ['k5'] }, async proof() {
+      live = false; S.cursor = S.carry = null; g.jobs.clear(); /* a guest may still be on the way in */ for (let i = 0; S.nodes.length < 5; i++) { if (!i) g.say('five in all.'); const n = born(S.nodes.length, { ...g.place(...[[.75, -.3], [-.7, -.35]][S.nodes.length - 3] ?? [0, 0]) }); n.pop = 0; g.sound.pop(i * 2); await g.wait(.3); } for (const [a, b] of G.pairs(5)) if (!S.linked(S.nodes[a], S.nodes[b])) { join(S.nodes[a], S.nodes[b]); g.sound.pluck(S.edges.length, .2); } S.edges.forEach(e => { e.grow = 1; });
+      S.nodes.forEach(n => { n.mood = 'calm'; n.vx = n.vy = 0; }); P = { from: S.nodes.map(n => ({ x: n.x, y: n.y })), ring: 0, count: 0, split: 0, pulse: 0, over: 0, walls: [], rooms: Array.from({ length: 7 }, () => ({ f: 0, got: 0 })) }; K = [];
+      g.say('bend them any way. suppose it lay flat.'); S.edges.forEach((e, i) => { const to = (i % 2 ? 1 : -1) * (26 + i * 5 % 30); g.tween(e, { curve: to }, .7).then(() => g.tween(e, { curve: -to * .8 }, .7)).then(() => g.tween(e, { curve: 0 }, .5)); }); await g.tween(P, { ring: 1 }, 1.5); await g.wait(.7);
+      C.sum.mood = 'wow'; g.say('five dots, ten strings ...'); g.sound.whoosh(.4); await g.tween(P, { count: 1 }, .7, ease.back); await g.wait(1.1); g.say('and flat is always 2. so: seven rooms.'); C.total = 2; C.sum.sv = 6; C.sum.mood = 'happy'; g.sound.bell(); await g.wait(.5); C.set([5, 10, 7]); for (const [i, r] of P.rooms.entries()) { g.tween(r, { f: 1 }, .35, ease.linear); g.sound.pop(i); await g.wait(.13); } await g.wait(1.3);
+      g.say('every room needs three walls. or more.'); for (let i = 0; i < 3; i++) { g.sound.note(i * 2, .2); await g.tween(P, { pulse: 1 }, .22); await g.tween(P, { pulse: 0 }, .22); } await g.wait(.9);
+      g.say('a string has two sides: two walls. twenty in all.'); P.walls = Array.from({ length: 20 }, (_, k) => ({ k, e: k >> 1, s: k % 2 ? 1 : -1, f: 0 })); S.edges.forEach(e => { e.hidden = true; }); g.sound.whoosh(.5); await g.tween(P, { split: 1 }, .8, ease.back); await g.wait(1.4); g.say('');
+      for (const w of P.walls) { g.tween(w, { f: 1 }, .5, ease.linear).then(() => { const r = P.rooms[Math.floor(w.k / 3)]; if (++r.got === 3) g.sound.chord([w.k / 3 | 0, (w.k / 3 | 0) + 2, (w.k / 3 | 0) + 4], .04, .16); else g.sound.pluck(w.k % 12, .2); }); await g.wait(Math.max(.07, .3 - w.k * .015)); } await g.wait(1);
+      g.say('seven rooms want 21 walls. there are 20.'); g.sound.no(); await g.tween(P, { over: 1 }, .4, ease.back); S.nodes.forEach(n => { n.mood = 'sad'; }); await g.wait(2.6);
+    } },
+  };
+}
+
+// ── room 7: so change the world
 function round(g) {
   const S = g.newStage({ move: false, physics: 'free' }); for (const side of [0, 1]) for (const d of SPOTS(side)) S.node({ ...d, color: FUR[d.kind], seed: d.kind, x: 0, y: 0 }); S.on.drawNode = () => true; S.locked = true;
   const tex = document.createElement('canvas'), tc = tex.getContext('2d'), m = { roll: 0, bend: 0, tilt: 0, spin: 0, mid: 1, big: 1 }, prev = { k: 0 }, D = spinner(); let mode = 'intro', skip = false, R = [], C = null, cf = { a: 0 }, edgeX = 0, edgeY = 0, asked = 0;
@@ -263,7 +319,7 @@ function round(g) {
   let Z = geo(); const to = q => ({ x: Z.x + (q.x - .5) * Z.L, y: Z.y + (q.y - .5) * Z.L }), wrap = q => ({ x: q.x - Math.floor(q.x), y: q.y - Math.floor(q.y) });
   const L = new Loom({ dots: S.nodes, torus: true, unit: () => ({ x: Z.L, y: Z.L }) }), H = hands(g, S, L, { from: p => ({ x: (p.x - Z.x) / Z.L + .5, y: (p.y - Z.y) / Z.L + .5 }), ok: p => Math.abs(p.x - Z.x) < Z.L / 2 + 46 && Math.abs(p.y - Z.y) < Z.L / 2 + 46 }); H.to = q => to(wrap(q));
   const over = () => { const Q = { a: S.nodes[2], b: S.nodes[3], A: { ...S.nodes[2].q }, B: { x: 7 / 6, y: .72 }, q: [] }; for (let i = 1; i < 12; i++) Q.q.push({ x: lerp(Q.A.x, Q.B.x, i / 12), y: lerp(Q.A.y, Q.B.y, i / 12) }); return Q; };
-  (async () => { g.say('the same puzzle.'); await g.wait(1.5); g.say('now glue left to right.'); g.sound.whoosh(.9); await g.tween(m, { roll: 1 }, 1.5); g.sound.pop(4); await g.wait(.35); g.say('and top to bottom.'); g.sound.whoosh(1); g.tween(m, { tilt: -.9 }, 1.7); await g.tween(m, { bend: 1, big: 1.5 }, 1.7); g.sound.chord([0, 4, 7], .08); g.say('a doughnut.'); await g.tween(m, { spin: -TAU }, 2.2); await g.wait(.2); m.spin = 0; g.sound.whoosh(.8); g.tween(prev, { k: 1 }, .8, ease.back); g.tween(m, { tilt: 0, mid: 0, big: 1 }, 1.1); await g.tween(m, { bend: 0 }, .8); await g.tween(m, { roll: 0 }, .6); mode = 'play'; S.locked = false; bell(true); g.say('draw over the edge. it goes round.'); H.show(over()); })();
+  (async () => { g.say('three cats, three wishes, once more.'); await g.wait(1.7); g.say('now glue left to right.'); g.sound.whoosh(.9); await g.tween(m, { roll: 1 }, 1.5); g.sound.pop(4); await g.wait(.35); g.say('and top to bottom.'); g.sound.whoosh(1); g.tween(m, { tilt: -.9 }, 1.7); await g.tween(m, { bend: 1, big: 1.5 }, 1.7); g.sound.chord([0, 4, 7], .08); g.say('a doughnut.'); await g.tween(m, { spin: -TAU }, 2.2); await g.wait(.2); m.spin = 0; g.sound.whoosh(.8); g.tween(prev, { k: 1 }, .8, ease.back); g.tween(m, { tilt: 0, mid: 0, big: 1 }, 1.1); await g.tween(m, { bend: 0 }, .8); await g.tween(m, { roll: 0 }, .6); mode = 'play'; S.locked = false; bell(true); g.say('draw over the edge. it goes round.'); H.show(over()); })();
   const bell = on => { document.getElementById('b-nope').hidden = !on; }; g.after(0, () => mode === 'intro' && bell(false));
   const names = [], tell = (k, s) => { if (!names.includes(k)) { names.push(k); g.say(s); } };
   H.step = P => { const x = Math.floor(P.at.x), y = Math.floor(P.at.y); if (P.id !== P.from.id + P.A.x) { P.id = P.from.id + P.A.x; edgeX = edgeY = 0; } if (x !== edgeX || y !== edgeY) { g.sound.sweep?.(300, 900, .18, .12); tell(x !== edgeX ? 'x' : 'y', x !== edgeX ? 'out on one side, in on the other.' : 'top and bottom are neighbours, too.'); } edgeX = x; edgeY = y; };

@@ -4,8 +4,9 @@ import { INK, PAPER, blob, boil, mix, print, rope, smooth, text } from '../ink.j
 import { critter, traits } from '../critter.js';
 import * as G from '../graph.js';
 import { makeMap, roomiest, within } from './paint-map.js';
+import { peelMini, peelRoom } from './paint-peel.js';
 
-const RED = '#ff4059', BLUE = '#2f6bff', SUN = '#ffc91f', MINT = '#1fc98f', PINK = '#ff8ad0', PAINT = [RED, BLUE, SUN, MINT], GROUND = '#fff3e2';
+const RED = '#ff4059', BLUE = '#2f6bff', SUN = '#ffc91f', MINT = '#1fc98f', PINK = '#ff8ad0', PAINT = [RED, BLUE, SUN, MINT], GROUND = '#fff3e2', PLUM = '#8a45c9', SIX = [...PAINT, PINK, PLUM];
 const pal = { ground: GROUND, shade: ['#ffe8c9', '#fde0c2', '#fffaf0'], hues: [RED, BLUE, SUN, MINT, PINK] };
 
 // ── props
@@ -14,12 +15,12 @@ function brush(c, x, y, col, s = 1, rot = .62) { // tip at x, y
   print(c, new Path2D('M-5 -50L-7 -128Q0 -150 7 -128L5 -50Z'), { fill: '#ff9326', lw: 3.5, off: 0 }); print(c, new Path2D('M-9 -32H9L7 -54H-7Z'), { fill: '#cfd6dc', lw: 3.5, off: 0 });
   const w = Math.sin(boil.f * 2) * 1.5; print(c, new Path2D(`M0 2C${-9 + w} -6 -15 -18 -10 -32H10C15 -18 ${9 + w} -6 0 2Z`), { fill: col, lw: 3.5, off: 0 }); c.restore();
 }
-function can(c, n, t, on) { // a pot of paint, with opinions
+function can(c, n, t, on, asleep) { // a pot of paint, with opinions
   const r = n.r, s = Math.sin(t * 2 + n.seed) * .04; c.save(); c.translate(n.x, n.y - n.hop); c.scale(1 + n.squash, 1 - n.squash); c.rotate(on ? Math.sin(t * 7) * .05 : s * .5);
   print(c, new Path2D(`M${-r * .86} ${-r * .6}L${-r * .74} ${r * .86}Q0 ${r * 1.06} ${r * .74} ${r * .86}L${r * .86} ${-r * .6}Z`), { fill: PAPER, lw: 4.5, off: 3 });
   const D = new Path2D(`M${-r * .86} ${-r * .6}V${-r * .1}C${-r * .82} ${r * .3} ${-r * .5} ${r * .3} ${-r * .5} 0C${-r * .46} ${-r * .24} ${-r * .24} ${-r * .2} ${-r * .22} ${r * .02}C${-r * .2} ${r * .2} ${r * .04} ${r * .16} ${r * .06} ${-r * .06}C${r * .1} ${-r * .3} ${r * .3} ${-r * .2} ${r * .32} ${r * .2}C${r * .36} ${r * .5} ${r * .62} ${r * .46} ${r * .64} ${r * .1}C${r * .66} ${-r * .16} ${r * .84} ${-r * .1} ${r * .85} ${-r * .3}V${-r * .6}Z`);
   print(c, D, { fill: n.color, lw: 4, off: 0 }); print(c, blob(0, -r * .6, r * .88, { sy: .3, n: 16, seed: n.seed }), { fill: mix(n.color, '#ffffff', .28), lw: 4.5, off: 0 });
-  for (const k of [-1, 1]) { c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 2.6; c.beginPath(); c.ellipse(k * r * .24, r * .46, r * .15, r * (on ? .19 : .15), 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = INK; c.beginPath(); c.arc(k * r * .24 + Math.sin(t + n.seed) * 2, r * (on ? .42 : .48), r * .07, 0, TAU); c.fill(); }
+  for (const k of [-1, 1]) { if (asleep) { c.strokeStyle = INK; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.arc(k * r * .24, r * .4, r * .13, .15 * Math.PI, .85 * Math.PI); c.stroke(); continue; } c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 2.6; c.beginPath(); c.ellipse(k * r * .24, r * .46, r * .15, r * (on ? .19 : .15), 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = INK; c.beginPath(); c.arc(k * r * .24 + Math.sin(t + n.seed) * 2, r * (on ? .42 : .48), r * .07, 0, TAU); c.fill(); }
   c.restore();
 }
 // Two that match and touch: the line between them loses its temper.
@@ -110,6 +111,7 @@ export default {
     { id: 'colouring', say: 'paint every dot. joined dots never match.', ground: RED, mini(c, t) { const P = G.make.cycle(6).pos.map(([x, y], i) => ({ x: x * 56, y: y * 56 })), f = t * 1.8, turn = Math.floor(f / 9), k = f % 9; P.forEach((p, i) => rope(c, [p, P[(i + 1) % 6]], { color: PAPER, w: 5, edge: 3, seed: i })); rope(c, [P[0], P[3]], { color: PAPER, w: 5, edge: 3 }); P.forEach((p, i) => { const on = i < k, z = (i + turn) % 2; critter(c, { ...p, r: 15 + 4 * clamp(1 - (k - i) * 3) * (on ? 1 : 0), color: on ? [SUN, BLUE][z] : PAPER, seed: i + 2, mood: on ? 'happy' : 'calm' }, t); }); } },
     { id: 'oddloop', word: 'odd loop', say: 'a ring with an odd count. two paints always fall one short.', ground: BLUE, mini(c, t) { const P = G.make.cycle(5).pos.map(([x, y]) => ({ x: x * 56, y: y * 56 + 5 })), s = Math.floor(t * 1.6) * 3 % 5, col = i => (((i - s - 1) % 5 + 5) % 5) % 2; P.forEach((p, i) => i === s ? quarrel(c, [p, P[(i + 1) % 5]], i, .6) : rope(c, [p, P[(i + 1) % 5]], { color: PAPER, w: 5, edge: 3, seed: i })); P.forEach((p, i) => critter(c, { ...p, r: 16, color: [RED, SUN][col(i)], seed: i + 4, mood: i === s || i === (s + 1) % 5 ? 'grr' : 'happy' }, t)); } },
     { id: 'fourcolours', word: 'four colours', say: 'enough for any flat map. proving it took 124 years.', ground: MINT, mini(c, t) { const m = MINI ??= tiny(), q = Math.floor(t * .7); m.R.forEach((r, i) => { const f = clamp(t * 4 - i * .4); c.fillStyle = f >= 1 ? PAINT[(m.k[i] + q) % 4] : PAPER; c.fill(r); }); c.strokeStyle = INK; c.lineWidth = 3.4; c.lineJoin = 'round'; m.R.forEach(r => c.stroke(r)); } },
+    { id: 'peeling', say: 'take off whoever is easy. put them back in reverse.', ground: PLUM, mini: peelMini(PAINT) },
     { id: 'chromatic', say: 'the fewest colours that keep the peace.', ground: SUN, mini(c, t) { const m = G.make.petersen(), P = m.pos.map(([x, y]) => ({ x: x * 60, y: y * 60 + 3 })), q = Math.floor(t / 1.5) % 4, k = [5, 4, 3, 2][q], full = G.kColour(m, 3), two = m.pos.map((_, i) => i % 2), col = q === 0 ? m.pos.map((_, i) => i % 5) : q === 1 ? full.map((x, i) => i === 7 ? 3 : x) : q === 2 ? full : two; if (q === 0) { const l = G.kColour(m, 3); l[1] = 3; l[8] = 4; l.forEach((x, i) => { col[i] = x; }); } const bad = new Set(G.conflicts(m, col)); m.edges.forEach(([a, b], i) => bad.has(i) ? quarrel(c, [P[a], P[b]], i, .4) : rope(c, [P[a], P[b]], { color: PAPER, w: 3.5, edge: 2.2, seed: i })); P.forEach((p, i) => print(c, blob(p.x, p.y, 10.5, { n: 10, seed: i }), { fill: pal.hues[col[i]], lw: 3, off: 1 })); print(c, blob(56, -52, 17, { shape: 'blob', seed: 2 }), { fill: k === 3 ? MINT : PAPER, lw: 3.5, off: 0 }); text(c, k, 56, -51, 22, { weight: 800 }); } },
     { id: 'sudoku', say: 'sixteen dots, 56 lines, four paints. numbers were a costume.', ground: PINK, mini(c, t) { const sol = G.kColour(SUDOKU, 4, GIVEN), f = ease.inOut(clamp(Math.sin(t * .8 - .9) * 1.4 + .5)), P = sol.map((k, i) => { const j = sol.slice(0, i).filter(x => x === k).length, X = [-1, 1, 1, -1][k] * 36, Y = [-1, -1, 1, 1][k] * 36, a = j / 4 * TAU + .4; return { x: lerp((i % 4 - 1.5) * 27, X + Math.cos(a) * 16, f), y: lerp(((i >> 2) - 1.5) * 27, Y + Math.sin(a) * 16, f) }; }); if (f > .02) { c.globalAlpha = f; c.strokeStyle = INK; c.lineWidth = 1.1; c.beginPath(); SUDOKU.edges.forEach(([a, b]) => { c.moveTo(P[a].x, P[a].y); c.lineTo(P[b].x, P[b].y); }); c.stroke(); c.globalAlpha = 1; } P.forEach((p, i) => print(c, blob(p.x, p.y, lerp(12.5, 8, f), { shape: f < .5 ? 'square' : 'dot', seed: i }), { fill: PAINT[sol[i]], lw: 2.6, off: 0 })); } },
   ],
@@ -162,6 +164,7 @@ export default {
         nope: { truth: false, tease: 'four pots are enough. for any flat map.' },
       });
     },
+    peelRoom({ studio, can, hooks, paints: SIX, ground: GROUND }), // why six always do: taken apart, and back again
     g => { // eight fish, a lot of history
       const S = g.newStage({ r: 32, physics: { home: 60, damp: 8, spring: 0 } }), F = FISH, K = G.chromatic(F), W = [BLUE, SUN, MINT, RED], look = [PINK, '#ff9326', '#b79cff', '#7ed9ff', '#d7f06a', '#ff9a8a', '#f4d9ff', '#ffd9a0'], bowls = W.map((color, i) => ({ i, color, x: 0, y: 0, r: 80 })), end = { f: 0 }; let done = false, best = 9, tri = null, hand = null, touch = null;
       const N = F.pos.map((_, i) => S.node({ x: 0, y: 0, i, seed: [17, 34, 9, 52, 41, 28, 63, 12][i], color: look[i], bowl: -1, shape: 'egg' })); F.edges.forEach(([a, b]) => S.edge(N[a], N[b]));
