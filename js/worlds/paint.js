@@ -159,7 +159,7 @@ export default {
           const s = shapes(), a = 1 - m.f; c.lineJoin = c.lineCap = 'round'; if (a > 0) { c.globalAlpha = a; for (const [w, f] of [[104, '#e3f3f2'], [68, '#c4e8ec'], [32, '#9fdbe6']]) { c.strokeStyle = f; c.lineWidth = w * a; c.stroke(s.shore); } c.globalAlpha = 1; } st.under(c);
         },
         over(c) { if (!m.f) { const F = fight(); F.length && L.forEach((e, i) => F.includes(e) && quarrel(c, border[i].map(bump), i, .95)); } st.over(c); },
-        nope: { truth: false, tease: 'four pots are enough. for any map at all.' },
+        nope: { truth: false, tease: 'four pots are enough. for any flat map.' },
       });
     },
     g => { // eight fish, a lot of history

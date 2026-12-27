@@ -70,7 +70,7 @@ export const map = {
     if (this.leg) { const L = this.leg, a = this.N[L.a], b = this.N[L.b]; L.f = Math.min(1, L.f + dt * 780 / Math.max(80, dist(a, b))); this.x = lerp(a.x, b.x, L.f); this.y = lerp(a.y, b.y, L.f) - (L.leap ? Math.sin(L.f * Math.PI) * 160 : 0); this.step += dt * 16; if (L.f >= 1) { this.at = L.b; this.leg = null; sound.step(this.at); if (this.after != null) { const i = this.after; this.after = null; if (i !== this.at) { this.leg = { a: this.at, b: i, f: 0, leap: 1 }; return; } } if (!this.path.length && this.target === this.at) { this.target = null; this.dive(this.at); } } }
   },
   draw(ctx, t) {
-    const F = g.full; ctx.fillStyle = pal.ground; ctx.fillRect(F.x, F.y, F.w, F.h); this.sheet(ctx, t); this.me(ctx, t);
+    g.film('map', 12, (c, t) => { const F = g.full; c.fillStyle = pal.ground; c.fillRect(F.x, F.y, F.w, F.h); this.sheet(c, t); }); this.me(ctx, t); // the paper wobbles like stop motion, the hero moves smoothly
     if (this.key1) { const c = this.N[this.cur]; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.setLineDash([9, 9]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.arc(c.x, c.y, c.r * 1.36, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
   },
   // Paper, lines and worlds: everything but the hero. The finale draws this inside itself.

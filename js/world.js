@@ -40,7 +40,7 @@ export const world = {
     if (N.truth) { if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); add('bells', `${this.w.id}-${this.i + 1}`); await g.shout('nope!', { sec: .9 }); g.rush = true; await N.proof?.(g); this.ringing = g.rush = false; if (at === this.level) this.win(N.after ?? {}); }
     else { await g.shout('hmm', { sec: .5 }); this.ringing = false; g.say(N.tease ?? 'it can be done. promise.'); $('b-nope').hidden = this.won; }
   },
-  hint() { if (this.ringing || g.layer) return; const h = this.level?.hint?.(); if (h?.length) g.ghost(h); },
+  hint() { if (this.ringing || g.layer) return; const h = this.level?.hint?.(); if (h?.length) g.ghost(h); else g.stage?.nodes.forEach((n, i) => { if (i < 40) g.stage.boop(n, .6); }); /* nothing to show: at least a wobble */ },
   update(dt) { if (!g.layer) this.level?.update?.(dt); },
   draw(ctx, t) { const { w, level: L } = this; w.backdrop ? w.backdrop(ctx, g.full, t, w.pal) : drift(ctx, g.full, t, w.pal, w.id.length); L?.under?.(ctx, t); g.stage?.draw(ctx); L?.over?.(ctx, t); },
   down(p) { if (this.level?.down?.(p) !== true) g.stage?.down(p); }, move(p) { if (this.level?.move?.(p) !== true) g.stage?.move(p); }, up(p) { if (this.level?.up?.(p) !== true) g.stage?.up(p); },
@@ -72,7 +72,7 @@ export function reveal(w, x, done, { from = { x: 0, y: 0 } } = {}) {
       draw(ctx, t) { ctx.fillStyle = pal.ground; const F = g.full; ctx.fillRect(F.x, F.y, F.w, F.h); const k = Math.min(g.hw * .8, g.hh * .62) / 100, f = ease.back(clamp((t - born) * 2)); ctx.save(); ctx.translate(0, g.hh * .24); ctx.scale(k * f, k * f); ctx.fillStyle = '#fffdf6'; ctx.fill(blob(0, 0, 100, { shape: 'blob', seed: 4, n: 40 })); try { x.mini?.(ctx, t - born, w.pal); } catch (e) { if (!layer.bad) { layer.bad = true; console.error(e); } } ctx.restore(); L.draw(ctx, 0, -g.hh * .72); },
       up: end, down() {}, move() {}, close: end, key(k) { if (['Enter', ' ', 'Escape', 'ArrowRight'].includes(k)) { end(); return true; } },
     };
-    sound.chord([0, 4, 7, 9], .09);
+    sound.chord([...sound.home(), sound.scale.length], .09);
   }, { hold: .05 });
 }
 // The end of a world: the hero grows something new.

@@ -138,7 +138,8 @@ export class Stage {
       else if (!t && this.opts.birth) { const q = this.g.inside(p); if (this.on.birth?.(P.n, q) !== false) { const n = this.node({ x: q.x, y: q.y }); n.pop = 0; const e = this.edge(P.n, n); this.pluck(e); sound.pop(this.nodes.length % 8); this.on.born?.(n, e); this.on.change?.(); } }
       return;
     }
-    if (P.moved) { if (P.n && !this.opts.link && !P.n.fixed && this.opts.move) { const n = P.n; n.x = at.x; n.y = at.y; n.vx = n.vy = 0; } if (P.n) this.on.drop?.(P.n, p); return; } // it lands where the finger is
+    const still = P.moved && !P.walked && dist(P.s, p) < 60 && !(P.e && this.opts.cut) && (P.n ? P.n.fixed || !this.opts.move : P.e) && (P.n ? this.hitNode(p) === P.n : this.hitEdge(p) === P.e); // a sloppy tap: it slid, but nothing could have moved
+    if (P.moved && !still) { if (P.n && !this.opts.link && !P.n.fixed && this.opts.move) { const n = P.n; n.x = at.x; n.y = at.y; n.vx = n.vy = 0; } if (P.n) this.on.drop?.(P.n, p); return; } // it lands where the finger is
     this.tap(P.n, P.e, p);
   }
   tap(n, e, p) {

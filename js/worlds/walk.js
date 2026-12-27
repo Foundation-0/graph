@@ -72,7 +72,7 @@ export default {
     ctx.fillStyle = '#00a093'; for (let i = 0; i < 15; i++) { const f = i / 14, x = F.x + F.w * f, y = F.y + F.h * (.5 + .3 * Math.sin(f * 7 + 1)); ctx.beginPath(); ctx.ellipse(x + (i % 2 ? 9 : -9), y, 17, 9, Math.cos(f * 7 + 1) * .7, 0, TAU); ctx.fill(); }
   },
   face(ctx, t) { hero(ctx, 0, -14, 40, t, { step: t * 9, walking: true, mood: 'happy' }); },
-  gift(ctx, r) { for (const k of [-1, 1]) print(ctx, blob(k * r * .34 + r * .12, r * 1.6, r * .3, { sy: .62, n: 12, seed: k + 4 }), { fill: '#ff5136', lw: r * .1, off: 0 }); }, // red shoes
+  gift(ctx, r, t, L = [{ fx: r * .34, fy: r * 1.55 }, { fx: -r * .34, fy: r * 1.55 }]) { for (const [k, f] of L.entries()) print(ctx, blob(f.fx + r * .12, f.fy + r * .05, r * .3, { sy: .62, n: 12, seed: k + 4 }), { fill: '#ff5136', lw: r * .1, off: 0 }); }, // red shoes
   bells: 1,
   words: [
     { id: 'walk', say: 'going from dot to dot along the lines.', ground: '#ffd400', mini(c, t) { const P = G.make.cycle(5).pos.map(([x, y]) => ({ x: x * 56, y: y * 56 + 8 })); P.forEach((p, i) => rope(c, [p, P[(i + 1) % 5]], { color: pal.hues[1], w: 6, edge: 3, seed: i })); P.forEach((p, i) => critter(c, { ...p, r: 11, color: pal.hues[i], seed: i + 2 }, t)); const k = t * .9, i = Math.floor(k) % 5, f = k % 1, a = P[i], b = P[(i + 1) % 5]; hero(c, a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f - 20, 12, t, { walking: true, step: t * 12, face: b.x > a.x ? 1 : -1 }); } },
@@ -90,7 +90,7 @@ export default {
       const S = g.newStage({ walk: true, move: false, edge: { w: 9 } }), H = { n: 5, pos: [[-.62, .85], [.62, .85], [.62, -.15], [-.62, -.15], [0, -.95]], edges: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3], [3, 4], [4, 2]] };
       S.load(H, { fit: 'square', scale: .92, dy: .07 });
       g.say('one stroke, every line. tap a dot to start.');
-      let show = 0; const st = trail(g, S, { onDone: () => { show = 1; g.win({ say: 'start on a three, end on a three. curious.' }); }, onStuck: s => { if (s.tries === 1) g.say('try starting somewhere else.'); if (s.tries >= 2) { show = 1; g.say(s.tries < 4 ? 'how many lines at each dot? look.' : 'start where it is odd.'); } } });
+      let show = 0; const st = trail(g, S, { onDone: () => { show = 1; g.win({ say: 'start on a three, end on a three. curious.' }); }, onStuck: s => { if (s.tries === 1) g.say(S.around(s.start).length % 2 ? 'good start. now another way round.' : 'try starting somewhere else.'); if (s.tries >= 2) { show = 1; g.say(s.tries < 4 ? 'how many lines at each dot? look.' : 'start where it is odd.'); } } });
       return { ...st.touch, hint: () => guide(g, S, st), over(c) { if (show) S.nodes.forEach(n => count(c, S, n, 34, 19)); } };
     },
     g => { // the first graph anyone ever thought about

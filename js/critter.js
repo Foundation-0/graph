@@ -77,7 +77,7 @@ function face(ctx, n, T, r, t, mood, look, lw) {
   else { ctx.arc(0, y - w * .5, w * .75, .2 * Math.PI, .8 * Math.PI); ctx.stroke(); }
 }
 
-// The hero: a black dot with legs. gifts = array of draw(ctx, r, t) picked up along the way.
+// The hero: a black dot with legs. gifts = array of draw(ctx, r, t, feet) picked up along the way.
 export function hero(ctx, x, y, r, t, { step = 0, walking = false, face: dir = 1, mood = 'calm', look, gifts = [], squash = 0, hop = 0, rot = 0 } = {}) {
   ctx.save(); ctx.translate(x, y - hop); ctx.rotate(rot);
   const bounce = walking ? Math.abs(Math.sin(step)) * r * .16 : Math.sin(t * 2.4) * r * .03 * boil.amp;
@@ -85,7 +85,7 @@ export function hero(ctx, x, y, r, t, { step = 0, walking = false, face: dir = 1
   const L = [0, Math.PI].map(p => { const s = walking ? Math.sin(step + p) : 0, l = walking ? Math.max(0, Math.cos(step + p)) : 0; return { hx: (p ? 1 : -1) * r * .32, fx: (p ? 1 : -1) * r * .34 + s * r * .5 * dir, fy: r * 1.55 - l * r * .3 }; });
   for (const [c, w] of [[PAPER, r * .42], [INK, r * .17]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (const l of L) { ctx.beginPath(); ctx.moveTo(l.hx, r * .7 - bounce); ctx.lineTo((l.hx + l.fx) / 2 + dir * r * .1, (r * .7 + l.fy) / 2); ctx.lineTo(l.fx, l.fy); ctx.lineTo(l.fx + dir * r * .26, l.fy); ctx.stroke(); } }
   ctx.translate(0, -bounce); ctx.scale(1 + squash, 1 - squash);
-  ctx.save(); for (const g of gifts) { ctx.save(); try { g(ctx, r, t); } catch { /* a gift must never break the hero */ } ctx.restore(); } ctx.restore();
+  ctx.save(); for (const g of gifts) { ctx.save(); try { g(ctx, r, t, L.map(l => ({ fx: l.fx, fy: l.fy + bounce }))); } catch { /* a gift must never break the hero */ } ctx.restore(); } ctx.restore();
   const b = blob(0, 0, r, { seed: 9, n: 18, amp: .02 });
   ctx.strokeStyle = PAPER; ctx.lineWidth = r * .26; ctx.stroke(b); ctx.fillStyle = INK; ctx.fill(b);
   const lk = look ? { x: (look.x - x) / 160, y: (look.y - y) / 160 } : { x: dir * .8, y: Math.sin(t) * .3 }, lid = mood === 'sleep' ? 1 : (t * .8) % 3.9 < .12 ? 1 : 0;

@@ -23,7 +23,7 @@ export default {
   scale: [0,2,4,7,9], root: 50,             // its musical mode
   backdrop(ctx, F, t, pal) {},              // F = {x,y,w,h}, the whole screen in units. Drawn every frame: cheap, flat, quiet. amp: 0 on giant blobs.
   face(ctx, t, pal) {},                     // its emblem on the map, inside a circle of radius ~80 at 0,0; iconic at 50px
-  gift(ctx, r, t) {},                       // what the hero wears after finishing. Hero: black circle radius r at 0,0, eyes at y≈-.15r, legs from y≈.7r to 1.55r. Drawn BEHIND the body.
+  gift(ctx, r, t, feet) {},                       // what the hero wears after finishing. Hero: black circle radius r at 0,0, eyes at y≈-.15r, legs from y≈.7r to 1.55r. Drawn BEHIND the body.
                                             //   taken: dot = party hat (top), walk = red shoes. Yours is assigned in your brief; keep it to its own place so all fourteen can be worn at once.
                                             //   `WORN` in js/world.js says who is drawn over whom. Look at the full outfit before you settle.
   words: [{ id, word?, say, ground?, mini(ctx, t, pal) {} }],  // id unique in the game; word is spelled in graph-letters (a-z 0-9 ! ? . = + - '), short;
@@ -51,7 +51,8 @@ Units: the play area is about 700 units on its short side, centred on 0,0, half-
 Place things with `u, v` in −1..1 (or `g.place(u,v)`), never with fixed numbers that only suit one shape. It must survive a resize (positions made from u,v do).
 A dot smaller than r≈24 is hard to touch on a phone (one unit is about half a pixel there). Leave the bottom centre free: the `say` line lives below the play area.
 
-Time: `g.tween(obj, {x: 1}, seconds, ease.out)`, `g.wait(s)`, `g.after(s, fn)`, all promises that quietly die when the room is left. Never use setTimeout. `g.t` is the clock.
+Time: `g.tween(obj, {x: 1}, seconds, ease.out)`, `g.wait(s)`, `g.after(s, fn)`, all promises that quietly die when the room is left. Never use setTimeout. `g.t` is the clock. A property that does not exist yet starts at 0.
+Heavy scenery: `g.film('name', fps, (ctx, t) => …)` redraws only so often and shows the last picture in between. A gliding tone: `g.sound.slide`.
 Joy: `g.sparks(x,y,n,colors?)`, `g.shout('word')`, `S.pluck(e)`, `S.boop(n)`, `S.hop(n)`, `S.shake(n)`, `n.mood = 'calm|happy|sad|wow|sleep|dizzy|grr|love'`, `n.glyph`, `g.sound.note/pluck/pop/boing/no/snip/whoosh/bell/chord/tick`.
 
 ## Rules

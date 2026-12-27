@@ -99,7 +99,7 @@ export default {
   ],
   rooms: [
     g => { // everyone wants a hat. Not just any hat.
-      const st = shop(g, SHOP, ['tall', 'tea', 'cactus', 'spin', 'cake'], [21, 40, 14, 58, 33], { changed(s) { if (s.won) return; if (s.won = s.on.every(h => h >= 0)) g.win({ say: 'five heads, five hats. perfect.', words: ['matching'] }); else if (s.on.filter(h => h >= 0).length === 4) g.say('one bare head. somebody has to swap.'); } });
+      const st = shop(g, SHOP, ['tall', 'tea', 'cactus', 'spin', 'cake'], [21, 40, 14, 58, 33], { changed(s) { if (s.won) return; if (s.won = s.on.every(h => h >= 0)) g.win({ say: 'five heads, five hats. perfect.', words: ['matching'] }); else if (s.on.filter(h => h >= 0).length === 4) g.say('one bare head left.'); } });
       let no = 0; st.refused = () => { if (++no === 1) g.say('no thread, no hat. they are quite firm.'); }; g.say('one hat each. threads show who likes what.'); g.ghost(st.hint());
       return { hint: st.hint, under: st.under, resize: st.lay };
     },
@@ -163,7 +163,7 @@ export default {
         under: st.under, resize: () => track ? track(true) : st.lay(),
         hint: () => { const e = st.bad()[0]; if (!e || st.off) return []; return (st.moves ?? 0) > 5 ? theBell(g) : [{ from: e.b, to: () => ({ x: e.b.x, y: e.b.y, [st.ax()]: -Math.sign(e.b[st.ax()]) * (st.half() + 90) }) }]; },
         over(c) { steps.forEach((s, i) => { const p = S.at(s, .5); print(c, blob(p.x, p.y, 24, { n: 12, seed: i }), { fill: SUN, lw: 4, off: 0 }); text(c, i + 1, p.x, p.y + 1, 29, { weight: 800 }); }); },
-        nope: { truth: true, after: { say: 'an odd loop again. two camps are two paints.' }, async proof() {
+        nope: { truth: true, after: { say: 'an odd loop. two camps can never share it.' }, async proof() {
           st.off = S.locked = true; show(); const gr = S.graph(), k = gr.edges.length - 1, L = G.shortestPath({ n: 10, edges: gr.edges.slice(0, k) }, NEWLINE[1], NEWLINE[0]).map(i => D[i]), n = L.length, E = L.map((a, i) => S.between(a, L[(i + 1) % n])[0]);
           g.say('follow just this loop.'); L.forEach((x, i) => { x.side = i % 2; }); D.forEach(x => L.includes(x) || g.tween(x, { alpha: 0 }, .5)); S.edges.forEach(e => E.includes(e) || g.tween(e, { fade: 0 }, .5));
           track = now => { L.forEach((x, i) => { x.e = lerp(-1, 1, i / (n - 1)); x.d = (st.half() + 90) / (g.tall ? g.hh : g.hw); }); if (now) st.lay(); }; track(); await g.wait(.4); D.forEach(x => { if (!L.includes(x)) { x.e = 0; x.d = 9; } }); await st.go(1); L.forEach(x => { x.mood = 'calm'; }); await g.wait(.4);
@@ -183,7 +183,7 @@ export default {
       S.on.linked = e => { const used = new Set(S.edges.filter(x => x !== e).map(x => x.coat)); e.coat = [0, 1, 2, 3, 4, 5, 6].find(i => !used.has(i)) ?? 0; e.pop = 0; g.tween(e, { pop: 1 }, .35, ease.elastic); woof(); g.sound.note(S.edges.length * 2, .3); judge(); };
       S.on.tap = n => { if (busy || !n.on) return; const e = has(n); if (e) { S.sel = null; S.drop(e); g.sound.boing(); } };
       const put = (a, b) => { S.sel = null; return S.tryLink(a, b); };
-      function judge() { if (stage.n === 1 && S.edges.length === 7) { stage.n = 2; second(); return; } if (stage.n === 2 && !spots().length) { const L = alive().filter(open); L.forEach(n => S.shake(n)); g.after(.3, () => g.sound.no()); stuckN++; g.say(['two squares left. never two together.', 'one dog short again.', 'try a new way. or ring the bell.'][Math.min(2, stuckN - 1)]); } else if (stage.n === 1 && !spots().length) g.say('no room for the next dog. tap one to lift it.'); }
+      function judge() { if (stage.n === 1 && S.edges.length === 7) { stage.n = 2; second(); return; } if (stage.n === 2 && !spots().length) { const L = alive().filter(open); L.forEach(n => S.shake(n)); g.after(.3, () => g.sound.no()); stuckN++; g.say([`${L.length} squares left. never two together.`, 'short again.', 'try a new way. or ring the bell.'][Math.min(2, stuckN - 1)]); } else if (stage.n === 1 && !spots().length) g.say('no room for the next dog. tap one to lift it.'); }
       const chomp = async i => { const p = at(i), sx = i % 4 ? 1 : -1, sy = i >> 2 ? 1 : -1, rot = Math.atan2(-sy, -sx); mouth = { x: p.x + sx * 520, y: p.y + sy * 420, rot, open: 1 }; await g.tween(mouth, { x: p.x + sx * cell * .55, y: p.y + sy * cell * .55 }, .45, ease.in); if (lined) return; await g.tween(mouth, { open: 0 }, .1); if (lined) return; bite([i]); bites.push(i); g.sound.noise(.12, 900, .4, 300); g.sound.boing(); g.sparks(p.x, p.y, 16, ['#ffe2c2', PAPER]); await g.wait(.18); if (lined) return; mouth.open = .3; await g.tween(mouth, { x: p.x + sx * 620, y: p.y + sy * 520 }, .4, ease.in); mouth = null; };
       const swap = () => { S.edges.length = 0; N.forEach(n => { n.on = true; n.ghost = false; }); bites = []; };
       async function second() { busy = true; g.say('fourteen squares, seven dogs. it fits.'); g.party(); g.sound.win(); await g.wait(2.2); if (lined) return; swap(); g.sound.whoosh(.4); g.say('a fresh one, then.'); await g.wait(.7); await chomp(0); await chomp(15); if (lined) return; busy = false; g.say('fourteen squares, seven dogs. again.'); }
