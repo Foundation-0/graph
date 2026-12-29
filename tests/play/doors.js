@@ -9,7 +9,7 @@ await playWorld('doors', {
     await go(0); await shot(p, 1, 'eaten'); for (const k of [1, 3, 0, 1]) await go(k); await shot(p, 1, 'mid'); while (!await p.eval(() => dot.world.won)) { await follow(p); await p.wait(300); await idle(p); } await p.wait(4500); await shot(p, 1, 'map');
   },
   async 2(p) {
-    let k = 0; while (!await p.eval(() => dot.world.won)) { await p.until(() => dot.world.won || dot.world.level.idle()); if (await p.eval(() => dot.world.won)) break; const i = await p.eval(() => dot.world.level.hint()[0].to.i); await p.tap((i, S) => S.nodes[i], i); await p.wait(120); await p.until(() => dot.world.won || !dot.g.stage.walker.leg); await p.wait(60); k++; if (k === 4) await shot(p, 2, 'cube'); if (k === 7) { await p.wait(700); await shot(p, 2, 'open'); await p.wait(1500); await shot(p, 2, 'turn'); await p.wait(700); await shot(p, 2, 'turn2'); } if (k === 15) await shot(p, 2, 'four'); }
+    let k = 0; while (!await p.eval(() => dot.world.won)) { await p.until(() => dot.world.won || dot.world.level.idle()); if (await p.eval(() => dot.world.won)) break; const i = await p.eval(() => dot.world.level.hint()[0].to.i); await p.tap((i, S) => S.nodes[i], i); await p.wait(120); await p.until(() => dot.world.won || !dot.g.stage.walker.leg); await p.wait(60); k++; if (k === 4) await shot(p, 2, 'cube'); if (k === 7) { await p.wait(700); await shot(p, 2, 'open'); await p.wait(1500); await shot(p, 2, 'turn'); await p.wait(700); await shot(p, 2, 'turn2'); } if (k === 12) await shot(p, 2, 'four'); }
     await p.wait(1700); await shot(p, 2, 'after');
   },
   async 3(p) {
@@ -21,6 +21,7 @@ await playWorld('doors', {
   },
   async 5(p) {
     const turn = async () => { const h = await p.eval(() => { const h = dot.world.level.hint()[0], q = x => typeof x === 'function' ? x() : x; return h && { a: q(h.from), b: q(h.to) }; }); if (h) await p.drag(h => h.a, h => h.b, h, 8); await p.wait(130); };
+    if (await p.eval(() => dot.world.level.key('Tab'))) throw Error('Tab belongs to the buttons');
     await turn(); await turn(); await p.wait(1700); await shot(p, 5, 'lost'); await p.until(() => dot.world.level.st.phase === 'home'); await p.wait(400); await shot(p, 5, 'rim');
     for (let k = 0; k < 40 && await p.eval(() => dot.world.level.st.phase) === 'home'; k++) { await p.until(() => dot.world.level.idle() || dot.world.level.st.phase !== 'home'); await turn(); if (k === 7) await shot(p, 5, 'way'); }
     await p.wait(900); await shot(p, 5, 'home'); await p.wait(3400); await shot(p, 5, 'cube'); await p.wait(1200); for (let i = 0; i < 4; i++) { await p.wait(450); await shot(p, 5, 'out' + i); } await p.wait(900); await shot(p, 5, 'orb'); await p.wait(1000); await shot(p, 5, 'rings'); await p.until(() => dot.world.level.st.phase === 'walk'); await p.wait(400); await shot(p, 5, 'edge'); await follow(p); await p.wait(300); await shot(p, 5, 'in'); await p.won(); await p.wait(1500); await shot(p, 5, 'end');

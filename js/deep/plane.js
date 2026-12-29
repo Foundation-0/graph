@@ -26,12 +26,11 @@ export function tidy(M) { const p = at(M), w = Math.sqrt(1 + p[0] ** 2 + p[1] **
 const WAY = Array.from({ length: HANDS }, (_, k) => mul(mul(turn(k * TAU / HANDS), slide(STEP)), turn(Math.PI)));
 // Every dot within `deep` steps of the middle: [{M, p, d, N: [neighbours, in order], up}]. 1, 7, 21, 56, 147, 385, 1008: every other Fibonacci number, seven times.
 export function weave(deep) {
-  const V = [{ M: ONE, p: [0, 0, 1], d: 0, N: [], up: -1 }], seen = new Map([['0,0', 0]]);
-  for (let i = 0; i < V.length; i++) for (let k = 0; k < HANDS; k++) {
-    const M = mul(V[i].M, WAY[k]), key = Math.round(M[2] * 20) + ',' + Math.round(M[5] * 20); let j = seen.get(key);
-    if (j === undefined) { if (V[i].d >= deep) continue; j = V.length; seen.set(key, j); V.push({ M, p: at(M), d: V[i].d + 1, N: [], up: i }); } V[i].N.push(j);
-  }
-  return V;
+  const V = [{ M: ONE, p: [0, 0, 1], d: 0, N: [], up: -1 }]; V.seen = new Map([['0,0', 0]]); for (let i = 0; i < V.length; i++) hands(V, i, V[i].d < deep); return V;
 }
+const hands = (V, i, fresh) => { for (let k = 0; k < HANDS; k++) { const M = mul(V[i].M, WAY[k]), key = Math.round(M[2] * 20) + ',' + Math.round(M[5] * 20); let j = V.seen.get(key); if (j === undefined) { if (!fresh) continue; j = V.length; V.seen.set(key, j); V.push({ M, p: at(M), d: V[i].d + 1, N: [], up: i, key }); } V[i].N.push(j); } };
+// The weaving stops somewhere; the plane does not. more: give a dot at the edge the hands it lacks, and say how many there were before. less: forget everybody after the first n.
+export function more(V, i) { const n = V.length, v = V[i]; v.few ??= v.N; v.N = []; hands(V, i, true); for (let j = n; j < V.length; j++) hands(V, j, false); return n; }
+export function less(V, n) { for (const v of V.splice(n)) V.seen.delete(v.key); for (const v of V) if (v.few) { v.N = v.few; delete v.few; delete v.cell; } }
 // Follow directions from the middle: [2, 3, 4] is the third line, then nearly straight on, then nearly straight on.
 export const follow = (V, way) => { let M = ONE; for (const k of way) M = mul(M, WAY[k]); const p = at(M); let b = 0, q = Infinity; V.forEach((v, i) => { const d = far(v.p, p); if (d < q) { q = d; b = i; } }); return b; };

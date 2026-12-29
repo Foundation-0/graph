@@ -33,8 +33,8 @@ export function plate(g) {
     st.hold = 0; const b = [...beds()]; st.task++; for (let i = 0; i < 5; i++) sing(g, st.hz * [1, 2, 3, 4, 5][i], .17 / (i + 1), 2, i * .07, .02); b.forEach(i => { const q = seat(i); g.sparks(q.x, q.y - 20, 2, ['#ff6f91', BONE]); });
     if (st.task === BEDS.length) { st.done = true; st.caps.forEach((_, i) => st.caps.set(i, 0)); g.win({ say: 'physicists call the still ones “nodes”. sorry about that.', words: ['eigenvector'] }); return; }
     g.say(['', 'nobody woke. now nine are asleep.', 'and now fifteen. the other ten would like to dance.'][st.task]); st.caps.forEach((_, i) => st.caps.set(i, 0)); for (const i of BEDS[st.task]) st.caps.set(i, st.caps.get(i) ?? 0); };
-  g.say('five are asleep. turn the record. find a song that lets them.'); g.after(1.4, () => { if (!st.held && st.turn < .05) g.ghost(steer(1)); });
-  const rim = a => () => ({ x: B.cx + Math.cos(a) * B.R * .7, y: B.cy + Math.sin(a) * B.R * .7 }), steer = way => [{ from: rim(2.5), to: rim(2.5 + way * 1.3) }];
+  g.say('five are asleep. turn the record. find a song that lets them.'); g.after(1.4, () => { if (!st.held && st.turn < .05) g.ghost(steer(.2)); });
+  const rim = a => () => ({ x: B.cx + Math.cos(a) * B.R * .7, y: B.cy + Math.sin(a) * B.R * .7 }), steer = d => [{ from: rim(2.5), to: rim(2.5 + clamp(d * TAU, -2, 2)) }]; // as far as it has to go, not merely which way
   const spinTo = d => { st.turn = clamp(st.turn + d, 0, TURNS); if (st.turn === 0 || st.turn === TURNS) st.spin = 0; };
   return {
     par: 8, st, chords: CH, resize: lay, get B() { return B; },
@@ -42,7 +42,7 @@ export function plate(g) {
     move(p) { const H = st.held; if (!H) return true; const a = Math.atan2(p.y - B.cy, p.x - B.cx); let d = a - H.a; d -= Math.round(d / TAU) * TAU; H.a = a; spinTo(d / TAU); st.spin = lerp(st.spin, d / TAU * 30, .3); return true; },
     up() { st.held = null; return true; },
     key(k) { const D = { ArrowRight: .012, ArrowLeft: -.012, ArrowUp: .06, ArrowDown: -.06 }[k]; if (D) { spinTo(D); st.spin = 0; return true; } if (k === 'Enter' || k === ' ') { const c = CH.find(c => c.turn > st.turn + .01) ?? CH[0]; g.tween(st, { turn: c.turn }, .6); return true; } },
-    hint() { if (st.done) return steer(1); const k = lulls(BEDS[st.task]).sort((a, b) => Math.abs(CH[a].turn - st.turn) - Math.abs(CH[b].turn - st.turn))[0], d = CH[k].turn - st.turn; g.say(Math.abs(d) < .03 ? 'there. hold it.' : `${d > 0 ? 'higher' : 'lower'}. ${Math.abs(d) > .8 ? 'a good deal.' : Math.abs(d) > .25 ? 'a bit.' : 'a hair.'}`); return steer(Math.sign(d)); },
+    hint() { if (st.done) return steer(.2); const k = lulls(BEDS[st.task]).sort((a, b) => Math.abs(CH[a].turn - st.turn) - Math.abs(CH[b].turn - st.turn))[0], d = CH[k].turn - st.turn; g.say(Math.abs(d) < .03 ? 'there. hold it.' : `${d > 0 ? 'higher' : 'lower'}. ${Math.abs(d) > .8 ? 'a good deal.' : Math.abs(d) > .25 ? 'a bit.' : 'a hair.'}`); return Math.abs(d) < .03 ? [] : steer(d); },
     update(dt) {
       if (st.held) st.spin *= Math.exp(-14 * dt); else { spinTo(st.spin * dt); st.spin *= Math.exp(-5 * dt); let c = null; for (const x of CH) if (Math.abs(x.turn - st.turn) < .05 && Math.abs(st.spin) < .12 && (!c || Math.abs(x.turn - st.turn) < Math.abs(c.turn - st.turn))) c = x; if (c) st.turn += (c.turn - st.turn) * (1 - Math.exp(-dt * 9)); }
       tune(); const L = st.loud, w = 4.4 * 2 ** lerp(0, 1.3, st.turn / TURNS); st.ph = (st.ph ?? 0) + dt * w; const s = Math.cos(st.ph); for (let i = 0; i < v.length; i++) v[i] = u[i] * s; st.wob = lerp(st.wob, 1 - L, Math.min(1, dt * 8));

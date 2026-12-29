@@ -42,7 +42,7 @@ export default g => {
   const S = g.newStage({ move: false }), R = M.river(), st = { s: 0, boat: 0, busy: false, seen: new Map([[0, 1]]), lines: new Map(), bad: 0, moves: 0, lit: 0, way: 0, at: { x: 0, y: 0 }, gulp: null }; let A, B, dot, seat;
   const N = Object.fromEntries(WHO.map(w => [w, S.node({ x: 0, y: 0, who: w, r: 64, fixed: true, far: 0, on: 0, bite: 0, gone: 0 })])), ship = S.node({ x: 0, y: 0, r: 70, fixed: true });
   const lay = () => {
-    [A, B] = split(g, g.tall ? .55 : .62, { foot: g.tall ? 8 : 34 }); const k = seat = Math.min(1.12, A.h / 610), col = { [WOLF]: -.62, [GOAT]: .06, [CABBAGE]: .66 };
+    [A, B] = split(g, g.tall ? .55 : .62, { foot: g.tall ? 8 : g.H < 500 ? 84 : 34 }); const k = seat = Math.min(1.12, A.h / 610), col = { [WOLF]: -.62, [GOAT]: .06, [CABBAGE]: .66 };
     A.k = k; A.shore = [A.y + A.h * .755, A.y + A.h * .335]; A.dock = [{ x: A.cx - A.w * .16, y: A.y + A.h * .655 }, { x: A.cx + A.w * .13, y: A.y + A.h * .435 }];
     for (const w of WHO) N[w].spots = [{ x: A.cx + col[w] * A.w * .5, y: A.y + A.h - 72 * k }, { x: A.cx + (col[w] * .92 + .02) * A.w * .5, y: A.shore[1] - 46 * k }];
     const L = (g.tall ? B.w - 84 : B.h - 84) / 7, W = (g.tall ? Math.min(B.h, 520) : B.w) / 2 - 24; dot = s => { const [u, v] = AT[s]; return g.tall ? { x: B.x + 42 + u * L, y: B.cy + v * W } : { x: B.cx + v * W, y: B.y + 42 + u * L }; }; Object.assign(st.at, dot(st.s)); sit(1e3);

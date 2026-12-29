@@ -5,6 +5,7 @@ import { sound } from './sound.js';
 import { TAU, clamp, ease, hash, lerp } from './util.js';
 import { INK, PAPER, blob, boil, print, rope } from './ink.js';
 import { critter, hero, heroFace } from './critter.js';
+import { fitSpell } from './letters.js';
 import { save, keep, add, roomDone, worldDone } from './save.js';
 import { KINDS, LOOKS, STEPS, key } from './looks.js';
 import { FOUND, NEAT, OWN, level, marksOf, owns } from './score.js';
@@ -20,7 +21,9 @@ import { below, deepOpen } from './deep/map.js';
 import { BONE } from './deep/cut.js';
 import * as art from './album-art.js';
 
-const $ = id => document.getElementById(id), finished = id => worldDone(worlds[id] ?? {});
+const $ = id => document.getElementById(id), finished = id => worldDone(worlds[id] ?? {}), { look } = save;
+for (const kind of ['who', 'trail', 'paper', 'voice']) if (!LOOKS.some(l => l.kind === kind && l.id === look[kind])) look[kind] = LOOKS.find(l => l.kind === kind).id; // nobody can wear what is not in the wardrobe
+if (!DEEP.some(a => a.id === look.pet)) look.pet = null; if (!Array.isArray(look.off)) look.off = [];
 export const mine = (l, n = ink()) => owns(l.by, save, n, finished);
 export const unopened = () => { const n = ink(); return LOOKS.filter(l => Object.keys(l.by).length && !save.seen.includes(key(l)) && mine(l, n)); };
 
@@ -63,6 +66,7 @@ const changed = () => { keep(); wear(); tell('look'); };
 function equip(l) { save.look[l.kind] = l.kind === 'pet' && l.id === 'none' ? null : l.id; if (l.kind === 'voice') sing(l.id); else sound.pop(3); changed(); if (l.kind === 'paper') map.repaper(); }
 
 // ── unwrapping
+const spaced = s => { const w = s.replaceAll(' ', '  '), L = fitSpell(w, g.full.w * .84, g.full.h * .2, 130); return L.h === L.size ? w : s; }; // on one line "a board" must not go aboard
 const ORDER = ['who', 'voice', 'trail', 'paper'], GROUND = { who: '#ff4f9a', trail: '#00b8a9', paper: '#ff9326', voice: '#b79cff' }, fresh = new Set(); // fresh: things that still carry a label saying so
 let run = null; // {list, l, gone}: what is being unwrapped
 function best3(U) { // the dearest first, and not three of a kind if it can be helped
@@ -78,7 +82,7 @@ function unwrap(U) {
     if (run !== me) return; me.b?.remove(); me.b = null; me.on = 0; const l = me.skip ? null : me.list.shift();
     if (!l) { for (const q of unopened()) { add('seen', key(q)); fresh.add(key(q)); } run = null; g.layer = null; g.say(''); $('maphud').hidden = false; badge(); pages('looks'); if (more > 0 && !me.skip) speak('', `${more} more fell out. ${more > 1 ? 'they are' : 'it is'} marked new.`); return; }
     add('seen', key(l)); fresh.add(key(l)); let asked = false;
-    reveal({ pal: { hues: [GROUND[l.kind]] } }, { id: l.id, word: l.name, say: l.say, ground: GROUND[l.kind], mini(c, t) { if (run !== me) return; wake(); if (!asked && t > .7) { asked = true; ask(l); if (l.kind === 'voice') sing(l.id); } const q = me.on ? g.t - me.on : 0; if (q) { c.translate(0, -Math.abs(Math.sin(q * 6)) * 14 * Math.exp(-q * 1.2)); c.rotate(Math.sin(q * 12) * .16 * Math.exp(-q * 1.6)); } try { art.look?.(c, l, t, { have: true }); } catch { /* still wet */ } } }, next, { from: me.from });
+    reveal({ pal: { hues: [GROUND[l.kind]] } }, { id: l.id, word: spaced(l.name), say: l.say, ground: GROUND[l.kind], mini(c, t) { if (run !== me) return; wake(); if (!asked && t > .7) { asked = true; ask(l); if (l.kind === 'voice') sing(l.id); } const q = me.on ? g.t - me.on : 0; if (q) { c.translate(0, -Math.abs(Math.sin(q * 6)) * 14 * Math.exp(-q * 1.2)); c.rotate(Math.sin(q * 12) * .16 * Math.exp(-q * 1.6)); } try { art.look?.(c, l, t, { have: true }); } catch { /* still wet */ } } }, next, { from: me.from });
     me.from = { x: 0, y: g.hh * .24 };
   };
   if (g.calm) return next();
@@ -97,14 +101,14 @@ function unwrap(U) {
   };
 }
 addEventListener('keydown', e => { if (run && e.key === 'Escape') run.skip = true; }, true); // enough of this: the rest is in the album anyway
-addEventListener('resize', () => { run?.place && run.b && run.place(); });
+addEventListener('resize', () => requestAnimationFrame(() => { if (run?.b) run.place(); })); // the game measures itself first
 
 // ── the pages
 const wake = () => { const S = g.scene; if (S && 'still' in S) S.still = 0; if (S && 'idle' in S) S.idle = 0; }; // reading is not sleeping, and nobody needs a pointing hand meanwhile
 const DROP = '<svg viewBox="0 0 30 38" aria-hidden="true"><path d="M15 3C19 11 27 17 27 25a12 11 0 0 1-24 0C3 17 11 11 15 3Z"/></svg>', CROSS = '<svg viewBox="0 0 40 40"><path d="M10 10l20 20M30 10 10 30"/></svg>', TABS = ['looks', 'stickers', 'rooms'];
 const make = (tag, cls = '', txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 let A = null, tab = 'looks', leaving = 0; // A: everything about the album while it is open
-const BLANK = { draw() {}, update() {} }; // the map holds its breath meanwhile
+const BLANK = { draw(ctx, t) { if (performance.now() - A?.born < 700) g.scene.draw(ctx, t); }, update() {} }; // the map holds its breath meanwhile
 function hush() { const S = g.scene; if (S?.path) { S.path = []; S.target = null; S.after = null; } g.ghost(null); g.say(''); } // whoever was on the way somewhere stops at the next dot
 
 export function openAlbum(want) { if (A || run || g.veil || g.layer || g.scene?.leg?.b === -1) return; const U = want ? [] : unopened(); U.length ? unwrap(U) : pages(want); }
@@ -130,7 +134,7 @@ function fit(it) { const w = it.c.clientWidth, h = it.c.clientHeight, d = Math.m
 function paint(it, now) { if (!it.w) fit(it); if (!it.w) return; it.t += Math.min(.1, (now - it.at) / 1000); it.at = now; it.drawn = true; const k = it.k, s = it.w * it.d / it.span; k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, it.c.width, it.c.height); k.setTransform(s, 0, 0, s, it.c.width / 2, it.c.height / 2); k.globalAlpha = 1; try { it.draw(k, it.t); } catch { /* somebody is still being drawn */ } }
 function tick(now) {
   if (!A) return; if (g.scene !== A.scene) return closeAlbum(false); A.raf = requestAnimationFrame(tick); const dt = Math.min(.05, (now - A.last) / 1000); A.last = now; wake();
-  if (now - A.born > 650 && !g.layer) g.layer = BLANK; if (A.shown !== A.n) { A.shown = now - A.born > 900 ? A.n : Math.round(A.n * ease.out(clamp((now - A.born) / 900))); A.num.textContent = A.shown; }
+  g.layer ??= BLANK; if (A.shown !== A.n) { A.shown = now - A.born > 900 ? A.n : Math.round(A.n * ease.out(clamp((now - A.born) / 900))); A.num.textContent = A.shown; }
   A.sea.step(dt); if (A.page.scrollTop < A.top.offsetHeight) { A.odd = !A.odd; if (A.odd) stage(now / 1000); } A.glass?.(dt, now / 1000);
   const by = performance.now(), hot = document.activeElement, P = A.pics, wait = g.calm ? 1e9 : 32; for (let i = 0; i < P.length; i++) { const it = P[A.i = ((A.i ?? 0) + 1) % P.length]; if (!it.vis || (it.drawn && it.idle)) continue; const near = it.c.parentNode === hot || it.c.parentNode.matches(':hover') || it.eager; if (it.drawn && now - it.at < (near ? 32 : wait)) continue; paint(it, now); if (performance.now() - by > 6) break; } // whoever is not in time this time is first next time
 }
@@ -170,6 +174,12 @@ function turn(id, move = true) {
 function refresh() { if (!A) return; const n = ink(); if (n === A.n) return; A.n = n; const f = document.activeElement?.dataset?.key, y = A.page.scrollTop; A.shown = n; head(); A.sea.slosh(.5); turn(tab, false); A.page.scrollTop = y; f && A.body.querySelector(`[data-key="${f}"]`)?.focus({ preventScroll: true }); }
 
 const wayTo = l => { const { by } = l, S = by.sticker && STICKERS.find(s => s.id === by.sticker); return by.ink ? `falls out of the bottle at ${by.ink}. ${by.ink - A.n} to go.` : S ? S.secret ? 'a secret. one of the stickers is humming about it.' : S.how : by.world ? DEEP.some(d => d.id === by.world) && !save.fell ? 'a secret. it is not up here.' : `finish “${worlds[by.world]?.name ?? by.world}”, and it is yours.` : 'a secret. it is a long way down.'; };
+// The sticker that is a name one has to type. Whoever has no keys can whisper it.
+const touched = e => e.pointerType === 'touch' || matchMedia('(pointer: coarse)').matches;
+function whisper(x, draw) {
+  const text = prompt(x.how)?.toLowerCase().replace(/[^a-z]/g, ''); if (!text) return; tell('type', { text });
+  if (save.stickers.includes(x.id)) { sound.sticker(); speak(x.name, x.say, draw); } else { sound.no(); speak('?', text.endsWith('leonhard') ? 'and the rest of it.' : 'nobody turned round.', draw); }
+}
 const PAGE = {
   // Who walks, and in what.
   looks(body) {
@@ -193,7 +203,7 @@ const PAGE = {
   stickers(body) {
     const got = new Set(save.stickers), part = (L, title, cls) => {
       const s = make('section', cls), h = make('h2', '', title), box = make('div', 'sheet-of'); s.append(h, box); body.append(s); const dark = A.dark || cls === 'below';
-      L.forEach((x, i) => { const have = got.has(x.id), b = make('button', have ? 'have' : 'not'), it = pic(b, 172, (c, t) => art.sticker?.(c, x, t, { have, ink: dark ? BONE : INK }), { idle: !have && !x.secret }); b.dataset.key = x.id; b.style.setProperty('--r', `${hash(i, 5) * 5}deg`); b.append(make('span', '', have ? x.name : x.secret ? '' : `no. ${i + 1}`)); b.setAttribute('aria-label', have ? `${x.name}. ${x.say}` : x.secret ? 'a secret sticker you do not have. Press for a clue' : `sticker ${i + 1}, not yet. ${x.how}`); b.onclick = () => { b.classList.remove('shy'); void b.offsetWidth; b.classList.add('shy'); have ? sound.sticker() : sound.tick(); it.eager = true; setTimeout(() => { it.eager = false; }, 1500); have ? speak(x.name, x.say, it.draw) : speak(x.secret ? '?' : 'not yet', x.how, it.draw); }; box.append(b); });
+      L.forEach((x, i) => { const have = got.has(x.id), b = make('button', have ? 'have' : 'not'), it = pic(b, 172, (c, t) => art.sticker?.(c, x, t, { have, ink: dark ? BONE : INK }), { idle: !have && !x.secret }); b.dataset.key = x.id; b.style.setProperty('--r', `${hash(i, 5) * 5}deg`); b.append(make('span', '', have ? x.name : x.secret ? '' : `no. ${i + 1}`)); b.setAttribute('aria-label', have ? `${x.name}. ${x.say}` : x.secret ? 'a secret sticker you do not have. Press for a clue' : `sticker ${i + 1}, not yet. ${x.how}`); b.onclick = e => { b.classList.remove('shy'); void b.offsetWidth; b.classList.add('shy'); have ? sound.sticker() : sound.tick(); it.eager = true; setTimeout(() => { it.eager = false; }, 1500); have ? speak(x.name, x.say, it.draw) : speak(x.secret ? '?' : 'not yet', x.how, it.draw); if (!have && x.on === 'type' && touched(e)) whisper(x, (c, t) => art.sticker?.(c, x, t, { have: save.stickers.includes(x.id), ink: dark ? BONE : INK })); }; box.append(b); });
     }, up = STICKERS.filter(s => !s.deep), down = STICKERS.filter(s => s.deep), num = L => `${L.filter(s => got.has(s.id)).length} of ${L.length}`;
     part(up, `${num(up)} stickers`, 'above'); if (save.fell) part(down, `${num(down)} under the paper`, 'below');
   },
@@ -223,8 +233,8 @@ function mirror(cv) {
     const D = Math.max(W * .8, r * 5), k0 = Math.floor((M.s - W) / D); for (let k = k0; k <= k0 + 4; k++) { const X = k * D + D * .55 - M.s + W * .5; if (Math.abs(X) < W * .5 + r * 2) critter(c, { x: X, y, r: r * .95, color: HUES[((k % 7) + 7) % 7], seed: Math.abs(k) * 5 + 2, mood: Math.abs(X - x) < r * 2 ? 'happy' : 'calm' }, t, { look: { x, y } }); }
     const T = TRAIL[save.look.trail], n = Math.ceil((x + W / 2) / size) + 1, last = Math.floor((M.s + 1e4 * size) / size); if (T) for (let k = last - n; k <= last; k++) { c.save(); try { T(c, x - (M.s + 1e4 * size - k * size), y, size, { k, age: clamp((M.s + 1e4 * size - k * size) / (n * size)), t, dir: 1 }); } catch { /* fine */ } c.restore(); }
     const walking = M.v > .25, step = M.s / r * 2.9, lift = r * 1.6, look = A.p && (() => { const q = cv.getBoundingClientRect(); return { x: A.p.x - q.x - W / 2, y: A.p.y - q.y - H / 2 }; })(), up = Math.sin((1 - M.hop) * Math.PI) * (M.hop ? r * .7 : 0);
-    if (g.gifts.pet) { c.save(); c.translate(x - r * 2.5, y - r * .95 - (walking ? Math.abs(Math.sin(step)) * r * .24 : 0)); try { g.gifts.pet(c, r * .62, t, { face: 1, mood: M.hop ? 'happy' : 'calm', walking }); } catch { /* shy */ } c.restore(); }
     hero(c, x, y - lift, r, t, { gifts: g.gifts, walking, step, look: look ?? undefined, hop: up, squash: M.hop ? Math.sin(M.hop * 22) * M.hop * .1 : 0, mood: M.puff > .3 ? 'wow' : singing ? Math.floor(t * 6) % 2 ? 'wow' : 'happy' : M.hop || walking ? 'happy' : 'calm' });
+    if (g.gifts.pet) { c.save(); c.translate(x - r * 2.6, y - r * .62 - (walking ? Math.abs(Math.sin(step)) * r * .24 : 0)); try { g.gifts.pet(c, r * .66, t, { face: 1, mood: M.hop ? 'happy' : 'calm', walking }); } catch { /* shy */ } c.restore(); } // in front: behind fourteen presents nobody would see it
     if (M.puff) for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 1, q = r * (.7 + (1 - M.puff) * 1.5); print(c, blob(x + Math.cos(a) * q, y - lift + Math.sin(a) * q, r * .3 * M.puff, { shape: 'cloud', seed: i }), { fill: PAPER, lw: 3, off: 0 }); }
     if (singing) TUNE.forEach(([i, at], k) => { const q = (t - sung - at) / 1.5; if (q > 0 && q < 1) { c.save(); TRAIL.notes?.(c, x + r * (1 + (k % 3) * .4) + q * r, y - lift - r * .2 - (i - 3) * r * .1, r * .55, { k, age: .04 + q * .9, t }); c.restore(); } });
   };

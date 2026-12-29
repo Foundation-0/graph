@@ -63,7 +63,8 @@ export function hotel(g) {
   const settle = async () => { st.live = true; await calm(); st.live = false; }; // nobody moves: a few pictures a second will do
   const calm = async () => {
     const H = st.hold; st.hold = null; if (!H) return;
-    if (!H.moved) { const w = Math.round(H.w); if (st.step < 3) { st.wake = w; st.wakeT = .9; g.after(1, () => { st.wake = null; }); g.sound.no(); st.tries++; g.say(['taken.', 'also taken.', `${digits(w + 1)} is taken too.`][Math.min(2, st.tries - 1)]); } else { g.sound.note(w % 12, .2); } return; }
+    if (!H.moved) { const w = Math.round(H.w); if (st.step < 3) { st.wake = w; st.wakeT = .9; g.after(1, () => { st.wake = null; }); g.sound.no(); st.tries++; g.say(['taken.', 'also taken.', 'all taken. but they could move along.', `${digits(w + 1)} is taken too.`][Math.min(3, st.tries - 1)]); } else { g.sound.note(w % 12, .2); } return; }
+    if (st.step > 2) return; // everybody is in bed; this was only somebody looking around
     if (st.step === 0) {
       const k = Math.round(st.s); st.busy = true; if (k < 1) { g.say('nobody quite left. further along.'); g.sound.boing(); await g.tween(st, { s: 0 }, .3); st.busy = false; return; }
       await g.tween(st, { s: k }, .2, ease.out); if (k > 1) { g.say(`${k} empty beds. one would do.`); await g.wait(1.5); await g.tween(st, { s: 1 }, .5); }
@@ -83,7 +84,7 @@ export function hotel(g) {
     // Take anybody by the hand and pull them along the row. The first time the others keep their distance; the second time the distance grows.
     move(p) { const H = st.hold; if (!H) return; if (!H.moved && Math.hypot(p.x - H.p.x, p.y - H.p.y) < 9 / g.s) return; H.moved = true; const L = L0(), a = (A0 - Math.atan2(p.y - L.y, p.x - L.x)) / TAU * K; H.a += ((a - H.a + K / 2) % K + K) % K - K / 2; const d = H.a - H.w; if (st.step === 0) { st.s = clamp(d, 0, 9); tick(st.s * 2); } else if (st.step === 2) { st.m = clamp((Math.round(H.w0) + 1 + d) / (Math.round(H.w0) + 1), 1, 4); tick(st.m * 6); } else if (st.step === 3) V.z = Math.max(0, V.z - (H.a - (H.last ?? H.w))); H.last = H.a; },
     up() { settle(); },
-    key(k) { const D = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[k]; if (st.busy || (!D && k !== 'Enter' && k !== ' ')) return; if (D) { st.hold ??= { w: 0, w0: 0, moved: true, s: 0, m: 1 }; if (st.step === 0) { st.s = clamp(Math.round(st.s) + D, 0, 9); tick(st.s * 2); } if (st.step === 2) { st.m = clamp(st.m + D * .5, 1, 4); tick(st.m * 6); } } else if (st.hold) settle(); return true; },
+    key(k) { const D = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[k]; if (st.busy || (!D && k !== 'Enter' && k !== ' ')) return; if (st.step > 2) { if (D) V.z = Math.max(0, V.z + D); return !!D; } if (D) { st.hold ??= { w: 0, w0: 0, moved: true, s: 0, m: 1 }; if (st.step === 0) { st.s = clamp(Math.round(st.s) + D, 0, 9); tick(st.s * 2); } if (st.step === 2) { st.m = clamp(st.m + D * .5, 1, 4); tick(st.m * 6); } } else if (st.hold) settle(); return true; },
     hint() { if (st.busy && st.step < 3) return null; const L = L0(), mid = w => { const a = spot(w, L), b = spot(w, L, 1); return { x: lerp(a.x, b.x, .42), y: lerp(a.y, b.y, .42) }; }; return st.step === 0 ? [{ from: () => mid(0), to: () => mid(1) }] : st.step === 2 ? [{ from: () => mid(1), to: () => mid(3) }] : null; },
     spot: (n, f = .42) => { const L = L0(), a = spot(n - 1, L), b = spot(n - 1, L, 1); return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f) }; }, st, V, // for the playthrough
   };

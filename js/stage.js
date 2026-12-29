@@ -164,7 +164,7 @@ export class Stage {
       if (this.carry) { const n = this.carry; n.x += D[0] * 34; n.y += D[1] * 34; Object.assign(n, this.g.inside(n)); this.on.move?.(n); return true; }
       const from = this.cursor ? P(this.cursor) : this.walker ?? { x: 0, y: 0 }; let best = null, s = Infinity;
       for (const c of [...this.nodes, ...edges]) { if (c === this.cursor || c.ghost) continue; const q = P(c), dx = q.x - from.x, dy = q.y - from.y, along = dx * D[0] + dy * D[1], off = Math.abs(dx * D[1]) + Math.abs(dy * D[0]); if (along > 4 && along + off * 2 < s) { s = along + off * 2; best = c; } }
-      if (best) { this.cursor = best; sound.tick(); } else if (!this.cursor) this.cursor = this.nodes[0]; return true;
+      if (best) { this.cursor = best; sound.tick(); } else if (!this.cursor) this.cursor = this.nodes.find(n => !n.ghost) ?? null; return true;
     }
     if ((k === 'Enter' || k === ' ') && this.cursor && !this.locked) {
       const c = this.cursor;

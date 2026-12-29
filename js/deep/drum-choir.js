@@ -23,7 +23,7 @@ export function choir(g, { acts, four = false }) {
   const lay = () => { const t = g.tall; B = t ? { x: 0, y: -g.hh + 340, R: 300, W: four ? 74 : 92, U: 150, V: 62, go: 112, top: g.hh - 356, hx: Array.from({ length: nh }, (_, j) => (j - (nh - 1) / 2) * (four ? 171 : 222)) } : { x: -g.hw + (four ? 326 : 338), y: 2, R: four ? 292 : 300, W: four ? 62 : 80, U: 200, V: 76, go: 140, top: -214, hx: Array.from({ length: nh }, (_, j) => (g.hw - 254) + (j - (nh - 1) / 2) * (four ? 143 : 192) + (four ? 6 : 0)) }; }; lay();
   const load = () => { T = THINGS[acts[st.act].what](); const R = rng(acts[st.act].what.length * 7 + 3); A = Array.from({ length: T.n }, (_, i) => { const a = i * 2.39996 + R(), r = Math.sqrt((i + .5) / T.n) * .98; return [Math.cos(a) * r, Math.sin(a) * r]; }); const o = A.map((_, i) => i).sort((a, b) => hash(a, 3) - hash(b, 3)); A = o.map(i => A[i]); X = new Float32Array(T.n); Y = new Float32Array(T.n); Z = new Float32Array(T.n); D = new Float32Array(T.n); P = A.map(() => ({ x: 0, y: 0 })); }; load();
   const HZ = j => 250 * Math.sqrt(T.way[j].note) * [1, 2, 4, 3][j], full = () => st.open.every(o => o > .985);
-  const pull = (j, to) => { const o = st.open[j]; g.tween(st.open, { [j]: to }, .25 + Math.abs(to - o) * .7, ease.out); if (to === 1) for (let i = 0; i < 3; i++) sing(g, HZ(j) * (i + 1), .13 / (i + 1), 1.8, .2 + i * .07, .05); else g.sound.noise(.05, 400, .3); };
+  const pull = (j, to) => { const o = st.open[j]; g.tween(st.open, { [j]: to }, .25 + Math.abs(to - o) * .7, ease.out); if (to === 1) for (let i = 0; i < 3; i++) sing(g, HZ(j) * (i + 1), .13 / (i + 1), 1.8, .2 + i * .07, .05); else g.sound.noise(.05, 400, .3); if (four && to && j < 3 && !st.awake) g.after(.9, () => { const i = [0, 1, 2].find(i => st.open[i] < .7 && st.drag?.j !== i); if (i >= 0) pull(i, 1); }); }; // by the third tangle one yawn is enough
   const chin = j => ({ x: B.hx[j], y: B.top + B.U + B.V * .5 + st.open[j] * B.go });
   const onHead = p => { let b = -1; for (let j = 0; j < nh; j++) if ((j < 3 || st.awake > .5) && Math.abs(p.x - B.hx[j]) < B.W * 1.16 && p.y > B.top - 50 && p.y < B.top + B.U + B.V + B.go + 26) b = j; return b; };
   const say = L => { let t = 0; for (const [s, d] of L) { g.after(t, () => g.say(s)); t += d; } return t; };
@@ -92,7 +92,7 @@ export function choir(g, { acts, four = false }) {
   }
 }
 export const unfold = g => choir(g, { acts: [
-  { what: 'board', say: 'forty-eight dots, no idea where they belong. pull down a chin.', lines: ['its slowest song: who is left, who is right.', 'the next one: who is up, who is down.', 'and the third: who is near.'], then: 'a chessboard. slightly bent, but who is not.' },
+  { what: 'board', say: 'forty-eight lost dots. pull down a chin.', lines: ['its slowest song: who is left, who is right.', 'the next one: who is up, who is down.', 'and the third: who is near.'], then: 'a chessboard. slightly bent, but who is not.' },
   { what: 'ball', say: 'sixty this time. nobody has a clue.', lines: ['left and right.', 'up and down. a shadow of something.', 'and now...'], then: 'three songs on one and the same note. so it is round.', slow: 2.6, win: 'nobody told them where to stand.', words: ['embedding'] },
 ] });
-export const fourth = g => choir(g, { four: true, acts: [{ what: 'ring', say: 'one more tangle. you know what to do.', lines: ['left, right.', 'up, down.'], then: 'there you all are.', win: 'that was a turn in a direction we do not have.', words: ['dimension'] }] });
+export const fourth = g => choir(g, { four: true, acts: [{ what: 'ring', say: 'one more tangle. they know what to do.', lines: ['left, right.', 'up, down.'], then: 'there you all are.', win: 'that was a turn in a direction we do not have.', words: ['dimension'] }] });

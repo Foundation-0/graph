@@ -9,18 +9,18 @@ import { DOWN, LIFT, NIGHT, SKIN, UP, bite, fringe, oval, rings, sing, string, t
 const HIT = 205, NEED = 128, ORDER = [0, 2, 1]; // eyes from left to right: slow, middle, fast
 export function throat(g) {
   const S = songsOf(make.path(3), [1, 0, 1]), W = S.map(s => 4.2 * Math.sqrt(s.note / S[0].note)), F = S.map(s => 150 * Math.sqrt(s.note / S[0].note)); // a string with three beads on it, nailed to the corners of the mouth
-  const q = [0, 0, 0], p = [0, 0, 0], open = [0, 0, 0], lid = [0, 0, 0], st = { hits: 0, good: 0, gulp: 0, since: 0, cur: -1, coach: null, loud: 0, flash: [] }; let B;
-  const size = k => Math.hypot(q[k], p[k] / W[k]), share = k => { const E = q.map((_, i) => (size(i) * W[i]) ** 2), s = E[0] + E[1] + E[2]; return s > 1 ? E[k] / s : 0; }, need = k => NEED * W[0] / W[k];
+  const q = [0, 0, 0], p = [0, 0, 0], open = [0, 0, 0], lid = [0, 0, 0], st = { hits: 0, good: 0, gulp: 0, since: 0, last: -9, cur: -1, coach: null, loud: 0, flash: [] }; let B;
+  const size = k => Math.hypot(q[k], p[k] / W[k]), share = k => { const E = q.map((_, i) => (size(i) * W[i]) ** 2), s = E[0] + E[1] + E[2]; return s > 1 ? E[k] / s : 0; }, kind = () => clamp((st.since - 20) / 40), need = k => NEED * W[0] / W[k] * (1 - .5 * kind()); // whoever finds the beat hard is met half way
   const lay = () => { const T = g.tall, w = T ? g.hw * .95 : Math.min(g.hw * .9, 600), h = T ? g.hh * .86 : g.hh * .99, y = T ? -g.hh * .05 : g.hh * .01; B = { w, h, y, f: oval(w, h, T ? 2.5 : 2.6), my: y + h * (T ? .42 : .38), mw: w * (T ? .8 : .6), mh: h * (T ? .33 : .47), er: T ? 62 : 66, eyes: T ? [[-.5, -.3], [0, -.66], [.5, -.3]] : [[-.44, -.36], [0, -.64], [.44, -.36]] }; B.m = oval(B.mw, B.mh, 2.25); B.step = B.mw / 2; B.r = T ? 41 : 44; }; lay();
   const bead = i => ({ x: (i - 1) * B.step, y: B.my + S.reduce((s, m, k) => s + q[k] * m.move[i], 0) }), speed = i => S.reduce((s, m, k) => s + p[k] * m.move[i], 0);
   const strike = i => {
-    const v = speed(i), b = bead(i), helps = v > -8; S.forEach((m, k) => { p[k] += HIT * m.move[i]; }); st.hits++; st.since = helps ? st.since : st.since + .6; st.flash.push({ i, t: 0, helps });
+    const v = speed(i), b = bead(i), helps = v > -8; S.forEach((m, k) => { p[k] += HIT * m.move[i]; }); st.hits++; st.last = g.t; if (!helps) st.since += .6; st.flash.push({ i, t: 0, helps });
     S.forEach((m, k) => sing(g, F[k], Math.abs(m.move[i]) * (.12 + .16 * clamp(size(k) / need(k))), .9 + 1.4 / (k + 1))); g.sound.noise(.05, helps ? 170 : 90, helps ? .4 : .5); if (!helps) g.sound.noise(.12, 60, .5); // against the swing it only thuds
     if (st.hits === 1) { g.after(1, () => g.say('it shivers, and dies away. push in time with it.')); } else if (st.hits === 5 && !open.some(Boolean)) g.say('hit it as it falls. never as it rises.'); else if (st.hits === 14 && !open.some(Boolean)) g.say('a slow one is easiest. wait for it.');
     g.sparks(b.x, b.y, helps ? 3 : 1, [helps ? UP : BONE]);
   };
   const wake = k => {
-    open[k] = 1; st.gulp = 1.1; st.since = 0; st.coach = null; g.ghost(null); for (let i = 0; i < 6; i++) sing(g, F[k] * (i % 3 + 1), .2 / (i + 1), 2.6 - i * .2, i * .09, .05); g.sound.whoosh(.6); const [u, v] = B.eyes[ORDER.indexOf(k)]; g.sparks(u * B.w, B.y + v * B.h, 26, [UP, DOWN, BONE]); st.ray = { k, t: 0 };
+    open[k] = 1; st.gulp = 1.1; st.since = Math.min(st.since, 10); st.coach = null; g.ghost(null); for (let i = 0; i < 6; i++) sing(g, F[k] * (i % 3 + 1), .2 / (i + 1), 2.6 - i * .2, i * .09, .05); g.sound.whoosh(.6); const [u, v] = B.eyes[ORDER.indexOf(k)]; g.sparks(u * B.w, B.y + v * B.h, 26, [UP, DOWN, BONE]); st.ray = { k, t: 0 };
     const n = open.filter(Boolean).length; if (n === 3) return g.after(.9, () => g.win({ say: 'three dots, three songs. never more, never fewer.', words: ['resonance'] }));
     g.say(['the slow song. everybody goes together.', 'the middle one kept perfectly still.', 'the fast song. neighbours never agree.'][k]); g.after(3.2, () => { if (open.filter(Boolean).length === n) g.say(n === 1 ? 'one eye open. another rhythm, another song.' : ['one left: the slow one. patience.', 'one left. leave the middle dot alone.', 'one left: the fast one. use the middle dot.'][open.indexOf(0)]); });
   };
@@ -28,15 +28,16 @@ export function throat(g) {
   const phase = k => { const m = Math.sign(S[k].move[who(k)]); return size(k) > 6 ? Math.atan2(q[k] * m, p[k] / W[k] * m) / TAU : g.t * W[k] / TAU; }; // 0 when that dot falls fastest
   const near = pt => Math.abs(pt.y - B.my) < B.mh + 30 && Math.abs(pt.x) < B.mw + 20 ? clamp(Math.round(pt.x / B.step) + 1, 0, 2) : -1;
   const spot = i => () => { const b = bead(i); return { x: b.x, y: b.y - B.r * .2 }; };
+  const coach = () => { const k = st.coach = want(); if (k === undefined) return []; g.say(['slow. like this.', 'an outer one. like this.', 'quick. like this.'][k]); return [{ from: spot(who(k)) }]; };
   g.say('hit a dot.'); g.ghost([{ from: spot(1) }]);
   return {
     par: 24, strike, bead, S, st, get want() { return want(); }, ready: k => { const f = ((phase(k) % 1) + 1) % 1; return f < .06 || f > .97; }, who, open, resize: lay,
     down(pt) { const i = near(pt); if (i >= 0) { st.cur = -1; strike(i); return true; } },
     key(k) { if (k === 'ArrowLeft' || k === 'ArrowRight') { st.cur = clamp((st.cur < 0 ? 1 : st.cur) + (k === 'ArrowLeft' ? -1 : 1) * (st.cur < 0 ? 0 : 1), 0, 2); g.sound.tick(); return true; } if (k === 'Enter' || k === ' ') { if (st.cur < 0) st.cur = 1; strike(st.cur); return true; } },
-    hint() { st.coach = want(); st.since = 0; const k = st.coach; if (k === undefined) return []; g.say(['slow. like this.', 'an outer one. like this.', 'quick. like this.'][k]); return [{ from: spot(who(k)) }]; },
+    hint: coach,
     update(dt) {
-      const d = Math.exp(-(st.gulp > 0 ? 3.4 : .17) * dt); st.gulp -= dt; st.since += dt; for (let k = 0; k < 3; k++) { const c = Math.cos(W[k] * dt), s = Math.sin(W[k] * dt), a = q[k], b = p[k] / W[k]; q[k] = (a * c + b * s) * d; p[k] = (b * c - a * s) * W[k] * d; }
-      for (let k = 0; k < 3; k++) { const a = size(k) / need(k), s = share(k); lid[k] += ((open[k] ? 1 : clamp(a * .62) * clamp((s - .3) * 2)) - lid[k]) * Math.min(1, dt * 7); if (!open[k] && st.gulp <= 0 && a >= 1 && s > .62) wake(k); }
+      st.gulp -= dt; if (g.t - st.last < 3) st.since += dt; if (st.since > 20 && st.coach == null && !open.every(Boolean)) g.ghost(coach()); for (let k = 0; k < 3; k++) { const d = Math.exp(-(st.gulp > 0 ? 3.4 : open[k] ? 1.6 : .17) * dt) /* a song that has been sung gets out of the way of the others */, c = Math.cos(W[k] * dt), s = Math.sin(W[k] * dt), a = q[k], b = p[k] / W[k]; q[k] = (a * c + b * s) * d; p[k] = (b * c - a * s) * W[k] * d; }
+      for (let k = 0; k < 3; k++) { const a = size(k) / need(k), s = share(k); lid[k] += ((open[k] ? 1 : clamp(a * .62) * clamp((s - .3) * 2)) - lid[k]) * Math.min(1, dt * 7); if (!open[k] && st.gulp <= 0 && a >= 1 && s > .62 - .2 * kind()) wake(k); }
       st.loud = lerp(st.loud, clamp(Math.max(...[0, 1, 2].map(k => size(k) / need(k)))), Math.min(1, dt * 6)); st.flash = st.flash.filter(f => (f.t += dt) < .45); if (st.ray && (st.ray.t += dt) > 2.4) st.ray = null;
       if (st.coach != null && !open[st.coach]) { if (!g.ghostly) g.ghost([{ from: spot(who(st.coach)) }]); const f = ((phase(st.coach) % 1) + 1.06) % 1; g.ghostly.t = 1.9 * (f < .34 ? .2 + f : .15); } // the hand keeps the beat
     },

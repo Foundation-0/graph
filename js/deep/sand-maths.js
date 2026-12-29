@@ -56,5 +56,8 @@ export const TRAYS = (() => { const n = SIDE, m = 7, at = f => Uint8Array.from({
   at((x, y) => x + y < 2 ? 3 : 0), // hardly anything
   at((x, y) => (x + y) % 4 === 0 ? 1 : Math.max(x, y) % 3 === 1 ? 3 : 2), // looks holy
   ZERO,
-  at((x, y, i) => ZERO[i] === 3 ? 2 : ZERO[i] === 2 ? 3 : ZERO[i]), // its twin, and wrong
+  at((x, y, i) => ZERO[i] ^ 1), // its twin, and wrong
 ]; })();
+// How to tell them apart without pouring. Whoever falls takes four from a long diagonal, or gives it two, or leaves it alone: it stays odd, or it stays even.
+// So whatever changes nothing has an even one, and only the zero has.
+export const slant = (W, T) => { let s = 0; for (let i = 0; i < W; i++) s += T[i * W + i]; return s; };

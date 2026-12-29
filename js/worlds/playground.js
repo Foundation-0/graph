@@ -27,7 +27,7 @@ const scene = {
     this.live = true; this.w = w; this.tool = 'pencil'; this.F = {}; this.known = {}; this.job = null; this.act = null; this.last = null; this.past = []; this.next = []; this.song = this.song ?? { bpm: 104, size: 3 }; this.song.on = false; this.want = null; this.fall = []; this.quiet = 0; this.tick = 0; g.setPal(w.pal);
     $('hud').hidden = false; this.was = ['pips', 'b-again', 'b-hint'].map(id => [$(id), $(id).hidden]); this.was.forEach(([e]) => { e.hidden = true; }); this.home = $('b-map').onclick; $('b-map').onclick = () => { g.sound.unlock(); g.sound.tick(); g.toMap('playground'); }; $('foot').classList.add('pg');
     this.build(); const S = this.S = g.newStage({ link: true, birth: true, physics: { home: 60, spring: 9, damp: 7.5, unbound: true } }); this.wire(S); this.setTool('pencil'); this.layout(true);
-    const m = location.hash.match(/^#playground-(.+)$/), sent = m && M.decode(m[1]); let kept = null; this.own = false; /* begun on an empty page, by hand, nothing from the shelf */ try { kept = M.decode(localStorage.getItem(KEY) ?? ''); } catch { /* fine */ }
+    const m = location.hash.match(/^#playground-(.+)$/), sent = m && M.decode(m[1]); let kept = null; this.own = false; /* begun on an empty page, by hand, nothing from the shelf */ try { kept = M.decode(localStorage.getItem(KEY) ?? ''); this.own = !sent && localStorage.getItem(KEY + '/own') === '1'; } catch { /* fine */ }
     if (sent || kept?.dots.length) this.unpack(sent || kept); else { this.lay({ ...CAT }, { slow: true, seed: 3 }); g.after(2.4, () => { if (!this.past.length && this.act === null && S.nodes.length === 18) g.ghost([{ from: S.nodes[16], to: S.nodes[11] }]); }); }
     if (m && !sent) g.say('that link got smudged.'); else if (!sent && !kept) g.say('yours. draw on it.'); this.hush(6); this.base = this.shot(); if (!sent && location.hash !== '#playground') history.replaceState(null, '', '#playground'); this.sent = !!sent; this.study();
   },
@@ -88,7 +88,7 @@ const scene = {
     const old = new Map(S.edges.map(e => [e.a.id + '|' + e.b.id, e])); S.edges = []; for (const [a, b, arrow] of st.lines) { const A = S.n(a), B = S.n(b); let e = old.get(a + '|' + b) ?? old.get(b + '|' + a); if (e) { e.a = A; e.b = B; S.edges.push(e); } else { e = S.edge(A, B); this.dress(e); e.grow = 0; g.tween(e, { grow: 1 }, .25); } e.arrow = arrow; e.back = false; } this.keepIn();
   },
   dress(e) { e.show = {}; e.color = LINE; },
-  keep() { if (!this.S) return; try { localStorage.setItem(KEY, this.pack()); } catch { /* fine */ } },
+  keep() { if (!this.S) return; try { localStorage.setItem(KEY, this.pack()); localStorage.setItem(KEY + '/own', +this.own); } catch { /* fine */ } },
   pack() { const S = this.S, ix = new Map(S.nodes.map((n, i) => [n, i])); return M.encode({ dots: S.nodes.map(n => ({ x: n.back ? n.back.u * g.hw : n.hx, y: n.back ? n.back.v * g.hh : n.hy, seed: n.seed })), lines: S.edges.map(e => [ix.get(e.a), ix.get(e.b), !!e.arrow]) }); },
   unpack({ dots, lines }) { // drawn on another screen? turn and shrink it until it fits this one
     const X = dots.map(d => d.x), Y = dots.map(d => d.y), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y), w = b - a, h = d - c, W = g.hw * 2 - 44, H = g.hh * 2 - 44, k1 = Math.min(W / Math.max(w, 1), H / Math.max(h, 1)), k2 = Math.min(W / Math.max(h, 1), H / Math.max(w, 1)), out = a < -W / 2 || b > W / 2 || c < -H / 2 || d > H / 2, turn = out && k2 > k1 * 1.25, k = out ? Math.min(1, turn ? k2 : k1) : 1, mx = out ? (a + b) / 2 : 0, my = out ? (c + d) / 2 : 0;
@@ -199,6 +199,7 @@ const scene = {
     if (k === 'Enter' || k === ' ') this.endAct(); if (C && !C.a) this.last = C; return S.key(k);
   },
 };
+for (const k of ['pagehide', 'visibilitychange']) addEventListener(k, () => { if (scene.live && scene.quiet > 0) scene.keep(); }, true); // gone before the ink was dry
 const hat = c => (ctx, r) => { print(ctx, new Path2D(`M${-r * .8} ${-r * .55}Q${-r * .3} ${-r * 1.2} ${r * .1} ${-r * 2.1}Q${r * .4} ${-r * 1.2} ${r * .8} ${-r * .55}Z`), { fill: c, lw: Math.max(2, r * .17), off: 0 }); print(ctx, blob(r * .1, -r * 2.1, r * .28, { n: 8 }), { fill: PAPER, lw: Math.max(2, r * .15), off: 0 }); };
 
 export default {

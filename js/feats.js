@@ -13,14 +13,14 @@ export const ink = () => score.ink(save, worlds, STICKERS);
 let queue = [], busy = false, art = null; const later = [];
 export function tell(on, d = {}) {
   const down = DEEP.every(a => worlds[a.id]); // nothing can be said about all of the worlds down there before they are here
-  for (const s of STICKERS) if ((down || !s.deep) && s.on === on && !save.stickers.includes(s.id)) { let yes = false; try { yes = s.when(d, x); } catch (e) { console.error(`sticker "${s.id}"`, e); } if (yes) earn(s); }
+  for (const s of STICKERS) if ((down || !s.deep) && s.on.split(' ').includes(on) && !save.stickers.includes(s.id)) { let yes = false; try { yes = s.when(d, x); } catch (e) { console.error(`sticker "${s.id}"`, e); } if (yes) earn(s); }
   for (const f of later) f();
 }
 export const onInk = f => later.push(f); // somebody shows how much there is
 export function earn(s) { if (!add('stickers', s.id)) return; queue.push(s); if (!busy) show(); }
 // A sticker slides in from above, sits for a breath, and leaves. It never takes a touch away from the game.
 // It also waits for its moment: not over a win, a word, a proof or a fall.
-const busyScene = () => g.veil || g.layer || world.ringing || (g.scene === world ? world.won && world.w.id !== 'playground' : !g.scene?.awake);
+const busyScene = () => g.veil || g.layer || world.ringing || (g.scene === world ? world.won : !(g.scene?.awake || g.scene?.live)); // awake: a map. live: the empty page
 async function show() {
   if (queue.length && busyScene()) { busy = true; return void setTimeout(show, 250); }
   const s = queue.shift(), el = $('toast'); if (!s) { busy = false; return; } busy = true; art ??= await import('./album-art.js').catch(() => ({ ART: {} }));

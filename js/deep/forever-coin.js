@@ -31,6 +31,8 @@ export function coin(g) {
   };
   const ready = () => st.step === 2 || st.step === 3 && st.W.length >= 3;
   const toss = () => { if (st.busy || st.step < 2) { g.sound.no(); if (st.step === 1 && !st.busy) g.say('no need. somebody here fits already.'); return false; } if (st.found >= 0 && st.step === 3) { g.say('change the wishes first.'); g.sound.no(); return false; } if (!ready()) { g.say('a wish or two more.'); g.sound.no(); return false; } if (st.step === 3 && !st.asked) { const old = here(st.W, st.n)[0]; if (old !== undefined) { there(old, true); return false; } } return true; };
+  // A key held down says so by coming again and again. As good as a finger that stays.
+  const press = () => { const again = g.t - (st.key ?? -9) < .25 * g.speed; st.key = g.t; if (!again) { if (toss()) one(); } else if (!st.hold && !st.busy && st.found < 0 && ready()) { st.hold = true; st.wait = 1; st.rate = 2; st.acc = 0; } };
   const one = () => { st.flip = 1; g.sound.slide([700, 1300], .12, .09); const x = come(); if (x >= 0) { st.hold = false; g.after(.35, () => there(x)); st.busy = true; } };
 
   function people(c, L) { // hundreds of them: one path
@@ -44,6 +46,7 @@ export function coin(g) {
     par: 9,
     update(dt) {
       st.M += (Math.max(FIRST, st.n) - st.M) * (1 - Math.exp(-dt * 6)); if (st.flip > 0) st.flip = Math.max(0, st.flip - dt * 2.4); if (st.shakeT > 0) st.shakeT -= dt; st.show += (1 - st.show) * Math.min(1, dt * 3);
+      if (st.hold && st.on !== 'coin' && g.t - st.key > .25 * g.speed) { st.hold = false; st.rate = 0; }
       if (st.hold && !st.busy) { st.wait += dt; if (st.wait > .4) { st.rate = Math.min(st.step === 2 ? 9 : 900, st.rate + dt * (3 + st.rate * 1.1)); st.acc += dt * st.rate; st.flip = 1; let k = 0; while (st.acc >= 1) { st.acc--; k++; const x = come(k > 1 || st.rate > 26); if (x >= 0) { there(x); break; } } if (st.rate > 26 && Math.floor(g.t * 14) !== st.tick) { st.tick = Math.floor(g.t * 14); g.sound.note(st.tick % 13 + Math.floor(Math.log2(st.n)), .09, 0, .2); } } }
     },
     under(c, t) {
@@ -59,11 +62,11 @@ export function coin(g) {
     },
     down(p) { const L = lay(); st.at = p; if (Math.hypot(p.x - L.cx, p.y - L.cy) < L.r * 1.15) { if (toss()) { st.hold = true; st.wait = 0; st.rate = 2; st.acc = 0; one(); } st.on = 'coin'; return; } st.on = 'crowd'; },
     up(p) { const L = lay(); st.hold = false; st.rate = 0; const o = st.on; st.on = null; if (o !== 'crowd' || st.busy || Math.hypot(p.x - st.at.x, p.y - st.at.y) > 40) return; let b = -1, q = 40; for (let h = 0; h < HOST; h++) { const s = host(h, L), d = Math.hypot(s.x - p.x, s.y - p.y); if (d < q) { q = d; b = h; } } if (b < 0 && st.step === 1) for (let i = 0; i < st.n; i++) { const s = seat(i, L), d = Math.hypot(s.x - p.x, s.y - p.y); if (d < q) { q = d; b = HOST + i; } } if (b >= 0) touch(b); },
-    key(k) { const L = lay(), D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k], all = [...Array(HOST + (st.step === 1 ? st.n : 0)).keys()].map(i => ({ i, ...spot(i, L) })); all.push({ i: -1, x: L.cx, y: L.cy }); if (D) { const o = st.cur ?? all[0]; let b = null, s = 1e9; for (const q of all) { const x = q.x - o.x, y = q.y - o.y, a = x * D[0] + y * D[1], z = Math.abs(x * D[1]) + Math.abs(y * D[0]); if (a > 4 && a + z * 2 < s) { s = a + z * 2; b = q; } } st.cur = b ?? o; g.sound.tick(); return true; } if ((k === 'Enter' || k === ' ') && st.cur) { if (st.cur.i < 0) { if (toss()) one(); } else if (!st.busy) touch(st.cur.i); return true; } },
+    key(k) { const L = lay(), D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k], all = [...Array(HOST + (st.step === 1 ? st.n : 0)).keys()].map(i => ({ i, ...spot(i, L) })); all.push({ i: -1, x: L.cx, y: L.cy }); if (D) { const o = st.cur ?? all[0]; let b = null, s = 1e9; for (const q of all) { const x = q.x - o.x, y = q.y - o.y, a = x * D[0] + y * D[1], z = Math.abs(x * D[1]) + Math.abs(y * D[0]); if (a > 4 && a + z * 2 < s) { s = a + z * 2; b = q; } } st.cur = b ?? o; g.sound.tick(); return true; } if ((k === 'Enter' || k === ' ') && st.cur) { if (st.cur.i < 0) press(); else if (!st.busy) touch(st.cur.i); return true; } },
     over(c, t) { if (!st.cur) return; c.strokeStyle = BONE; c.lineWidth = 4; c.setLineDash([9, 9]); c.lineDashOffset = -t * 30; c.beginPath(); c.arc(st.cur.x, st.cur.y, st.cur.i < 0 ? lay().r * 1.1 : 46, 0, TAU); c.stroke(); c.setLineDash([]); },
     hint() {
       if (st.busy) return null; const L = lay(); if (st.step === 1) return [{ from: () => spot(here(A, st.n)[0], lay()) }]; if (st.step === 2) return [{ from: { x: L.cx, y: L.cy } }];
-      if (st.W.length >= MANY && st.found < 0) return [{ from: { x: L.cx, y: L.cy } }]; const h = [...Array(HOST).keys()].find(h => !mark(h)); return h === undefined ? null : [{ from: host(h, L) }]; },
+      if (st.W.length >= MANY && st.found < 0) { g.say('press the coin, and do not let go.'); return [{ from: { x: L.cx, y: L.cy } }]; } const h = [...Array(HOST).keys()].find(h => !mark(h)); return h === undefined ? null : [{ from: host(h, L) }]; },
     st, spot: x => spot(x, lay()), coin: () => ({ x: lay().cx, y: lay().cy }), answer: () => here(st.W, st.n)[0], HOST,
   };
   function touch(b) {

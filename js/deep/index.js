@@ -13,7 +13,7 @@ export const DEEP = [
 ];
 export const isDeep = id => DEEP.some(a => a.id === id);
 let dug; export const dig = () => dug ??= Promise.all(DEEP.map(async a => {
-    try { const w = (await import(`./${a.id}.js`)).default; worlds[a.id] = Object.assign(w, { id: a.id, name: a.name, deep: true }); w.pal = { ...deepPal(a.ground, ['#e8352b', '#f2b705', '#1fa58a', '#2b50e0', '#ff6f91']), ...w.pal }; }
+    if (worlds[a.id]) return; try { const w = (await import(`./${a.id}.js`)).default; worlds[a.id] = Object.assign(w, { id: a.id, name: a.name, deep: true }); w.pal = { ...deepPal(a.ground, ['#e8352b', '#f2b705', '#1fa58a', '#2b50e0', '#ff6f91']), ...w.pal }; }
     catch (e) { console.error(`world "${a.id}" would not wake up:`, e); }
-  }));
+  })).then(() => { if (!DEEP.every(a => worlds[a.id])) dug = undefined; }); // one hiccup of the network: next time somebody asks, try again
 export const everyWorld = [...ATLAS, ...DEEP];

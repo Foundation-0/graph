@@ -18,7 +18,7 @@ export const save = {
   best: Object.fromEntries(Object.entries(old.best ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(x => x > 0 ? x : null)])), // fewest touches
   stickers: list(old.stickers), seen: list(old.seen), trod: list(old.trod), far: list(old.far), days: list(old.days), // seen: presents already unwrapped. trod: lines of the map the dot has walked. far: odd things met under the paper. days: 'yyyy-mm-dd:drops'
   tally: Object.fromEntries(Object.entries(old.tally ?? {}).filter(([, v]) => Number.isFinite(v))), // small counts: steps, owls, ...
-  look: { who: 'dot', trail: 'none', paper: 'plain', voice: 'wood', pet: null, off: [], ...(old.look && typeof old.look === 'object' ? old.look : {}) }, // what the dot looks like. off: presents left at home
+  look: { who: 'dot', trail: 'none', paper: 'plain', voice: 'wood', pet: null, ...(old.look && typeof old.look === 'object' ? old.look : {}), off: list(old.look?.off) }, // what the dot looks like. off: presents left at home
   day: typeof old.day === 'string' ? old.day : null, fell: old.fell === true, woken: old.woken === true, // has been under the paper; has seen the end of it
   words: list(old.words), bells: list(old.bells), woke: list(old.woke), muted: old.muted === true, open: old.open === true, met: old.met === true, at: typeof old.at === 'string' ? old.at : 'dot',
 };
@@ -29,5 +29,5 @@ export function finish(w, i) { (save.done[w] ??= [])[i] = true; keep(); }
 export function mark(w, i, bits, touches) { const M = save.marks[w] ??= [], B = save.best[w] ??= [], was = M[i] ?? 0; M[i] = was | bits; if (touches > 0) B[i] = Math.min(B[i] ?? Infinity, touches); keep(); return M[i] & ~was; } // says what is new
 export function count(k, by = 1) { save.tally[k] = (save.tally[k] ?? 0) + by; keep(); return save.tally[k]; }
 export function add(list, x) { if (!save[list].includes(x)) { save[list].push(x); keep(); return true; } return false; }
-// The address bar follows along: worlds are opened on top of the map, so the browser's own Back leads there.
-export const url = (hash, push) => { try { if (push) history.pushState({ room: 1 }, '', hash); else if (location.hash !== hash) hash === '#map' && history.state?.room ? history.back() : history.replaceState(history.state, '', hash); } catch { /* fine */ } };
+// The address bar follows along: worlds are opened on top of a map, so the browser's own Back leads there. from: which of the two maps lies underneath.
+export const url = (hash, push) => { try { if (push) history.pushState({ from: location.hash }, '', hash); else if (location.hash !== hash) history.state?.from === hash ? history.back() : history.replaceState(history.state, '', hash); } catch { /* fine */ } };

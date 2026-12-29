@@ -32,3 +32,10 @@ test('drawings are recognised however they are drawn, and only by hand', () => {
   const get = id => STICKERS.find(s => s.id === id).when, P = G.make.petersen(), mix = [3, 7, 1, 9, 0, 4, 8, 2, 6, 5], Q = { n: 10, edges: P.edges.map(([a, b]) => [mix[b], mix[a]]) };
   assert(get('peter')({ own: true, graph: Q })); assert(!get('peter')({ own: false, graph: Q })); assert(!get('peter')({ own: true, graph: { n: 10, edges: Q.edges.slice(1) } })); assert(!get('cube')({ own: true, graph: Q }));
 });
+test('stickers about everything wait until everything is here, and come late to those who were early', () => {
+  const get = id => STICKERS.find(s => s.id === id), atlas = [{ id: 'a' }, { id: 'playground' }], deep = [{ id: 'b' }], all = blank({ words: ['one', 'two'], bells: ['a-1', 'b-1'] }), W = { ...worlds, b: { ...worlds.b, bells: 1 } }, x = { save: all, worlds: W, atlas, deep, links: [], done: () => true };
+  for (const [id, gone] of [['chorus', 'a'], ['dictionary', 'a'], ['deepbells', 'b'], ['lexicon', 'b']]) { const s = get(id), { [gone]: _, ...rest } = { playground: { rooms: null }, ...W }; assert(s.on.split(' ').includes('map'), id); assert(s.when({}, { ...x, worlds: { playground: {}, ...W } }), id); assert(!s.when({}, { ...x, worlds: rest }), `${id} while somebody is missing`); assert(!s.when({}, { ...x, save: blank(), worlds: { playground: {}, ...W } }), `${id} for nothing`); }
+});
+test('the page of the day is a guest: it is not one of the neat rooms', () => {
+  const s = STICKERS.find(s => s.id === 'feather'), few = { a: Array(24).fill(7) }; assert(!s.when({}, { save: blank({ marks: { ...few, day: [7] } }), worlds })); assert(s.when({}, { save: blank({ marks: { a: Array(25).fill(4) } }), worlds }));
+});

@@ -13,7 +13,7 @@ export const SHEETS = [
 export function origami(g, { done, stuck }) {
   const S = g.newStage({ r: 29 }), st = { k: 0, folds: [], gone: new Set(), held: null, busy: true, play: null, red: [], redA: 0, show: 0, ghost: 0, stack: {} }; let D, P, N; // P: where each dot of the sheet lies now
   const spot = i => { const m = Math.min(g.hw, g.hh), [u, v] = D.pos[i]; return g.tall ? { x: u * m * .84, y: v * m * 1.12 + 26 } : { x: u * m * D.kx, y: v * m * .74 + 34 }; };
-  const lay = k => { D = SHEETS[k]; st.k = k; st.folds = []; st.gone = new Set(); st.stack = {}; S.nodes.length = 0; S.edges.length = 0; N = D.pos.map((_, i) => S.node({ ...spot(i), i, fixed: true })); P = N.map(n => ({ x: n.x, y: n.y })); };
+  const lay = k => { D = SHEETS[k]; st.k = k; st.folds = []; st.gone = new Set(); st.stack = {}; S.nodes.length = 0; S.edges.length = 0; S.cursor = null; N = D.pos.map((_, i) => S.node({ ...spot(i), i, fixed: true })); P = N.map(n => ({ x: n.x, y: n.y })); };
   const where = v => lies(D.n, st.folds, st.folds.length)[v];
   const open = async k => { lay(k); st.show = 0; st.busy = true; g.sound.whoosh(.5); const to = P.map(p => ({ ...p })); await g.tween(st, { show: 1 }, .9, ease.back, f => { const q = ease.out(clamp(f)); P.forEach((p, i) => { p.x = lerp(0, to[i].x, q); p.y = lerp(0, to[i].y, q); }); }); st.show = 1; st.busy = false; };
   // Over the edge it goes, showing its back, and down onto its neighbour.
@@ -25,7 +25,8 @@ export function origami(g, { done, stuck }) {
   // Which friends of v does u not know?
   const strangers = (v, u) => { const A = alive(D.N, st.gone); return A[v].filter(x => !A[u].includes(x)); };
   const refuse = (v, u) => { const A = alive(D.N, st.gone); u ??= A[v].filter(x => x !== v).sort((a, b) => strangers(v, a).length - strangers(v, b).length)[0]; st.red = strangers(v, u).map(w => [v, w]); st.redA = 1; g.tween(st, { redA: 0 }, 1.1, ease.in); g.sound.no(); S.shake(N[v]); st.no = (st.no ?? 0) + 1; if (st.no === 1) g.say('it tears: one of its friends is a stranger there.'); };
-  const attempt = async (v, u) => { if (st.busy || st.gone.has(v)) return; const L = corners(D.N, st.gone).filter(c => c[0] === v && (u === undefined || c[1] === u)); if (!L.length) { refuse(v, u); return false; } const to = u ?? L.map(c => c[1]).sort((a, b) => dist(N[v], N[a]) - dist(N[v], N[b]))[0]; await fold(v, to); if (D.n - st.gone.size === 1) done(); else if (!corners(D.N, st.gone).length) stuck(); return true; };
+  const attempt = async (v, u) => { if (st.busy || st.gone.has(v)) return; const L = corners(D.N, st.gone).filter(c => c[0] === v && (u === undefined || c[1] === u)); if (!L.length) { refuse(v, u); return false; } const to = u ?? L.map(c => c[1]).sort((a, b) => dist(N[v], N[a]) - dist(N[v], N[b]))[0]; await fold(v, to); if (D.n - st.gone.size === 1) { st.busy = true; done(); } // nothing is to be touched until the next sheet is open
+    else if (!corners(D.N, st.gone).length) stuck(); return true; };
   S.on.tap = n => attempt(n.i); S.opts.move = false;
   const hooks = {
     down(p) { const n = S.hitNode(p); st.held = n && !st.busy && !st.play && !st.gone.has(n.i) && !S.locked ? { v: n.i, s: p, on: false } : null; },
@@ -38,7 +39,7 @@ export function origami(g, { done, stuck }) {
     const glide = async (q, to, sec, hop = 0, n = 1) => { const a = { x: q.x, y: q.y }, o = { f: 0 }; if (dist(a, to) < 2) return; q.face = to.x === a.x ? q.face : Math.sign(to.x - a.x); q.run = 1; await g.tween(o, { f: 1 }, sec, ease.inOut, () => { q.x = lerp(a.x, to.x, o.f); q.y = lerp(a.y, to.y, o.f); q.p = Math.PI + o.f * TAU * n; }); q.run = 0; };
     await say(0); for (let k = 1; k < walk.length; k++) { const to = walk[k]; unfold(.45); await g.wait(.1); i--; r = to; const sh = N[F[i][r]]; glide(A.s, sh, .4); g.sound.note(5 + k, .18); await glide(A.r, N[r], .4); await g.wait(.08); g.sound.noise(.05, 200, .2); await glide(A.d, sh, .32); g.sound.note(k - 1, .2); await g.wait(k < 3 ? .5 : .16); if (k === 2) await say(1); }
     A.over = true; g.sound.noise(.1, 160, .5); g.sound.sweep(160, 50, .2, .35, 'triangle'); const f = A.d.face; A.r.face = -f; A.d.x -= 34 * small; g.tween(A.d, { x: N[r].x - f * 54 * small }, .15); await g.tween(A.r, { x: A.r.x + f * 34 * small, lift: 40 }, .15); await g.tween(A.r, { lift: 0 }, .15, ease.in); A.d.sit = 1; A.d.wag = 1; A.d.tongue = 1; for (let k = 0; k < 3; k++) { g.sound.slide([300, 520, 380], .1, .1); await g.tween(A.d, { nose: .7 }, .1); await g.tween(A.d, { nose: .3 }, .14); } A.r.mood = 'happy';
-    while (st.folds.length) await unfold(.2); st.busy = false;
+    while (st.folds.length) await unfold(.2);
   };
   // ── drawing
   const facet = (c, a, b, d, tone, k, back) => { const T = new Path2D(); T.moveTo(a.x, a.y); T.lineTo(b.x, b.y); T.lineTo(d.x, d.y); T.closePath(); c.fillStyle = back ? BRASS : tone; c.fill(T); const x = (a.x + b.x + d.x) / 3, y = (a.y + b.y + d.y) / 3, r = Math.max(dist(a, d), dist(a, b), dist(b, d)) * .75; if (r > 14) hatch(c, T, x, y, r, { rot: .5 + k * 1.1, gap: 10 + (k % 3) * 2, w: 1.5 + (k % 2), color: COAL, from: k % 2 ? -.5 : -1, to: k % 2 ? 1 : .35, seed: k }); c.strokeStyle = COAL; c.lineWidth = 3; c.lineJoin = 'round'; c.stroke(T); };

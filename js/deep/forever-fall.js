@@ -86,7 +86,7 @@ export function fall(g) {
     const sec = w.L ? 1.1 + Math.log10(w.L) * .3 : st.k === FORKS.length - 1 ? 4.4 : 1.2 + st.k * .14, D = sec * 1750, y0 = st.hy, d0 = st.depth, add = w.L || [12, 90, 1100, 9400, 210000, 6e13][st.k]; st.floor = w.L ? y0 + D + 60 : 0;
     const p = { f: 0 }; let was = y0; st.cam0 = st.cam - y0; await g.tween(p, { f: 1 }, sec, f => f < .25 ? f * f * 2 : f - .125 > .875 ? 1 : (f - .125) / .875 * 1.0, f => { const y = y0 + D * p.f; st.v = lerp(st.v, 2600, .1); st.hy = y; st.cam = y + lerp(st.cam0, -top() * .2, clamp(p.f * 5)); st.depth = d0 + Math.floor(w.L ? add * p.f : add ** p.f); was = y; });
     if (w.L) { // a floor
-      st.v = 0; st.mode = 'bottom'; st.tried++; g.sound.noise(.12, 160, .5); g.sound.boing(); g.sparks(st.hx, st.floor - st.cam - 30, 12, [BONE, ASH]); g.say(`${digits(w.L)} down. a floor. up again.`); await g.wait(1.5);
+      st.v = 0; st.mode = 'bottom'; st.tried++; g.sound.noise(.12, 160, .5); g.sound.boing(); g.sparks(st.hx - st.cx, st.floor - st.cam - 30, 12, [BONE, ASH]); g.say(`${digits(w.L)} down. a floor. up again.`); await g.wait(1.5);
       const b = { f: 0 }, y1 = st.hy; g.sound.slide([200, 380, 760], .7, .15, 'triangle'); await g.tween(b, { f: 1 }, .8, ease.inOut, () => { st.hy = lerp(y1, y0, b.f); st.cam = st.hy + lerp(-top() * .2, -top(), b.f); st.v = 0; }); await g.tween(st, { hx: at.x, hy: at.y, cam: at.y - top() }, .3); st.depth = d0; st.floor = 0; w.shut = w.shut || st.t; w.n = w.L; st.mode = 'fork'; st.go = null; st.busy = false; return;
     }
     st.path.push(w.i); st.k++;
@@ -106,7 +106,7 @@ export function fall(g) {
     under(c, t) { const F = g.full; if (st.zoom < 1) { earth(c, F, t); hollow(c, F, t); walls(c, F, t); floor(c, t); plaques(c, t); faller(c, t); gauge(c, F); } if (st.zoom > 0) whole(c, F, t); },
     down(p) { st.at = p; }, move(p) { if (st.mode === 'fork') st.over = way(p); }, up(p) { const w = way(p); if (w && st.mode === 'fork') jump(w); },
     key(k) { const O = st.ways; if (st.mode !== 'fork' || !O.length) return; const D = { ArrowLeft: -1, ArrowRight: 1 }[k]; if (D) { st.over = O[clamp((st.over ? O.indexOf(st.over) : D > 0 ? -1 : O.length) + D, 0, O.length - 1)]; g.sound.tick(); return true; } if (st.over && ['Enter', ' ', 'ArrowDown'].includes(k)) { jump(st.over); return true; } },
-    hint() { if (st.mode !== 'fork' || st.busy) return null; const s = sure() ?? (st.k === 5 ? st.ways[0] : null); if (s) return [{ from: () => mid(s) }]; g.say('wait for a stone to land.'); return [{ from: () => mid(st.ways.reduce((a, b) => (a.L || 1e9) < (b.L || 1e9) ? a : b)) }].slice(0, 0); },
+    hint() { if (st.mode !== 'fork' || st.busy) return null; const s = sure() ?? (st.k === 5 ? st.ways[0] : null); if (s) return [{ from: () => mid(s) }]; g.say('wait for a stone to land.'); return null; },
     st, mid, sure,
   };
   function faller(c, t) {

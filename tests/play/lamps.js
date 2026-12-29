@@ -22,8 +22,10 @@ await playWorld('lamps', {
   async 6(p) {
     const glass = () => p.tap(() => { const B = dot.world.level.box(); return { x: B.cx, y: B.cy }; }), rest = () => p.until(() => !dot.world.level.box().busy()), n = () => p.eval(() => dot.world.level.box().n());
     const wheel = async (turns, slow = 6) => { const q = await p.eval(() => { const D = dot.world.level.box().D, a = dot.g.pixel(D), b = dot.g.pixel({ x: D.x + D.r * .75, y: D.y }); return { x: a.x, y: a.y, r: b.x - a.x }; }), m = p.page.mouse, k = Math.ceil(Math.abs(turns) * 12); await m.move(q.x + q.r, q.y); await m.down(); for (let i = 1; i <= k; i++) { const a = turns * Math.PI * 2 * i / k; await m.move(q.x + Math.cos(a) * q.r, q.y + Math.sin(a) * q.r, { steps: 2 }); await p.wait(slow); } await p.wait(150); await m.up(); };
-    await glass(); await rest(); await p.wait(400); await shot(p, 6, '1-three'); await wheel(.45); await p.wait(200); await shot(p, 6, '2-turned'); await glass(); await rest(); await p.wait(500); await shot(p, 6, '3-more');
-    await wheel(1.05); await p.wait(200); await shot(p, 6, '4-dark'); await glass(); await p.wait(550); await shot(p, 6, '5-ripple'); await rest(); await p.wait(250); await shot(p, 6, '6-blaze'); await p.won(); if (process.env.TOUCHES) return;
+    for (const i of [4, 0, 2, 6, 8]) { await p.tap(i => dot.world.level.box().pane(i), i); if (i === 2) await shot(p, 6, '0-hand'); }
+    await p.wait(700); await shot(p, 6, '1-three'); if (process.env.TOUCHES) { await wheel(.92); await p.wait(200); await glass(); return; } // as few as it takes
+    await wheel(.45); await p.wait(200); await shot(p, 6, '2-turned'); await glass(); await rest(); await p.wait(500); await shot(p, 6, '3-more');
+    await wheel(1.05); await p.wait(200); await shot(p, 6, '4-dark'); await glass(); await p.wait(550); await shot(p, 6, '5-ripple'); await rest(); await p.wait(250); await shot(p, 6, '6-blaze'); await p.won();
     await p.until(() => dot.world.level.box().shapes(), null, 9000); await p.tap(() => dot.world.level.box().icons[2]); await p.wait(200); await glass(); await rest(); await p.wait(400); await shot(p, 6, '7-arch'); await glass(); await rest(); await p.wait(300); await shot(p, 6, '8-again');
   },
 });

@@ -44,14 +44,14 @@ export function everything(g) {
     for (let k = 0; k < D.n; k++) { E.k = k + 1; const q = toHere(S.spot(at[k])); g.sound.note(k + 3, .25); g.sparks(q.x, q.y, 5, [BONE, BRASS]); B.nodes[k].alpha = .12; await g.wait(.34); }
     B.edges.forEach(e => { e.hidden = true; }); await g.tween(E, { grow: 1 }, .9); B.nodes.forEach(n => { n.alpha = 0; n.ghost = true; }); g.stage = null; g.sound.chord([0, 2, 4, 6, 8, 10], .07); g.say(st.round ? 'that, too. every line, and no line too many.' : 'there. it was always there.'); await g.wait(2.8); g.tween(st, { eye: 0 }, .6);
     // Not once. In every corner of the sky, at every size, turned every way.
-    g.say(st.round ? 'and everywhere else.' : 'and there. and there. there is no end of them.'); g.tween(E, { dim: .45, r: 9, lw: 3 }, 1); E.big = false; const many = g.tall ? 22 : 34, N = norm(P), F = g.full;
+    g.say(st.round ? 'and everywhere else.' : 'and there. and there. there is no end of them.'); g.tween(E, { dim: .45, r: 9, lw: 3 }, 1); E.big = false; const many = (g.tall ? 22 : 34) >> st.round, N = norm(P), F = g.full;
     for (let i = 0; i < many; i++) { const s = lerp(120, 34, (i / many) ** .5) * (1 + .2 * hash(i, st.round)), a = hash(i, 3, st.round) * Math.PI, f = (i * .7548777 + .13) % 1, x = F.x + F.w * lerp(.05, .95, f), y = lerp(F.y + 80, hill() - 90, (i * .5698403 + .4) % 1), Q = N.map(([u, v]) => ({ x: x + (u * Math.cos(a) - v * Math.sin(a)) * s, y: y + (u * Math.sin(a) + v * Math.cos(a)) * s })); const r = await seekAll(D, Q, Math.max(.006, s * .13 / side())), e = put(D, r, { col: TINT[(i + st.round) % 5], r: s * .07 + 2.5, lw: s * .028 + 1 }); g.tween(e, { grow: 1 }, .35); if (i % 2 === 0) g.sound.note(i % 17 + 2, .1); await g.wait(Math.max(.03, .3 - i * .02)); }
     await g.wait(1.5); if (++st.round < 2) { for (const e of st.found) g.tween(e, { dim: .82 }, .8); g.say('another one. try to draw something that is not in there.'); st.told = false; board(); return; }
     // The biggest thing at hand.
     for (const e of st.found) g.tween(e, { dim: 1 }, .8); g.after(.8, () => { st.found = st.found.filter(e => e.dim < 1); }); g.say('hm. something bigger.'); await g.wait(1.4);
     const sc = g.tall ? { x: g.hw * .84, y: g.hh * .62, o: -g.hh * .12 } : { x: g.hw * .72, y: g.hh * .74, o: -g.hh * .13 }, Q = GAME.pos.map(([u, v]) => ({ x: u * sc.x, y: v * sc.y + sc.o })), r = await seekAll(GAME, Q), M = put(GAME, r, { k: 0, r: 17, lw: 5, col: BONE, hues: ATLAS.map(a => a.id === 'crowds' ? '#5b4a7a' : a.ground), names: 0 }); g.tween(st, { eye: 1 }, .5);
     for (let k = 0; k < GAME.n; k++) { M.k = k + 1; g.sound.note(k, .2); await g.wait(.13); } g.tween(M, { grow: 1 }, 1.4); await g.wait(1); g.tween(M, { names: 1 }, .5); g.say(`${GAME.n} worlds and their lines. this game is in there.`); g.sound.chord([0, 2, 4, 6, 8, 10, 12], .1); await g.wait(4); M.names = 0; g.tween(st, { eye: 0 }, .5);
-    st.phase = 'zoom'; g.say('everything is.'); g.tween(st, { zoom: 1 }, 3, ease.in); g.after(4.5, () => g.say('every map. every family. every word.')); g.after(10, () => g.win({ say: 'it was all in there before you came.', words: ['universal'], quiet: false }));
+    st.phase = 'zoom'; g.say('everything is.'); g.tween(st, { zoom: 1 }, 3, ease.in); g.after(4.5, () => g.say('every map. every family. every word.')); g.after(7.5, () => g.win({ say: 'it was all in there before you came.', words: ['universal'], quiet: false }));
   }
   const norm = P => { const x0 = Math.min(...P.map(p => p.x)), x1 = Math.max(...P.map(p => p.x)), y0 = Math.min(...P.map(p => p.y)), y1 = Math.max(...P.map(p => p.y)), m = Math.max(x1 - x0, y1 - y0, 1) / 2; return P.map(p => [(p.x - (x0 + x1) / 2) / m, (p.y - (y0 + y1) / 2) / m]); };
 
@@ -85,8 +85,10 @@ export function everything(g) {
     },
     down(p) { const q = glass(); if (st.phase === 'draw' && Math.hypot(p.x - q.x - 14, p.y - q.y + 40) < 92) { st.at = true; return true; } if (st.phase !== 'draw') return true; },
     up() { if (st.at) { st.at = false; look(); return true; } },
-    key(k) { if ((k === 'Enter' || k === ' ') && st.phase === 'draw' && !B.cursor && !B.sel) { look(); return true; } },
+    key(k) { const C = B.cursor, low = C && !B.sel && !B.nodes.some(n => n.y > C.y + 4); if (st.phase === 'draw' && k === 'ArrowDown' && (low || st.aim)) { B.cursor = null; st.aim = true; g.sound.tick(); return true; } if (k.startsWith('Arrow')) st.aim = false; // below the lowest dot there is the telescope
+      if ((k === 'Enter' || k === ' ') && st.phase === 'draw' && !B.cursor && !B.sel) { look(); return true; } },
     hint: () => st.phase === 'draw' ? tips() : null,
+    over(c, t) { if (!st.aim || st.phase !== 'draw') return; const q = glass(); c.strokeStyle = BONE; c.lineWidth = 4; c.setLineDash([9, 9]); c.lineDashOffset = -t * 30; c.beginPath(); c.arc(q.x + 14, q.y - 40, 92, 0, TAU); c.stroke(); c.setLineDash([]); },
     resize() { for (const n of B?.nodes ?? []) if (n.y > hill() - 60) n.y = n.hy = hill() - 60; },
     st, glass, check: () => st.found.every(e => same(S.knows, e.D, e.at)), // for the playthrough
   };

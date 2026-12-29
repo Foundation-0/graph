@@ -50,8 +50,8 @@ await playWorld('drum', {
   async 5(p) { // three chins, twice
     for (const act of [0, 1]) { await p.until(a => dot.world.level.st.act === a && !dot.world.level.st.busy, act); await p.wait(300); await p.shot(`drum-5-${wide(p)}-act${act}`); for (const j of [0, 1, 2]) { await chin(p, j); await p.wait(450); if (j < 2) await p.shot(`drum-5-${wide(p)}-act${act}-${j}`); } await p.wait(600); await p.shot(`drum-5-${wide(p)}-act${act}-2`); await p.wait(900); await p.shot(`drum-5-${wide(p)}-act${act}-3`); }
   },
-  async 6(p) { // three chins, a fourth, and a turn
-    for (const j of [0, 1, 2]) { await chin(p, j); await p.wait(400); } await p.wait(600); await p.shot(`drum-6-${wide(p)}-barrel`); await p.until(() => dot.world.level.st.awake > .99); await p.wait(300); await chin(p, 3); await p.wait(500); await p.shot(`drum-6-${wide(p)}-four`); await p.until(() => dot.world.level.st.solid > .95 && !dot.world.level.st.busy);
+  async 6(p) { // one chin and the other two follow, a fourth, and a turn
+    await chin(p, 0); await p.until(() => dot.world.level.st.open.slice(0, 3).every(o => o > .97)); await p.wait(300); await p.shot(`drum-6-${wide(p)}-barrel`); await p.until(() => dot.world.level.st.awake > .99); await p.wait(300); await chin(p, 3); await p.wait(500); await p.shot(`drum-6-${wide(p)}-four`); await p.until(() => dot.world.level.st.solid > .95 && !dot.world.level.st.busy);
     for (let i = 0; i < 2; i++) { await p.drag(() => { const B = dot.world.level.B; return { x: B.x - B.R * .7, y: B.y }; }, () => { const B = dot.world.level.B; return { x: B.x + B.R * .7, y: B.y - 30 }; }, null, 14); await p.wait(200); await p.shot(`drum-6-${wide(p)}-turn${i}`); }
   },
 });

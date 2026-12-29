@@ -53,11 +53,11 @@ harder worlds live there:
 
 | world | what you find out there |
 |---|---|
-| lamps | switches that touch their neighbours, and why every such puzzle can be put out |
+| lamps | switches that touch their neighbours, and why every graph can be lit from the dark |
 | chase | who gets caught, and what the runner needs to get away for ever |
 | sand | piles that fall over, and the picture they leave |
 | drum | what a graph sounds like, and two that sound the same |
-| doors | mazes, chance, and how a tree can be picked fairly |
+| doors | puzzles as maps: every position is a dot, every move is a line |
 | forever | graphs without an end |
 | nobody knows | questions that are still open. the bell is silent |
 

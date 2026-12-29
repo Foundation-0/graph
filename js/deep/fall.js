@@ -32,7 +32,7 @@ export const fall = {
       else if (kind === 'dots') { ctx.fillStyle = edge + '66'; for (let k = 0; k < 46; k++) { const a = k * 2.4 + i, w = r * (1.1 + (k % 9) * .17); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * w, cy + Math.sin(a) * w, r * .035, 0, TAU); ctx.fill(); } } else for (let k = 0; k < 14; k++) { const a = k / 14 * TAU + .2, w = r * (1.28 + (k % 2) * .3); gaze(ctx, cx + Math.cos(a) * w, cy + Math.sin(a) * w, r * .11, { t: t + k, look: { x: cx, y: cy }, open: clamp((z - 8.6) * 1.6 - (k % 5) * .4) }); }
       ctx.restore(); ctx.strokeStyle = edge; ctx.lineWidth = Math.min(26, r * .06); ctx.lineJoin = 'round'; ctx.stroke(hole); ctx.strokeStyle = i > 7 ? ASH : COAL; ctx.lineWidth = Math.min(7, r * .02); ctx.stroke(blob(cx, cy, r * .965, wob));
     }
-    const r = Math.min(g.hw, g.hh) * .12, f = this.t / LONG, amp = boil.amp; hero(ctx, cx + Math.sin(t * 1.7) * r * .8, cy + Math.cos(t * 1.3) * r * .5, r * (1 - .35 * f), t, { rot: this.t * 1.5, walking: true, step: t * 13, mood: this.t < 3.4 || z > 9.6 ? 'wow' : 'happy', gifts: g.gifts }); boil.amp = amp;
+    const r = Math.min(g.hw, g.hh) * .12, f = clamp(this.t / LONG), amp = boil.amp; hero(ctx, cx + Math.sin(t * 1.7) * r * .8, cy + Math.cos(t * 1.3) * r * .5, r * (1 - .35 * f), t, { rot: this.t * 1.5, walking: true, step: t * 13, mood: this.t < 3.4 || z > 9.6 ? 'wow' : 'happy', gifts: g.gifts }); boil.amp = amp;
   },
   down() { this.hurry = 3; }, up() { this.hurry = 1; }, move() {}, key(k) { if (['Enter', ' ', 'Escape'].includes(k)) { this.hurry = 4; return true; } },
 };

@@ -56,7 +56,7 @@ const second = g => {
   const S = g.newStage({ r: 31 }), scale = () => g.tall ? { a: Math.min(1.08, (g.hw - 30) / 305), b: Math.min(1.5, (g.hh - 40) / 335) } : { a: g.hh / 345, b: g.hh / 345 }, at = ([x, y]) => () => { const k = scale(); return { x: x * k.a, y: y * k.b }; };
   BONES.forEach((p, i) => S.node({ ...seat(at(p)), seed: i + 3, r: g.tall ? 33 : 31 })); TENDONS.forEach(([a, b]) => S.edge(S.nodes[a], S.nodes[b])); let act = 0, busy = false, said = 0;
   const mess = [1, 4, 6, 9, 10], H = house(g, S, { onTouch() {
-    if (busy) return; if (act === 0) { const k = H.turned(); if (H.now() === 0n) { busy = true; act = 1; g.sound.chord([0, 2, 4], .1); g.say('all out. a key turned twice was never turned.'); g.after(2.6, () => { busy = false; g.say('now light the whole hand.'); }); } else if (k > 6 && !said++) g.say('the keys remember who was touched. nobody else does.'); }
+    if (busy) return; if (act === 0) { const k = H.turned(); if (H.now() === 0n) { busy = true; act = 1; g.sound.chord([0, 2, 4], .1); g.say('all out. a key turned twice was never turned.'); g.after(2.6, () => { busy = false; if (H.now() === H.all) encore(); else g.say('now light the whole hand.'); }); } else if (k > 6 && !said++) g.say('the keys remember who was touched. nobody else does.'); }
     else if (H.now() === H.all) encore();
   } }); H.K = H.bits(mess.map(i => S.nodes[i])); H.settle(); H.N.forEach(n => { n.glow = n.show; n.flare = 0; n.key = Number(H.K >> BigInt(H.ix.get(n)) & 1n); });
   // The same keys, in any order: the hand plays its own answer twice more.

@@ -36,7 +36,7 @@ export function coral(g) {
   function arrive() {
     const { L, P, n, top } = run, k = L.length - 1; ways.push({ P, t: g.t }); if (ways.length > 5) ways.shift(); run = null; st.drops++; if (n === 27n) said27 = true; g.sound.chord([0, 2, 4], .07, .2); st.last = { n, k, top };
     const steps = `${k} step${k === 1 ? '' : 's'}`; if (st.over) { g.say(n > M.CHECKED ? `home. ${steps}. perhaps nobody ever tried that one.` : n === 27n ? 'home. 111 steps, by way of 9232.' : `home. ${steps}.`); return; }
-    if (st.drops === 1) g.say(`home. ${steps}. another?`); else if (n === 27n) g.say('home. 111 steps, by way of 9232.'); else if (st.drops === 2 || !said27 && st.drops < 5) { g.say(`home. ${steps}. now try 27.`); set('11'); st.fresh = true; } if (st.drops > 2 && (said27 || st.drops > 3) || st.drops > 1 && said27) bloom();
+    if (st.drops === 1) g.say(`home. ${steps}. another?`); else if (n === 27n) g.say('home. 111 steps, by way of 9232.'); else if (said27 || st.drops > 3) g.say(`home. ${steps}.`); else { g.say(`home. ${steps}. now try 27.`); set('11'); st.fresh = true; } if (st.drops > 2 && (said27 || st.drops > 3) || st.drops > 1 && said27) bloom();
   }
   async function bloom() {
     st.over = true; await g.wait(2); const G = grow(); B = box([{ x: G.box.x0, y: G.box.y0 }, { x: G.box.x1, y: G.box.y1 }], B); aim(); g.say('here are the first 2500 numbers.'); await g.wait(.5); const far = G.d[G.n - 1]; let last = 0; g.sound.slide([110, 165, 220, 330], 4.4, .1, 'triangle'); await g.tween(st, { bloom: far }, 5, ease.inOut, f => { const k = Math.floor(f * 26); if (k !== last) { last = k; g.sound.note(k % 2 ? k >> 1 : (k >> 1) + 4, .14, 0, 1); } }); await g.wait(1.2);

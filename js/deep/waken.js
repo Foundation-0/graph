@@ -19,14 +19,14 @@ const cells = () => art ??= (() => {
 })();
 
 export const waken = {
-  enter() { cells(); this.t = 0; this.z = .98; this.v = 0; this.k = 0; this.hold = false; this.deep = 0; this.beat = 0; this.steps = 0; this.shown = false; world.next = null; g.setPal({ ground: '#0b090d', ink: INK, hues: HUES }); sound.scale = [0, 2, 4, 6, 8, 10]; sound.root = 50; },
+  enter() { cells(); this.t = 0; this.z = .98; this.v = 0; this.k = 0; this.hold = this.open = this.paper = false; this.hop = 0; this.deep = 0; this.beat = 0; this.steps = 0; this.shown = false; world.next = null; g.setPal({ ground: '#0b090d', ink: INK, hues: HUES }); sound.scale = [0, 2, 4, 6, 8, 10]; sound.root = 50; },
   leave() { sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; },
   update(dt) {
     const was = this.t; this.t += dt; const t = this.t, at = (s, fn) => was < s && t >= s && fn();
     at(.8, () => g.say('every lamp is lit.')); at(3.4, () => { g.say('stand back.'); sound.slide([120, 480], 4.4, .1, 'triangle'); });
     if (t > 3.6 && t < 3.6 + OUT) this.z = .98 * (1 - ease.inOut((t - 3.6) / OUT)); at(3.6 + OUT, () => { this.z = 0; });
     if (t > 7 && !this.paper) { this.paper = true; g.setPal({ ground: '#fbf6ea', ink: INK, hues: HUES }); }
-    at(3.9 + OUT, () => { sound.chord([0, 2, 4, 7, 9], .09); this.blink = 1; this.hop = 1; save.woken = true; keep(); }); at(4.6 + OUT, () => g.say('oh. it was you.')); at(7.6 + OUT, () => g.say('all of it. the whole time.')); at(8.6 + OUT, () => tell('woken'));
+    at(3.9 + OUT, () => { sound.chord([0, 2, 4, 7, 9], .09); this.hop = 1; save.woken = true; keep(); tell('woken'); }); at(4.6 + OUT, () => g.say('oh. it was you.')); at(7.6 + OUT, () => g.say('all of it. the whole time.'));
     at(11 + OUT, () => { this.open = true; g.say('hold on, and look closer.'); g.ghost([{ from: { x: 0, y: this.y } }]); });
     if (this.hop > 0) this.hop = Math.max(0, this.hop - dt * .8);
     if (this.open) { this.v += ((this.hold ? g.calm ? .16 : .34 : 0) - this.v) * Math.min(1, dt * 2.4); this.z += this.v * dt; if (this.v > .02 && (this.beat += dt * (this.v / .34)) > .2) { this.beat = 0; this.steps++; for (let o = 0; o < 4; o++) { const p = ((400 - this.steps + o * 5) % 20) / 20; sound.note(Math.round(p * 20) - 5, .12 * Math.sin(p * Math.PI) ** 2, 0, .8); } } } // stairs that go down for ever and never get lower

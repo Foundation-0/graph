@@ -1,7 +1,7 @@
 // The five words of the desert, each a small thing that goes on for ever.
 import { TAU, clamp, ease, hash, lerp } from '../util.js';
 import { INK, blob, print, rope } from '../ink.js';
-import { BLOOD, BRASS, COAL, VERDIGRIS } from './cut.js';
+import { BLOOD, BRASS, VERDIGRIS } from './cut.js';
 import { Floor, film, nothing } from './sand-maths.js';
 import { grain, stamp } from './sand-props.js';
 import { tiles } from './sand-floor.js';
@@ -23,7 +23,7 @@ export const WORDS = [
     if (q < 2.75) for (let i = 0; i < k; i++) { const a = N[i], d = lerp(.52, .84, f); grain(c, a.x * d, a.y * d, 7.5); } } },
   { id: 'identity', say: 'a zero, with hundreds of grains in it.', ground: '#e98a4b', mini(c, t) { // a small crab, buried and found again
     if (!reels) { const n = 9; reels = { n, F: film(n, SMALL, nothing(n)).frames }; } const { n, F } = reels, q = t % 5, m = clamp((q - 1.2) / 2.8), A = F[Math.min(F.length - 1, Math.floor(m * m * (3 - 2 * m) * F.length))], s = 12.4; c.fillStyle = INK; c.fillRect(-n * s / 2 - 5, -n * s / 2 - 5, n * s + 10, n * s + 10); tiles(c, q < 1.2 ? F.at(-1) : A, n, -n * s / 2, -n * s / 2, s, { gap: .8, pips: false }); } },
-  { id: 'sandpile', say: 'one rule, repeated. nobody drew the rest.', ground: COAL, mini(c, t) { // grows until it fills the sheet, then again
+  { id: 'sandpile', say: 'one rule, repeated. the rest grew.', ground: '#3f7486', mini(c, t) { // grows until it fills the sheet, then again
     const n = 57, q = t % 9; if (!mill || q < mill.q) { mill = { F: new Floor(n), n: 0, q, c: mill?.c ?? document.createElement('canvas') }; mill.c.width = mill.c.height = n; } mill.q = q; const want = Math.floor(4600 * clamp(q / 7) ** 1.7), M = mill; if (want > M.n) { M.F.pour(28, 28, want - M.n); M.n = want; for (let i = 0; i < 60 && M.F.sweep(); i++); const x = M.c.getContext('2d'), T = M.F.tiles(); x.clearRect(0, 0, n, n); for (let v = 1; v < 5; v++) { x.fillStyle = [0, '#e6d9b4', VERDIGRIS, BRASS, BLOOD][v]; for (let i = 0; i < T.length; i++) if (Math.min(4, T[i]) === v) x.fillRect(i % n, Math.floor(i / n), 1, 1); } x.fillStyle = INK; for (let i = 0; i < T.length; i++) if (!T[i] && M.n > 30 && Math.hypot(i % n - 28, Math.floor(i / n) - 28) < Math.sqrt(M.n / 6.9)) x.fillRect(i % n, Math.floor(i / n), 1, 1); }
     c.imageSmoothingEnabled = false; c.drawImage(M.c, -74, -74, 148, 148); } },
 ];

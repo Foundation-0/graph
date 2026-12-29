@@ -14,7 +14,7 @@ const $ = id => document.getElementById(id);
 const LOOK = { // ground, hues, and how each question is put
   cats: { ground: '#ffb0a3', hues: ['#7a45e0', '#ffd400', '#fffdf6', '#3f6bff'], ask: 'seat as many cats as you can. neighbours fight.', bad: 'those two are fighting.', more: 'one more cat fits. somehow.', unit: 'cat', say: n => `${n} cats, and peace. nobody can seat more.` },
   lamps: { ground: '#2b3a8f', ink: PAPER, line: '#1d2a6b', hues: ['#ffd400', '#ff5fa2', '#7ed9ff', '#fffdf6'], ask: 'a lamp lights its neighbours too. use as few as you can.', bad: 'somebody is still in the dark.', more: 'fewer would do.', unit: 'lamp', say: n => `${n} lamps. fewer would leave somebody in the dark.` },
-  camps: { ground: '#a5f0c5', hues: ['#ff5136', '#3f6bff', '#ffd400', '#fffdf6'], ask: 'red or blue? a line is happy between the two. please as many as you can.', bad: '', more: 'more of them could be happy.', unit: 'happy line', say: (n, m) => n === m ? 'every single line is happy.' : `${n} happy lines out of ${m}. there is no pleasing the rest.` },
+  camps: { ground: '#a5f0c5', hues: ['#ff5136', '#3f6bff', '#ffd400', '#fffdf6'], ask: 'a line is happy between red and blue. please as many as you can.', bad: '', more: 'more of them could be happy.', unit: 'happy line', say: (n, m) => n === m ? 'every single line is happy.' : `${n} happy lines out of ${m}. there is no pleasing the rest.` },
   walk: { ground: '#ffd400', hues: ['#ff4f9a', '#3f6bff', '#00b8a9', '#fffdf6'], ask: 'the longest walk you can. no dot twice.', bad: 'take a step first.', more: 'there is a longer one.', unit: 'step', say: n => `${n} steps. no walk here is longer.` },
   loops: { ground: '#d9c6ff', hues: ['#ff5136', '#00b8a9', '#ffd400', '#fffdf6'], ask: 'pop as few dots as you can, until no loop is left.', bad: 'there is still a loop.', more: 'fewer pops would do.', unit: 'pop', say: n => `${n} pops, no loops. nobody does it with fewer.` },
 };
@@ -23,16 +23,16 @@ const got = date => save.days.find(s => s.startsWith(date + ':'));
 
 // A world with one room in it, made fresh. guest: it is not on any map.
 function page(date) {
-  const D = draft(date), L = LOOK[D.kind], [y, m, d] = date.split('-').map(Number), pal = { ink: INK, shade: [mix(L.ground, '#ffffff', .18), mix(L.ground, '#15110d', .07)], ...L };
-  return { id: 'day', name: '', guest: true, pal, scale: [[0, 2, 4, 7, 9], [0, 3, 5, 7, 10], [0, 2, 4, 5, 7, 9, 11]][D.seed % 3], root: 48 + D.seed % 7, words: [], rooms: [g => room(g, D, L, date)],
-    won(bits) { const n = (bits & 1) + (bits & 2 ? 1 : 0) + (bits & 4 ? 1 : 0), old = got(date), was = +old?.split(':')[1] || 0; if (n > was) { save.days = save.days.filter(s => s !== old); save.days.push(`${date}:${n}`); keep(); } g.after(2, () => tell('day', { drops: n, date })); badge(); },
+  const D = draft(date), L = LOOK[D.kind], [y, m, d] = date.split('-').map(Number), pal = { ink: INK, shade: [mix(L.ground, '#ffffff', .18), mix(L.ground, '#15110d', .07)], ...L }, tries = { n: 0 }; // claims that were good, but not the best. Beginning again does not take them back
+  return { id: 'day', name: '', guest: true, pal, scale: [[0, 2, 4, 7, 9], [0, 3, 5, 7, 10], [0, 2, 4, 5, 7, 9, 11]][D.seed % 3], root: 48 + D.seed % 7, words: [], rooms: [g => room(g, D, L, tries)],
+    won(bits) { const n = (bits & 1) + (bits & 2 ? 1 : 0) + (bits & 4 ? 1 : 0), old = got(date), was = +old?.split(':')[1] || 0; if (n > was) { save.days = save.days.filter(s => s !== old); save.days.push(`${date}:${n}`); keep(); } tries.n = 0; tell('day', { drops: n, date }); badge(); },
     backdrop(ctx, F, t) { // the page itself: enormous numerals, as on a kitchen calendar
       const R = Math.min(F.w, F.h), a = boil.amp; boil.amp = 0; ctx.fillStyle = pal.shade[1]; ctx.fill(blob(F.x + F.w * .12, F.y + F.h * .9, R * .5, { shape: 'flower', n: 48, rot: t * .02 })); boil.amp = a;
       text(ctx, String(d), F.x + F.w * .5, F.y + F.h * .53, R * 1.12, { color: pal.shade[0], weight: 800, rot: -.05 }); text(ctx, ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'][m - 1] + ' ' + y, F.x + F.w * .5, F.y + F.h * .93, R * .07, { color: pal.shade[0], weight: 800 });
     } };
 }
-function room(g, D, L, date) {
-  const walk = D.kind === 'walk', S = g.newStage({ r: 32, move: false, walk, edge: { w: 8 } }), N = S.load(D.graph, { scale: .93, dy: .05 }), st = { on: N.map(() => 0), way: [], claims: 0 }, goal = best(D), E = D.graph.edges, camps = D.kind === 'camps';
+function room(g, D, L, tries) {
+  const walk = D.kind === 'walk', S = g.newStage({ r: 32, move: false, walk, edge: { w: 8 } }), N = S.load(D.graph, { scale: .93, dy: .05 }), st = { on: N.map(() => 0), way: [] }, goal = best(D), E = D.graph.edges, camps = D.kind === 'camps';
   N.forEach((n, i) => { n.i = i; n.seed = D.seed % 60 + i; }); if (camps) st.on = N.map((_, i) => i % 3 === 0 ? 1 : 0); g.say(L.ask);
   const mine = () => walk ? st.way : st.on, now = () => value(D, mine()), fine = () => ok(D, mine());
   const feel = () => { // everybody shows how it is going
@@ -48,11 +48,11 @@ function room(g, D, L, date) {
     if (D.kind === 'loops' && on) { c.strokeStyle = INK; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); for (let k = 0; k < 7; k++) { const a = k / 7 * TAU + n.i; c.moveTo(n.x + Math.cos(a) * 9, y + Math.sin(a) * 9); c.lineTo(n.x + Math.cos(a) * 19, y + Math.sin(a) * 19); } c.stroke(); return true; } };
   feel(); let shown = now(), pulse = 0;
   return {
-    count: () => ({ n: st.claims + 1, par: 1, of: 'claim' }), update(dt) { const v = now(); if (v !== shown) { shown = v; pulse = 1; } pulse = Math.max(0, pulse - dt * 3); },
+    count: () => ({ n: tries.n + 1, par: 1, of: 'claim' }), update(dt) { const v = now(); if (v !== shown) { shown = v; pulse = 1; } pulse = Math.max(0, pulse - dt * 3); },
     over(c) { const v = now(), x = -g.hw + 54, y = -g.hh + 44, k = 1 + ease.out(pulse) * .3; c.save(); c.translate(x, y); c.scale(k, k); print(c, blob(0, 0, 40, { seed: 4, n: 20 }), { fill: PAPER, lw: 4 }); text(c, v, 0, 2, 46, { weight: 800 }); c.restore();},
     hint() { // one touch towards the nearest best answer
       const w = better(D, mine()); if (!w) return [{ from: g.unit({ clientX: innerWidth - 54, clientY: innerHeight - 54 }) }]; if (walk) return w.back !== undefined ? [{ from: N[w.back] }] : w.again ? [{ from: g.unit(mid('b-again')) }] : [{ from: N[w.next] }]; return [{ from: N[w.next] }]; },
-    nope: { get truth() { return fine() && now() === goal; }, get tease() { st.claims += fine() ? 1 : 0; return fine() ? L.more : L.bad; },
+    nope: { get truth() { return fine() && now() === goal; }, get tease() { tries.n += fine() ? 1 : 0; return fine() ? L.more : L.bad; },
       get after() { return { say: L.say(goal, E.length) }; }, async proof() { S.nodes.forEach((n, i) => g.after(i * .05, () => S.hop(n, 260))); sound.chord([0, 2, 4, 5, 7], .08); await g.wait(1.1); } },
   };
 }

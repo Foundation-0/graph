@@ -71,7 +71,7 @@ export function twins(g) {
         g.say('left, right, left, right. nobody will be left out.'); for (let i = 0; st.pairs.length < LAST; i++) { const w = next(i % 2); await match(w, true); await g.wait(Math.max(.05, .42 - i * .05)); } st.new = null; await g.wait(1.3);
         g.say('now let partners stand in the same place.'); for (const w of [...who[0], ...who[1]]) if (w.k < 0) g.tween(w, { fade: 1 }, .5); g.sound.slide([200, 300, 450], 1.6, .14); await g.tween(st, { ring: 1 }, 2, ease.linear); for (let i = 0; i < LAST; i++) g.after(i * .06, () => { g.sound.note(i, .16); }); await g.wait(1.4); g.say('look left. look right.'); await g.wait(2.6);
         g.say(''); g.sound.slide([160, 120, 80], 2.6, .22); g.tween(st, { near: 1 }, 2.6, ease.linear); await g.wait(1.6); await g.tween(st, { dark: 1 }, .9); g.sound.chord([0, 2, 4, 6, 8, 10, 12, 14], .12, .22); await g.wait(1.2);
-        g.say('toss for ever, anywhere, any coin. you will never get another.'); await g.wait(3.4);
+        g.say('toss for ever, any coin with two sides. always this one.'); await g.wait(3.4);
       },
     },
     st, who, seat: (s, x) => pos(who[s].find(w => w.x === x), lay()), agree: () => st.pairs.every(([a, b], i) => st.pairs.every(([p, q], j) => i === j || K[0](a, p) === K[1](b, q))),
