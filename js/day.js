@@ -43,7 +43,7 @@ function room(g, D, L, date) {
   if (walk) {
     S.on.tap = n => { if (S.walker) return; st.way.push(n.i); S.putWalker(n); sound.boing(); feel(); }; S.on.canWalk = (e, a, b) => !st.way.includes(b.i) || b.i === st.way[st.way.length - 2]; S.on.step = (e, a, b) => { if (b.i === st.way[st.way.length - 2]) st.way.pop(); else st.way.push(b.i); sound.note(st.way.length, .2); feel(); };
   } else S.on.tap = n => flip(n.i);
-  S.on.drawNode = (c, n) => { const on = st.on[n.i], y = n.y - n.hop; if (D.kind === 'cats') { if (!on) { print(c, blob(n.x, y + 4, n.r * .82, { sy: .55, seed: n.seed }), { fill: L.hues[n.i % 3], lw: 3.5 }); return true; } cat(c, n, y, g.t, L.hues[n.i % 3]); return true; }
+  S.on.drawNode = (c, n) => { const on = st.on[n.i], y = n.y - n.hop; if (D.kind === 'cats') { if (!on) { print(c, blob(n.x, y + 2, n.r * 1.12, { sy: .62, seed: n.seed }), { fill: L.hues[n.i % 3], lw: 3.5 }); return true; } cat(c, n, y, g.t, L.hues[n.i % 3]); return true; }
     if (D.kind === 'lamps') { if (on) { c.fillStyle = '#ffd40038'; c.fill(blob(n.x, y, n.r * 2.2, { shape: 'star', n: 44, seed: n.i, rot: g.t * .2 })); } const lit = on || n.mood === 'calm'; critter(c, { ...n, y, hop: 0, color: on ? L.hues[0] : lit ? '#b98a2e' : '#3b4a9e' }, g.t, { line: INK, look: g.pointer }); return true; }
     if (D.kind === 'loops' && on) { c.strokeStyle = INK; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); for (let k = 0; k < 7; k++) { const a = k / 7 * TAU + n.i; c.moveTo(n.x + Math.cos(a) * 9, y + Math.sin(a) * 9); c.lineTo(n.x + Math.cos(a) * 19, y + Math.sin(a) * 19); } c.stroke(); return true; } };
   feel(); let shown = now(), pulse = 0;

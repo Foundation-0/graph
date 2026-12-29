@@ -8,7 +8,7 @@ import { openWords, close } from './words.js';
 import { sound } from './sound.js';
 import { save, keep, url } from './save.js';
 import { dig, isDeep } from './deep/index.js';
-import { below } from './deep/map.js';
+import { below, plane } from './deep/map.js';
 import { fall } from './deep/fall.js';
 import { waken } from './deep/waken.js';
 import { bottle, openAlbum, closeAlbum } from './album.js';
@@ -39,4 +39,4 @@ const key = () => $('b-key').setAttribute('aria-pressed', save.open);
 $('b-key').onclick = () => { sound.unlock(); save.open = !save.open; keep(); key(); save.open ? sound.win() : sound.no(); g.say(save.open ? 'every door is open.' : 'doors open as you go.'); map.list(); }; key();
 
 await Promise.all([load(), dig()]); wear(); bottle(); start(route);
-globalThis.dot = { g, worlds, world, map, finale, below, fall, waken, day, tell, earn }; // for tests, and for the curious who open the console
+globalThis.dot = { g, worlds, world, map, finale, below, plane, fall, waken, day, tell, earn }; // for tests, and for the curious who open the console

@@ -70,7 +70,7 @@ button:focus-visible, #c:focus-visible { outline: 4px dashed var(--ink); outline
 #words canvas { width: 100%; aspect-ratio: 1; display: block; }
 #words .close { position: fixed; left: 12px; top: 10px; z-index: 2; }
 @media (max-width: 640px) {
-  #tally { bottom: 86px; font-size: 13px; gap: 4px; } #tally span { padding: 3px 8px 3px 5px; } #maphud { gap: 6px; }
+  #toast { top: 66px; } #tally { bottom: 86px; font-size: 13px; gap: 4px; } #tally span { padding: 3px 8px 3px 5px; } #maphud { gap: 6px; }
   body { font-size: 18px; } #hud { gap: 5px; padding: 8px 60px 0 8px; } .b { width: 44px; height: 44px; } #b-mute { top: 8px; right: 8px; }
   #foot { padding: 0 88px 12px 12px; min-height: 96px; } #foot:not(:has(button:not([hidden]))) { padding-right: 12px; } #foot button { width: 68px; height: 68px; right: 10px; bottom: 12px; } #say { padding: 7px 13px 8px; font-size: 18px; }
   #b-nope svg { height: 31px !important; } #b-nope span { font-size: 14px; } #pips button { flex-basis: 30px; }

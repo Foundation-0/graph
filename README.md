@@ -35,6 +35,35 @@ The map is itself a graph. Finishing rooms wakes up the worlds next door and flo
 | crowds | small worlds, and why your friends have more friends |
 | your turn | an empty page where any graph you draw can be asked questions |
 
+Nothing can be lost and nothing is graded, but the dot does keep count. It is made of **ink**, and finding things out makes
+more of it: three drops in every room (you got there · nobody showed you how · in few touches), and more for words, bells and
+whole worlds. A full bottle tips over and something falls out: somebody else to walk as, something to leave behind, other
+paper under the map, another voice. **Stickers** are for things worth having done. Some say how. Some only hum.
+
+There is also a **page of the day**: one small puzzle, the same one for everybody, new at midnight. The hard part is
+knowing when to stop, so you ring the bell when you think nobody can do better.
+
+And after the ending there is a hole in the map.
+
+<details><summary>what is down there (you may prefer to fall in yourself)</summary>
+
+A second map that can not be drawn on paper: every dot has seven neighbours and there is always more room further out, so
+the whole of it only fits on the page by getting smaller and smaller. It is the hyperbolic plane, cut in wood. Drag it. Seven
+harder worlds live there:
+
+| world | what you find out there |
+|---|---|
+| lamps | switches that touch their neighbours, and why every such puzzle can be put out |
+| chase | who gets caught, and what the runner needs to get away for ever |
+| sand | piles that fall over, and the picture they leave |
+| drum | what a graph sounds like, and two that sound the same |
+| doors | mazes, chance, and how a tree can be picked fairly |
+| forever | graphs without an end |
+| nobody knows | questions that are still open. the bell is silent |
+
+To look without playing everything first: press the key on the map (*every door is open*), then the hole.
+</details>
+
 ## Finding your way in the code
 
 | | |
@@ -44,6 +73,11 @@ The map is itself a graph. Finishing rooms wakes up the worlds next door and flo
 | `js/ink.js`, `critter.js`, `letters.js`, `sound.js` | how it looks and sounds |
 | `js/game.js`, `world.js`, `map.js`, `title.js`, `finale.js`, `words.js`, `save.js` | clock, rooms, map, beginning, end, cabinet of words, memory |
 | `js/worlds/<id>.js` | one file per world, with helpers beside it |
+| `js/score.js`, `stickers.js`, `looks.js` | what counts, what can be earned, what can be worn: plain lists, no drawing |
+| `js/feats.js`, `wardrobe.js`, `album-art.js`, `album.js` | news that travels to the stickers, the pictures, and the book they are kept in |
+| `js/day.js`, `day-maths.js` | the page of the day |
+| `js/deep/plane.js`, `map.js`, `fall.js`, `waken.js` | the second map: its geometry, itself, the way in, the end of it |
+| `js/deep/<id>.js`, `cut.js` | the worlds down there, and the knife they are cut with |
 | `docs/MAKING.md` | how to make a room, and the taste to make it with |
 
 ## Checking it
