@@ -2,56 +2,71 @@
 import { g, drift } from './game.js';
 import { sound } from './sound.js';
 import { hero } from './critter.js';
-import { finish, add, roomDone, worldDone, save, keep, url } from './save.js';
-import { ease, clamp } from './util.js';
+import { finish, add, mark, count, roomDone, worldDone, save, keep, url } from './save.js';
+import { ease, clamp, lerp } from './util.js';
 import { blob, print } from './ink.js';
 import { Letters } from './letters.js';
 import { worlds } from './worlds/index.js';
+import { WHO } from './wardrobe.js';
+import { PAR } from './par.js';
+import { FOUND, OWN, NEAT, marksOf } from './score.js';
+import { tell } from './feats.js';
 
 const $ = id => document.getElementById(id);
 const WORN = ['sixes', 'tangle', 'crowds', 'pairs', 'paint', 'ripples', 'trees', 'hands', 'arrows', 'visits', 'rivers', 'disguises', 'walk', 'dot']; // who goes over whom, back to front
 const worn = keep => WORN.map(id => worlds[id]).filter(w => w?.gift && keep(w)).map(w => w.gift);
-export const wear = () => { g.gifts = worn(worldDone); };
+// Everything the dot has on. Who it is today and who comes along travel with the clothes, so that whoever draws the hero draws the whole of it.
+const outfit = keep => Object.assign(worn(w => keep(w) && !save.look.off.includes(w.id)), { who: WHO[save.look.who], pet: worlds[save.look.pet]?.pet });
+export const wear = () => { g.gifts = outfit(worldDone); sound.voice = save.look.voice; };
 
 export const world = {
-  enter(w, i = 0, { hello = i === 0 } = {}) { this.w = w; save.at = w.id; keep(); $('hud').hidden = false; wear(); this.room(i, hello); },
-  leave() { this.ringing = g.rush = false; sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; this.level = null; },
+  enter(w, i = 0, { hello = i === 0 } = {}) { this.w = w; this.help = false; if (!w.guest) { save.at = w.id; keep(); } $('hud').hidden = false; wear(); this.room(i, hello); },
+  leave() { tally(null); this.i = -1; this.due = this.ringing = g.rush = false; sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; this.level = null; },
   room(i, hello) {
-    const { w } = this; g.clear(); this.i = i; this.won = this.ringing = g.rush = false; this.next = null; g.setPal(w.pal); sound.scale = w.scale ?? [0, 2, 4, 7, 9]; sound.root = w.root ?? 50; g.seed = i * 31 + w.id.length * 7;
+    const { w } = this; g.clear(); if (i !== this.i || this.won) { this.help = false; this.came = g.t; } /* beginning again is not a way to forget the hand, unless it is solved already */ this.i = i; this.touches = 0; this.since = g.t; tally(null); this.won = this.ringing = g.rush = false; this.next = null; g.setPal(w.pal); sound.scale = w.scale ?? [0, 2, 4, 7, 9]; sound.root = w.root ?? 50; g.seed = i * 31 + w.id.length * 7;
     $('b-next').hidden = $('b-nope').hidden = true; g.say(''); g.stage = null; this.level = null;
     const L = w.rooms[i](g) ?? {}; this.level = L; $('b-nope').hidden = !L.nope; $('b-hint').hidden = !L.hint; this.pips(); url(`#${w.id}-${i + 1}`);
     if (hello) g.shout(w.name, { sec: 1 });
   },
-  pips() { const { w, i } = this; $('pips').replaceChildren(...w.rooms.map((_, k) => { const b = document.createElement('button'), done = roomDone(w.id, k); b.className = done ? 'done' : ''; if (k === i) b.setAttribute('aria-current', 'step'); b.disabled = !(done || k === i || save.open || (k && roomDone(w.id, k - 1))); b.setAttribute('aria-label', `Room ${k + 1}${done ? ', solved' : ''}`); b.onclick = () => g.iris(0, 0, w.pal.ground, () => this.room(k)); return b; })); },
+  pips() { const { w, i } = this; $('pips').replaceChildren(...w.rooms.map((_, k) => { const b = document.createElement('button'), done = roomDone(w.id, k); b.className = done ? marksOf(save, w.id, k) === 7 ? 'done full' : 'done' : ''; if (k === i) b.setAttribute('aria-current', 'step'); b.disabled = !(done || k === i || save.open || (k && roomDone(w.id, k - 1))); b.setAttribute('aria-label', `Room ${k + 1}${done ? ', solved' : ''}`); b.onclick = () => g.iris(0, 0, w.pal.ground, () => this.room(k)); return b; })); },
   // A room calls g.win() when it is solved. say: closing line. words: ids to catch. quiet: skip the cheering.
   win({ say, words = [], quiet = false } = {}) {
-    if (this.won) return; this.won = true; words.forEach(id => add('words', id)); const { w, i } = this, last = i === w.rooms.length - 1, was = worldDone(w); finish(w.id, i); this.pips(); g.ghost(null);
+    if (this.won) return; this.won = true; const more = words.filter(id => add('words', id)), { w, i } = this, last = i === w.rooms.length - 1, was = worldDone(w); finish(w.id, i); g.ghost(null);
+    const { n: used, par, of } = this.level.count?.() ?? { n: this.touches, par: this.par }, bits = FOUND | (this.help ? 0 : OWN) | (used <= par ? NEAT : 0), fresh = mark(w.id, i, bits, used), news = { id: w.id, room: i, bits, touches: used, // a room may count something else than touches: count: () => ({ n, par, of })
+      secs: g.t - this.since, stayed: g.t - this.came, fresh }; this.pips(); w.won?.(marksOf(save, w.id, i));
+    if (w.guest); else if (this.help) { save.tally.streak = 0; keep(); } else if (fresh & OWN) count('streak');
+    if (!was && worldDone(w)) { this.due = true; if (w.pet) { save.look.pet = w.id; keep(); } } // a present is due: also to those who press again first
+    g.after(quiet ? .4 : 1, () => !g.layer && this.next && tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i] })); if (!w.guest) tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment
     if (say) g.say(say); $('b-nope').hidden = true; if (!quiet) { sound.win(); g.stage?.cheer(); g.party(); }
     this.next = () => {
-      this.next = null; $('b-next').hidden = true; const list = words.map(id => w.words.find(x => x.id === id)).filter(Boolean);
-      const go = () => { const x = list.shift(); if (x) reveal(w, x, go); else if (!was && w.gift && worldDone(w)) { wear(); present(w, () => this.home()); } else if (last) this.home(); else g.iris(0, 0, w.pal.ground, () => { g.layer = null; this.room(i + 1); }); }; go();
+      this.next = null; g.ghost(null); $('b-next').hidden = true; const list = words.map(id => w.words.find(x => x.id === id)).filter(Boolean);
+      const go = () => { const x = list.shift(); tally(null); if (x) reveal(w, x, go); else if (this.due && (w.gift || w.pet)) { this.due = false; wear(); present(w, () => this.home()); } else if (last) this.home(); else g.iris(0, 0, w.pal.ground, () => { g.layer = null; this.room(i + 1); }); }; go();
     };
     g.after(quiet ? .2 : .7, () => { $('b-next').hidden = false; });
   },
-  home() { g.toMap(save.at); },
+  home() { g.toMap(save.at, this.w.guest); },
+  get par() { return PAR[this.w.id]?.[this.i] ?? this.level?.par ?? Infinity; }, // how few touches count as neat
   // Ringing the bell: "this cannot be done".
   async nope() {
-    const N = this.level?.nope; if (!N || this.won || g.layer || this.ringing) return; this.ringing = true; $('b-nope').hidden = true; sound.bell(); g.ghost(null); const at = this.level;
-    if (N.truth) { if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); add('bells', `${this.w.id}-${this.i + 1}`); await g.shout('nope!', { sec: .9 }); g.rush = true; await N.proof?.(g); this.ringing = g.rush = false; if (at === this.level) this.win(N.after ?? {}); }
-    else { await g.shout('hmm', { sec: .5 }); this.ringing = false; g.say(N.tease ?? 'it can be done. promise.'); $('b-nope').hidden = this.won; }
+    const N = this.level?.nope; if (!N || this.won || g.layer || this.ringing) return; this.ringing = true; $('b-nope').hidden = true; g.ghost(null); const at = this.level;
+    if (N.truth === null) { sound.noise(.08, 240, .3); tell('bell', { truth: null }); if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); await g.wait(1); g.rush = true; await N.proof?.(g); this.ringing = g.rush = false; if (at === this.level) this.win(N.after ?? {}); return; } // a question nobody has answered: the bell makes no sound
+    sound.bell();
+    if (N.truth) { if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); if (!this.w.guest) { add('bells', `${this.w.id}-${this.i + 1}`); tell('bell', { truth: true }); } await g.shout('nope!', { sec: .9 }); g.rush = true; await N.proof?.(g); this.ringing = g.rush = false; if (at === this.level) this.win(N.after ?? {}); }
+    else { if (!this.w.guest) tell('bell', { truth: false, n: count('wolf') }); await g.shout('hmm', { sec: .5 }); this.ringing = false; g.say(N.tease ?? 'it can be done. promise.'); $('b-nope').hidden = this.won; }
   },
-  hint() { if (this.ringing || g.layer) return; const h = this.level?.hint?.(); if (h?.length) g.ghost(h); else g.stage?.nodes.forEach((n, i) => { if (i < 40) g.stage.boop(n, .6); }); /* nothing to show: at least a wobble */ },
+  hint() { if (this.ringing || g.layer) return; const h = this.level?.hint?.(); if (h?.length) { if (!this.won) this.help = true; g.ghost(h); } else g.stage?.nodes.forEach((n, i) => { if (i < 40) g.stage.boop(n, .6); }); /* nothing to show: at least a wobble */ },
   update(dt) { if (!g.layer) this.level?.update?.(dt); },
   draw(ctx, t) { const { w, level: L } = this; w.backdrop ? w.backdrop(ctx, g.full, t, w.pal) : drift(ctx, g.full, t, w.pal, w.id.length); L?.under?.(ctx, t); g.stage?.draw(ctx); L?.over?.(ctx, t); },
-  down(p) { if (this.level?.down?.(p) !== true) g.stage?.down(p); }, move(p) { if (this.level?.move?.(p) !== true) g.stage?.move(p); }, up(p) { if (this.level?.up?.(p) !== true) g.stage?.up(p); },
-  key(k) { if (k === 'Escape' && !(g.stage?.carry || g.stage?.sel || g.stage?.cursor)) { this.home(); return true; } if (k === 'Enter' && this.next && !g.stage?.cursor) { this.next(); return true; } if (k === 'n' && !$('b-nope').hidden) { this.nope(); return true; } return this.level?.key?.(k) || this.grow(k) || g.stage?.key(k); },
+  touch() { if (!this.won && !this.ringing) this.touches++; },
+  down(p) { this.touch(); if (this.level?.down?.(p) !== true) g.stage?.down(p); }, move(p) { if (this.level?.move?.(p) !== true) g.stage?.move(p); }, up(p) { if (this.level?.up?.(p) !== true) g.stage?.up(p); },
+  key(k) { if (k === 'Escape' && !(g.stage?.carry || g.stage?.sel || g.stage?.cursor)) { this.home(); return true; } if (k === 'Enter' && this.next && !g.stage?.cursor) { this.next(); return true; } if (k === 'n' && !$('b-nope').hidden) { this.nope(); return true; } if (k === 'Enter' || k === ' ') this.touch(); return this.level?.key?.(k) || this.grow(k) || g.stage?.key(k); },
   // By keyboard: a chosen dot, and an arrow towards nobody, pulls out a line with somebody new on it.
   grow(k) {
     const S = g.stage, a = S?.sel, D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; if (!D || !a || !S.opts.birth || !S.opts.link || S.locked) return false;
     if (S.nodes.some(n => { const x = n.x - a.x, y = n.y - a.y, f = x * D[0] + y * D[1]; return n !== a && !n.ghost && f > 4 && Math.abs(x * D[1]) + Math.abs(y * D[0]) < f; })) return false;
     S.sel = null; S.press = { n: a, moved: true }; S.up({ x: a.x + D[0] * 170, y: a.y + D[1] * 170 }); return true;
   },
-  resize() { this.level?.resize?.(); },
+  resize() { this.level?.resize?.(); perch(); },
 };
 g.win = o => world.win(o);
 $('b-map').onclick = () => { sound.unlock(); sound.tick(); g.layer?.close ? g.layer.close() : world.home(); };
@@ -60,8 +75,21 @@ $('b-hint').onclick = () => { sound.unlock(); sound.tick(); world.hint(); };
 $('b-nope').onclick = () => { sound.unlock(); world.nope(); };
 $('b-next').onclick = () => { sound.unlock(); $('c').focus({ preventScroll: true }); if (!g.veil) world.next?.(); };
 
+// Three drops of ink under the picture: found it, by yourself, in few touches. o: null hides it.
+const DROP = '<svg viewBox="0 0 30 38"><path d="M15 3C19 11 27 17 27 25a12 11 0 0 1-24 0C3 17 11 11 15 3Z"/></svg>';
+export function tally(o) {
+  const el = $('tally'); if (!o) { el.hidden = true; return; }
+  const { bits, fresh, touches, par, best, of = 'touch' } = o, n = k => `${k} ${of}${k === 1 ? '' : of.endsWith('ch') ? 'es' : 's'}`, say = ['found it', bits & OWN ? 'by yourself' : 'with a hand', bits & NEAT ? n(touches) : `${n(touches)}. neat is ${par}`];
+  el.replaceChildren(...[FOUND, OWN, NEAT].map((b, k) => { const s = document.createElement('span'), i = document.createElement('i'); s.className = (bits & b ? 'got' : '') + (fresh & b ? ' new' : ''); s.style.setProperty('--k', k); s.innerHTML = DROP; i.textContent = say[k]; s.append(i); return s; })); el.setAttribute('aria-label', say.join(', ')); el.title = best < touches ? `your best: ${n(best)}` : ''; perch(); el.hidden = false;
+  [FOUND, OWN, NEAT].forEach((b, k) => { if (fresh & b) g.after(.25 + k * .22, () => sound.drop(k)); });
+}
+
+// The drops sit on top of what is being said, however long that is, and however long the next thing is. (Not getBoundingClientRect: the bubble may be in the middle of its jump. The last bit: it is a little crooked.)
+const perch = () => { const el = $('say'); $('tally').style.bottom = `${innerHeight - $('foot').offsetTop - el.offsetTop + 5 + el.offsetWidth * .006}px`; };
+new ResizeObserver(perch).observe($('say'));
+
 // A word is caught: big springy letters, a living picture, one line.
-export function reveal(w, x, done, { from = { x: 0, y: 0 } } = {}) {
+export function reveal(w, x, done, { from = { x: 0, y: 0 } } = {}) { // w needs only a pal: presents out of the bottle come this way too
   const pal = { ...w.pal, ground: x.ground ?? w.pal.hues[0] }, make = from => new Letters(x.word ?? x.id, g.full.w * .84, g.full.h * .2, { top: 130, from });
   g.iris(from.x, from.y, pal.ground, () => {
     g.jobs.clear(); $('hud').hidden = true; $('b-next').hidden = $('b-nope').hidden = true; g.say(x.say); let L = make(g.calm ? .1 : 1), W = g.full.w, over = false; const born = g.t;
@@ -78,13 +106,14 @@ export function reveal(w, x, done, { from = { x: 0, y: 0 } } = {}) {
 // The end of a world: the hero grows something new.
 function present(w, done) {
   g.iris(0, 0, w.pal.ground, () => {
-    g.jobs.clear(); const old = worn(x => x !== w && worldDone(x)), all = worn(x => x === w || worldDone(x)), born = g.t; let on = false, over = false; $('hud').hidden = true; g.say('a present.');
+    g.jobs.clear(); const old = outfit(x => x !== w && worldDone(x)), all = outfit(x => x === w || worldDone(x)), born = g.t; let on = false, over = false; $('hud').hidden = true; g.say(w.pet ? 'something followed you.' : 'a present.');
     const end = () => { if (over || g.t - born < 1.6) return; over = true; $('b-next').hidden = true; done(); };
     g.after(1.1, () => { on = true; sound.win(); g.sparks(0, 0, 40); }); g.after(2, () => { $('b-next').hidden = false; world.next = end; });
     g.layer = {
       draw(ctx, t) { const F = g.full, q = t - born, r = Math.min(g.hw, g.hh) * .34; w.backdrop ? w.backdrop(ctx, F, t, w.pal) : drift(ctx, F, t, w.pal, 3); print(ctx, blob(0, r * 1.75, r * 1.3, { sy: .22, seed: 5 }), { fill: w.pal.shade?.[0] ?? '#0002', line: null, off: 0 });
-        const fall = clamp(q / 1.1); if (!on) { ctx.save(); ctx.translate(0, -(1 - ease.in(fall)) * F.h); ctx.rotate((1 - fall) * 3); w.gift(ctx, r, t); ctx.restore(); }
-        hero(ctx, 0, 0, r, t, { mood: on ? 'happy' : 'wow', look: g.pointer, gifts: on ? all : old, squash: on ? Math.exp(-(q - 1.1) * 5) * Math.sin((q - 1.1) * 26) * .22 : 0, hop: on ? Math.abs(Math.sin(q * 4)) * r * .16 : 0 }); },
+        const fall = clamp(q / 1.1); if (!w.pet && !on) { ctx.save(); ctx.translate(0, -(1 - ease.in(fall)) * F.h); ctx.rotate((1 - fall) * 3); w.gift(ctx, r, t); ctx.restore(); }
+        hero(ctx, 0, 0, r, t, { mood: on ? 'happy' : 'wow', look: g.pointer, gifts: on ? all : old, squash: on ? Math.exp(-(q - 1.1) * 5) * Math.sin((q - 1.1) * 26) * .22 : 0, hop: on ? Math.abs(Math.sin(q * 4)) * r * .16 : 0 });
+        if (w.pet) { const f = ease.back(clamp((q - .5) / .9)), hop = on ? Math.abs(Math.sin(q * 5 + 1)) * r * .2 : 0; ctx.save(); ctx.translate(lerp(F.x + F.w + r, r * 2.1, f), r * 1.2 - hop); try { w.pet(ctx, r * .7, t, { face: -1, mood: on ? 'happy' : 'calm' }); } catch { /* shy */ } ctx.restore(); } }, // in front, or fourteen presents would hide it
       up: end, down() {}, move() {}, close: end, key(k) { if (['Enter', ' ', 'Escape'].includes(k)) { end(); return true; } },
     };
   });

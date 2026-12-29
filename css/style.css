@@ -43,6 +43,20 @@ button:focus-visible, #c:focus-visible { outline: 4px dashed var(--ink); outline
 #b-nope svg { height: 40px !important; } #b-nope span { display: block; font-size: 15px; margin-left: -6px; margin-right: -6px; font-weight: 800; line-height: 1; margin-top: 1px; color: var(--ink); }
 #b-nope:hover svg { animation: ring .3s linear infinite; transform-origin: 50% 0; }
 @keyframes ring { 25% { transform: rotate(14deg); } 75% { transform: rotate(-14deg); } }
+#pips .full::before { background: var(--hot); box-shadow: 0 0 0 2.5px var(--pip, var(--ink)); border-width: 0; }
+/* three drops of ink */
+#tally { position: fixed; left: 0; right: 0; bottom: 92px; display: flex; justify-content: center; gap: 6px; pointer-events: none; font-size: 15px; font-weight: 700; line-height: 1; }
+#tally span { display: flex; align-items: center; gap: 5px; padding: 4px 11px 4px 7px; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 18px; animation: say .4s cubic-bezier(.2, 1.7, .5, 1) backwards; animation-delay: calc(var(--k) * .22s); white-space: nowrap; }
+#tally i { font-style: normal; } #tally svg { width: 15px; height: 19px; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; } #tally .got svg { fill: var(--ink); } #tally .new { background: var(--hot); }
+/* a sticker drops in */
+#toast { position: fixed; z-index: 20; top: 12px; left: 50%; display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(430px, 92vw); padding: 6px 20px 6px 8px; background: var(--paper); border: 3px solid var(--ink); border-radius: 30px 24px 32px 22px / 24px 32px 22px 30px; box-shadow: 4px 4px 0 var(--ink); transform: translateX(-50%) rotate(-1deg); pointer-events: none; }
+#toast canvas { flex: none; width: 72px; height: 72px; } #toast b { display: block; font-size: 20px; font-weight: 800; line-height: 1.1; } #toast span { font-size: 16px; line-height: 1.15; display: block; }
+#toast.in { animation: drop .5s cubic-bezier(.2, 1.5, .5, 1); } #toast.out { transform: translate(-50%, -140%) rotate(4deg); transition: transform .3s ease-in; }
+@keyframes drop { from { transform: translate(-50%, -140%) rotate(6deg); } }
+/* the ink bottle, the page of the day */
+#b-ink, #b-day { position: relative; } #ink-level { fill: var(--ink); stroke: none; transition: transform 1s ease-out; } #ink-new { position: absolute; right: -7px; top: -7px; min-width: 22px; height: 22px; padding: 0 5px; border: 2.5px solid var(--ink); border-radius: 11px; background: #ff4f9a; font-size: 13px; line-height: 17px; font-weight: 800; text-align: center; }
+#b-ink:has(#ink-new:not([hidden])) { animation: come 1.3s ease-in-out infinite; background: var(--hot); }
+#day-n { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 14px; line-height: 1; font-weight: 800; } #b-day.done { background: var(--hot); }
 /* the words you caught */
 #words { position: fixed; inset: 0; overflow-y: auto; background: #ff5fa2; padding: 74px 16px 40px; }
 #words h1 { margin: 0 auto 6px; font-size: clamp(32px, 5vw, 52px); line-height: 1.05; text-align: center; font-weight: 800; }
@@ -52,13 +66,15 @@ button:focus-visible, #c:focus-visible { outline: 4px dashed var(--ink); outline
 #words .all button { border: 3px solid var(--ink); background: var(--paper); font: inherit; color: inherit; padding: 0 0 8px; cursor: pointer; border-radius: 24px 18px 26px 16px / 18px 26px 16px 24px; box-shadow: 4px 4px 0 var(--ink); overflow: hidden; min-width: 0; }
 #words .all button:nth-child(3n) { transform: rotate(1.2deg); } #words .all button:nth-child(4n+1) { transform: rotate(-1.4deg); }
 #words .all button:hover { transform: scale(1.05) rotate(-2deg); } #words .all button:disabled { background: #0000; box-shadow: none; border-style: dashed; cursor: default; transform: none; }
+#words .all .under { background: var(--ink); color: var(--paper); } #words .all .under canvas { background: var(--paper); } #words .all .under:disabled { background: #15110d22; color: inherit; } #words .all .under:disabled canvas { background: none; }
 #words canvas { width: 100%; aspect-ratio: 1; display: block; }
 #words .close { position: fixed; left: 12px; top: 10px; z-index: 2; }
 @media (max-width: 640px) {
+  #toast { top: 66px; } #tally { bottom: 86px; font-size: 13px; gap: 4px; } #tally span { padding: 3px 8px 3px 5px; } #maphud { gap: 6px; }
   body { font-size: 18px; } #hud { gap: 5px; padding: 8px 60px 0 8px; } .b { width: 44px; height: 44px; } #b-mute { top: 8px; right: 8px; }
-  #foot { padding: 0 88px 12px 12px; min-height: 96px; } #foot:not(:has(button:not([hidden]))) { padding-right: 12px; } #foot button { width: 68px; height: 68px; right: 10px; bottom: 12px; } #say { padding: 7px 13px 8px; font-size: 18px; }
+  #foot { padding: 0 88px 12px 12px; min-height: 96px; } #foot:not(:has(button:not([hidden]))) { padding-right: 12px; } #maphud:not([hidden]):has(#b-end:not([hidden])) ~ #foot { padding-right: 88px; } #foot button { width: 68px; height: 68px; right: 10px; bottom: 12px; } #say { padding: 7px 13px 8px; font-size: 18px; }
   #b-nope svg { height: 31px !important; } #b-nope span { font-size: 14px; } #pips button { flex-basis: 30px; }
 }
 @media (max-height: 639px) { #foot #b-next.door { width: 88px; height: 88px; right: calc(50% - 44px); padding: 15px; } }
-@media (max-height: 500px) { #foot { min-height: 60px; padding-bottom: 6px; } #foot #b-next.door { width: 76px; height: 76px; right: calc(50% - 38px); bottom: 12px; } #b-end { width: 48px; height: 48px; } #foot button { width: 60px; height: 60px; bottom: 6px; } #b-nope svg { height: 27px !important; } #b-nope span { font-size: 13px; } #hud { padding-top: 5px; } #b-mute { top: 5px; } }
+@media (max-height: 500px) { #foot { min-height: 60px; padding-bottom: 6px; } #foot #b-next.door { width: 76px; height: 76px; right: calc(50% - 38px); bottom: 12px; } #b-end { width: 48px; height: 48px; } #foot button { width: 60px; height: 60px; bottom: 6px; } #b-nope svg { height: 27px !important; } #b-nope span { font-size: 13px; } #hud { padding-top: 5px; } #b-mute { top: 5px; } #maphud { top: 5px; gap: 6px; } #maphud .b { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }

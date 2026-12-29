@@ -39,7 +39,7 @@ export default {
   rooms: [
     g => { // one dot, one gesture
       const S = g.newStage({ link: true, birth: true, physics: { spring: 14, len: 170, repel: 700000, centre: 1.2, damp: 5 } }), n = S.node({ u: 0, v: 0, r: 52, color: '#ff4f9a', seed: 177, shape: 'dot', mood: 'sad' }); g.say('a dot. all alone.');
-      const pull = () => [{ from: n, to: () => ({ x: n.x + 210, y: n.y + (g.tall ? 160 : -60) }) }]; g.ghost(pull());
+      const at = a => ({ x: n.x + Math.cos(a) * 218, y: n.y + Math.sin(a) * 218 }), free = a => Math.min(999, ...S.nodes.filter(m => m !== n).map(m => Math.hypot(m.x - at(a).x, m.y - at(a).y))), pull = () => [{ from: n, to: () => at([g.tall ? .65 : -.28, 2.3, 4.2].reduce((b, a) => free(a) > free(b) ? a : b)) }]; g.ghost(pull()); // always towards nobody: onto a friend it would take the line away
       const lone = ['two dots. both alone.', 'more dots. still alone.', 'dots are not the trick.']; let shy = 0;
       S.on.change = () => { S.nodes.forEach(x => { x.mood = S.degree(x) ? 'happy' : 'sad'; }); const k = S.edges.length; if (k === 1) g.say('a line! it has a friend.'); if (k === 2) g.say('another!'); if (k === 3) g.win({ say: 'dots. lines. that is a graph. you made one.', words: ['graph'] }); };
       S.on.born = m => { m.r = 34 + Math.random() * 12; g.sparks(m.x, m.y, 14); };

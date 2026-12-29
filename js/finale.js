@@ -9,6 +9,7 @@ import { bfs } from './graph.js';
 import { TAU, clamp, ease } from './util.js';
 import { sound } from './sound.js';
 import { world } from './world.js';
+import { tell } from './feats.js';
 
 const $ = id => document.getElementById(id), SEED = 177, T = traits(SEED), PINK = '#ff4f9a', BIG = 52, WAVE = 4, ZOOM = 17, LOOPS = 2;
 // The part of a dot of radius r at x, y in which the map is reflected.
@@ -17,6 +18,7 @@ const LINES = [[.5, 'you coloured every dot.'], [WAVE + 2, 'the map was a graph.
 
 export const finale = {
   enter() {
+    tell('finale');
     this.t = 0; this.z = 0; this.k = 0; this.beat = 0; this.S = null; this.pulled = 0; this.hurry = 1; this.steps = 0; map.at = Math.max(0, map.at ?? 0); map.leg = null; map.resize(); this.resize();
     g.setPal({ ground: '#fbf6ea', ink: INK, hues: worlds.dot.pal.hues }); const D = bfs({ n: ATLAS.length, edges: LINKS.map(([a, b]) => [ix(a), ix(b)]) }, map.at).dist; this.late = D.map(d => .5 + d * .42); this.hopped = new Set(); world.next = null;
   },

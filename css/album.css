@@ -1,0 +1,84 @@
+/* The album. It opens like spilt ink: a black rim first, the page right behind it. Brass above ground, coal below. */
+#album { --bg: #f2b705; --fg: var(--ink); --edge: var(--ink); --sheet: #40c7b3; position: fixed; inset: 0; z-index: 4; background: var(--ink); color: var(--fg); clip-path: circle(0 at var(--x) var(--y)); transition: clip-path .3s ease-in; }
+#album.dark { --bg: #100d13; --fg: #f4ead3; --edge: #f4ead3; --sheet: #3d1116; }
+#album[data-tab=stickers] { --sheet: #7ed9ff; } #album[data-tab=rooms] { --sheet: #fffaf0; } #album.dark[data-tab=stickers] { --sheet: #13263f; } #album.dark[data-tab=rooms] { --sheet: #211b27; }
+#album .page { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; background: var(--sheet); clip-path: circle(0 at var(--x) var(--y)); transition: clip-path .3s ease-in; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+#album.open, #album.open .page { clip-path: circle(150vmax at var(--x) var(--y)); transition: clip-path .62s cubic-bezier(.45, 0, .7, .6); } #album.open .page { transition-delay: .06s; }
+#album.still, #album.still .page { clip-path: none; transition: none; }
+#album button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; } #album button:focus-visible { outline-color: var(--edge); }
+#album .close { position: absolute; left: 12px; top: 10px; z-index: 4; color: var(--ink); }
+#album canvas { display: block; width: 100%; pointer-events: none; }
+#album svg { fill: currentColor; } #album .close svg { fill: none; }
+
+/* the top: a bottle, a number, and the road to what comes next */
+#album .top { position: relative; display: grid; grid-template-columns: 250px minmax(0, 720px); grid-template-rows: auto auto 1fr; justify-content: center; column-gap: 26px; padding: 22px 76px 20px; background: var(--bg); overflow: hidden; }
+#album .top > * { position: relative; } #album .top .sheet { position: absolute; inset: 0; height: 100%; }
+#album .jar { grid-row: 1 / 4; height: 262px; border: 0; padding: 0; background: none; border-radius: 40% 40% 24% 24%; touch-action: pan-y !important; }
+#album h1 { margin: 14px 0 0; font-size: clamp(34px, 5vw, 58px); line-height: 1; font-weight: 800; } #album h1 span { font-size: 1.32em; }
+#album .top p { margin: 6px 0 0; font-size: 20px; text-wrap: balance; }
+#album .road { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin-top: 8px; padding-left: 30px; } #album .road button { height: 142px; border: 0; padding: 0; background: none; display: flex; align-items: flex-end; justify-content: center; border-radius: 30px; }
+#album .road span, #album .rack span { display: inline-flex; align-items: center; justify-content: center; gap: 4px; line-height: 1.05; } #album .road svg { width: 14px; height: 18px; } #album .road span { font-weight: 800; font-size: 20px; padding-bottom: 1px; }
+#album .top.last h1 { margin-top: 66px; }
+
+/* three tabs, like the ones that stick out of a card index */
+#album .tabs { position: sticky; top: 0; z-index: 3; display: flex; justify-content: center; align-items: flex-end; gap: 8px; height: 66px; padding: 0 68px; background: var(--bg); border-bottom: 3.5px solid var(--edge); }
+#album .tabs button { position: relative; bottom: -3.5px; min-width: 128px; height: 46px; padding: 0 20px 3px; border: 3.5px solid var(--edge); border-radius: 20px 16px 0 0 / 26px 20px 0 0; background: var(--bg); font-size: 21px; font-weight: 700; transition: height .16s cubic-bezier(.3, 2, .5, 1); }
+#album .tabs button:nth-child(2) { border-radius: 15px 21px 0 0 / 20px 27px 0 0; } #album .tabs button:hover { height: 50px; } #album .tabs [aria-selected=true] { height: 54px !important; background: var(--sheet); border-bottom-color: var(--sheet); font-weight: 800; cursor: default; } #album .tabs button:focus-visible { outline-offset: -9px; }
+#album .body { min-height: calc(100vh - 66px); padding: 26px 24px 140px; } #album h2 { margin: 0 0 12px; font-size: 27px; line-height: 1.1; font-weight: 800; text-wrap: balance; } #album h2 small { font-size: 17px; font-weight: 600; opacity: .7; white-space: nowrap; }
+
+/* looks: a mirror that stays, and racks that go by */
+#album .looks { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 700px); justify-content: center; align-items: start; gap: 40px; }
+#album .mirror { position: sticky; top: 90px; height: min(540px, 100vh - 124px); padding: 11px; border: 3.5px solid var(--ink); border-radius: 190px 180px 34px 40px / 170px 176px 34px 30px; background: #ff4f9a; box-shadow: 6px 6px 0 var(--ink); outline: 3px solid transparent; } #album.dark .mirror { box-shadow: 0 0 0 3px #f4ead3; background: #f2b705; }
+#album .mirror canvas { height: 100%; border: 3.5px solid var(--ink); border-radius: 176px 167px 24px 30px / 156px 164px 24px 20px; pointer-events: auto; cursor: pointer; }
+#album .racks section + section { margin-top: 34px; }
+#album .rack { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 13px; }
+#album .rack button { position: relative; min-width: 0; padding: 3px 3px 7px; border: 3px solid var(--ink); border-radius: 22px 17px 24px 15px / 17px 24px 15px 22px; background: var(--paper); color: var(--ink); box-shadow: 4px 4px 0 var(--ink); font-size: 15.5px; font-weight: 700; display: flex; flex-direction: column; transition: transform .12s; } #album .rack button:nth-child(3n) { border-radius: 16px 24px 17px 22px / 23px 16px 22px 17px; }
+#album .rack canvas { aspect-ratio: 1; } #album .rack span { flex: 1; min-height: 2.1em; padding: 0 2px; text-align: center; text-wrap: balance; } #album .rack svg { width: 11px; height: 15px; }
+#album .rack button:hover { transform: rotate(-2deg) scale(1.05); z-index: 1; } #album .rack button:nth-child(2n):hover { transform: rotate(2deg) scale(1.05); }
+#album .rack [aria-pressed=true] { background: var(--hot); box-shadow: 0 0 0 3px var(--ink); } #album .rack [aria-pressed=true]:hover { transform: none; }
+#album .rack [aria-pressed=true]::after { content: ""; position: absolute; left: -7px; top: -8px; width: 27px; height: 27px; border: 3px solid var(--ink); border-radius: 50% 46% 52% 48%; background: #ff4f9a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5 9 14.5 15.5 6' fill='none' stroke='%2315110d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100%; }
+#album .rack .not { background: #15110d14; box-shadow: none; border-style: dashed; border-color: #15110d80; color: var(--fg); } #album.dark .rack .not { background: #f4ead30d; border-color: #f4ead366; } #album .rack .not canvas { opacity: .72; }
+#album .rack i { position: absolute; right: -9px; top: -10px; padding: 1px 9px 3px; border: 3px solid var(--ink); border-radius: 14px 12px 15px 11px; background: #ff4f9a; color: var(--ink); font-style: normal; font-weight: 800; font-size: 14px; line-height: 1.1; transform: rotate(7deg); }
+#album .shy { animation: shy .4s; } @keyframes shy { 20%, 60% { rotate: -5deg; } 40%, 80% { rotate: 5deg; } }
+
+/* stickers: places on a page, some of them taken */
+#album .stickers { padding: 26px 0 0; } #album .stickers section { padding: 0 max(18px, 50vw - 560px) 46px; } #album .stickers h2 { text-align: center; } #album .stickers .below, #album .stickers section:last-child { padding-bottom: 140px; }
+#album .sheet-of { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 12px 10px; }
+#album .sheet-of button { min-width: 0; padding: 0; border: 0; background: none; font-size: 16px; font-weight: 700; line-height: 1.08; display: flex; flex-direction: column; border-radius: 26px; transition: transform .14s; } #album .sheet-of canvas { aspect-ratio: 1; transform: rotate(var(--r)); }
+#album .sheet-of span { min-height: 2.3em; padding: 0 3px; text-align: center; align-self: center; text-wrap: balance; } #album .sheet-of .not span { opacity: .62; font-weight: 600; font-size: 15px; } #album .sheet-of .have:hover { transform: rotate(-4deg) scale(1.08); } #album .sheet-of .not:hover { transform: scale(1.05); }
+#album .stickers .below { padding-top: 34px; background: #100d13; color: #f4ead3; border-top: 3.5px solid var(--edge); } #album .stickers .below button:focus-visible { outline-color: #f4ead3; }
+
+/* rooms: what is written down */
+#album .rooms { padding-left: max(18px, 50vw - 600px); padding-right: max(18px, 50vw - 600px); } #album .rooms > h2 { text-align: center; margin-bottom: 8px; }
+#album .key { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 24px; font-size: 17px; } #album .key span { display: inline-flex; align-items: center; gap: 6px; } #album .key svg { width: 13px; height: 17px; }
+#album .ledger { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(480px, 100%), 1fr)); gap: 20px; }
+#album .ledger section { padding: 10px 14px 14px; border: 3px solid var(--ink); border-radius: 30px 22px 32px 20px / 22px 32px 20px 30px; background: var(--w); color: var(--ink); } #album .ledger .dim { color: #fffdf6; } #album .ledger .below { border-color: #f4ead3; outline: 3px solid var(--ink); }
+#album h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 24px; font-weight: 800; line-height: 1; } #album h3 canvas { flex: none; width: 58px; height: 58px; } #album h3 small { margin-left: auto; padding-right: 4px; font-size: 16px; font-weight: 700; }
+#album .row { display: grid; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); gap: 8px; }
+#album .row button { min-width: 0; min-height: 86px; padding: 4px 2px 6px; border: 3px solid var(--ink); border-radius: 17px 13px 18px 12px / 13px 18px 12px 17px; background: var(--paper); color: var(--ink); display: flex; flex-direction: column; align-items: center; line-height: 1.05; transition: transform .12s; } #album .row button:hover { transform: rotate(-2deg) scale(1.06); } #album .row button:focus-visible { outline-color: currentColor; outline-offset: 1px; }
+#album .row b { font-size: 20px; font-weight: 800; } #album .row small { font-size: 14px; font-weight: 600; white-space: nowrap; } #album .row .neat { opacity: .66; }
+#album .drops { display: flex; gap: 3px; margin: 1px 0 3px; } #album .drops svg { width: 15px; height: 19px; fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linejoin: round; } #album .drops .got { fill: var(--ink); } #album .row .full { background: var(--hot); }
+#album .row button:disabled { background: none; border-style: dashed; border-color: currentColor; color: inherit; opacity: .5; cursor: default; transform: none; } #album .row button:disabled svg { stroke: currentColor; }
+
+/* what is said, at the bottom, with a picture */
+#album .tale { position: absolute; left: 50%; bottom: 18px; z-index: 5; display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(520px, 94vw); min-height: 60px; padding: 8px 24px 10px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 30px 24px 32px 22px / 24px 32px 22px 30px; box-shadow: 5px 5px 0 var(--ink); transform: translateX(-50%) rotate(-.8deg); cursor: pointer; } #album.dark .tale { box-shadow: 0 0 0 3px #f4ead3; }
+#album .tale:has(canvas) { padding-left: 10px; } #album .tale canvas { flex: none; width: 92px; height: 92px; } #album .tale b { display: block; font-size: 22px; font-weight: 800; line-height: 1.1; } #album .tale span { display: block; font-size: 19px; line-height: 1.18; text-wrap: balance; }
+#album .tale.in { animation: tale .34s cubic-bezier(.2, 1.6, .5, 1); } @keyframes tale { from { transform: translate(-50%, 130%) rotate(5deg); } }
+
+/* one small question, while something is being unwrapped */
+#album-wear { position: fixed; z-index: 4; transform: translate(0, -50%) rotate(-2deg); padding: 9px 20px 11px; min-height: 50px; border: 3px solid var(--ink); border-radius: 24px 20px 26px 18px / 20px 26px 18px 24px; background: var(--paper); color: var(--ink); box-shadow: 4px 4px 0 var(--ink); font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; animation: ask .35s cubic-bezier(.2, 1.7, .5, 1); }
+#album-wear.under { transform: translate(-50%, -50%) rotate(-2deg); } #album-wear:hover { background: var(--hot); } #album-wear:disabled { background: var(--hot); cursor: default; box-shadow: 0 0 0 3px var(--ink); } @keyframes ask { from { scale: .5; opacity: 0; } }
+
+@media (max-width: 859px) {
+  #album .top { grid-template-columns: 118px minmax(0, 1fr); padding: 60px 14px 12px; column-gap: 14px; justify-content: stretch; } #album .jar { grid-row: 1 / 3; height: 150px; } #album h1 { align-self: end; margin: 0; font-size: 29px; } #album h1 span { display: block; font-size: 2em; line-height: .95; } #album .top p { align-self: start; font-size: 17px; line-height: 1.15; margin-top: 7px; }
+  #album .road { grid-column: 1 / 3; gap: 10px; padding: 0; margin-top: 16px; } #album .road button { height: 116px; } #album .road span { font-size: 18px; } #album .top.last h1 { margin: 0; }
+  #album .tabs { height: 60px; padding: 0 58px; gap: 4px; } #album .tabs button { min-width: 0; flex: 1 1 auto; max-width: 170px; padding: 0 4px 3px; height: 42px; font-size: 17.5px; } #album .tabs button:hover { height: 42px; } #album .tabs [aria-selected=true] { height: 48px !important; }
+  #album .close { left: 8px; top: 8px; } #album .body { min-height: calc(100vh - 60px); padding: 18px 14px 150px; } #album h2 { font-size: 23px; } #album h2 small { font-size: 16px; }
+  #album .looks { display: block; padding-top: 0; } #album .mirror { top: 60px; z-index: 2; height: min(212px, 34vh); margin: 0 -14px 22px; padding: 0; border-width: 0 0 3.5px; border-radius: 0; box-shadow: none !important; } #album .mirror canvas { border: 0; border-radius: 0; }
+  #album .rack { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 11px; } #album .rack button { font-size: 14px; box-shadow: 3px 3px 0 var(--ink); } #album .rack button, #album .sheet-of button { scroll-margin: 290px 0 120px; }
+  #album .stickers { padding: 18px 0 0; } #album .sheet-of { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px 6px; } #album .sheet-of button { font-size: 15px; } #album .sheet-of .not span { font-size: 14px; }
+  #album .key { gap: 4px 11px; font-size: 14.5px; margin-bottom: 18px; } #album .ledger { gap: 14px; } #album .ledger section { padding: 8px 10px 12px; } #album .row { grid-template-columns: repeat(var(--p), minmax(0, 1fr)); gap: 5px; } #album .row small { font-size: 12.8px; } #album h3 { font-size: 22px; } #album .key span { gap: 4px; } #album .key svg { width: 11px; height: 14px; }
+  #album .tale { bottom: 12px; padding: 7px 18px 9px; } #album .tale canvas { width: 82px; height: 82px; } #album .tale span { font-size: 17.5px; }
+}
+@media (max-width: 359px) { #album .tabs { padding: 0 54px; gap: 3px; } #album .tabs button { font-size: 15px; padding: 0 0 3px; } #album .row small { font-size: 11.5px; } #album .drops { gap: 2px; } #album .drops svg { width: 11px; height: 15px; } }
+@media (min-width: 560px) and (max-width: 859px) and (max-height: 500px) { #album .mirror { height: 128px; } }
