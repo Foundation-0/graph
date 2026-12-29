@@ -86,16 +86,20 @@ export function hero(ctx, x, y, r, t, { step = 0, walking = false, face: dir = 1
   for (const [c, w] of [[PAPER, r * .42], [INK, r * .17]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (const l of L) { ctx.beginPath(); ctx.moveTo(l.hx, r * .7 - bounce); ctx.lineTo((l.hx + l.fx) / 2 + dir * r * .1, (r * .7 + l.fy) / 2); ctx.lineTo(l.fx, l.fy); ctx.lineTo(l.fx + dir * r * .26, l.fy); ctx.stroke(); } }
   ctx.translate(0, -bounce); ctx.scale(1 + squash, 1 - squash);
   ctx.save(); for (const g of gifts) { ctx.save(); try { g(ctx, r, t, L.map(l => ({ fx: l.fx, fy: l.fy + bounce }))); } catch { /* a gift must never break the hero */ } ctx.restore(); } ctx.restore();
+  const lk = look ? { x: (look.x - x) / 160, y: (look.y - y) / 160 } : { x: dir * .8, y: Math.sin(t) * .3 }, lid = mood === 'sleep' ? 1 : (t * .8) % 3.9 < .12 ? 1 : 0, o = { mood, dir, lk, lid, walking, step }, W = gifts.who; // who: somebody else in the same shoes (js/wardrobe.js)
+  if (W) { ctx.save(); try { W(ctx, r, t, o); } catch { /* nor may a costume */ } ctx.restore(); ctx.restore(); return; }
   const b = blob(0, 0, r, { seed: 9, n: 18, amp: .02 });
   ctx.strokeStyle = PAPER; ctx.lineWidth = r * .26; ctx.stroke(b); ctx.fillStyle = INK; ctx.fill(b);
-  const lk = look ? { x: (look.x - x) / 160, y: (look.y - y) / 160 } : { x: dir * .8, y: Math.sin(t) * .3 }, lid = mood === 'sleep' ? 1 : (t * .8) % 3.9 < .12 ? 1 : 0;
+  heroFace(ctx, r, o); ctx.restore();
+}
+// The hero's two uneven eyes and its mouth. color: of the mouth and of shut eyes.
+export function heroFace(ctx, r, { mood = 'calm', dir = 1, lk = { x: 0, y: 0 }, lid = 0 } = {}, color = '#fff', rim = INK) {
   const k = mood === 'wow' ? 1.2 : 1;
-  eye(ctx, -r * .3 + dir * r * .1, -r * .12, r * .36 * k, lk, lid, '#fff', lid ? '#fff' : INK);
-  eye(ctx, r * .4 + dir * r * .06, -r * .16, r * .26 * k, lk, lid, '#fff', lid ? '#fff' : INK);
-  ctx.strokeStyle = ctx.fillStyle = '#fff'; ctx.lineWidth = r * .09; ctx.lineCap = 'round'; ctx.beginPath();
+  eye(ctx, -r * .3 + dir * r * .1, -r * .12, r * .36 * k, lk, lid, '#fff', lid ? color : rim);
+  eye(ctx, r * .4 + dir * r * .06, -r * .16, r * .26 * k, lk, lid, '#fff', lid ? color : rim);
+  ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = r * .09; ctx.lineCap = 'round'; ctx.beginPath();
   if (mood === 'happy') { ctx.arc(dir * r * .08, r * .34, r * .24, 0, Math.PI); ctx.closePath(); ctx.fill(); }
   else if (mood === 'wow') { ctx.ellipse(dir * r * .08, r * .5, r * .1, r * .15, 0, 0, TAU); ctx.fill(); }
   else if (mood === 'sad') { ctx.arc(dir * r * .08, r * .62, r * .18, 1.2 * Math.PI, 1.8 * Math.PI); ctx.stroke(); }
   else { ctx.arc(dir * r * .08, r * .34, r * .17, .15 * Math.PI, .85 * Math.PI); ctx.stroke(); }
-  ctx.restore();
 }

@@ -7,13 +7,15 @@ import { dist, ease, lerp } from './util.js';
 import { worlds } from './worlds/index.js';
 import { blob, INK, PAPER } from './ink.js';
 import { world } from './world.js';
+import { components } from './graph.js';
+import { tell } from './feats.js';
 
 const pal = { ground: '#ffd400', ink: INK, hues: ['#ff4f9a', '#3f6bff', '#ff5136', '#00b8a9', PAPER] }, next = document.getElementById('b-next');
 export const title = {
   enter(done) { this.done = done; g.setPal(pal); this.resize(); this.from = 0; this.trip = null; this.last = -1; this.step = 0; this.hop = 0; world.next = () => this.out(); g.after(1.4, () => { next.classList.add('door'); next.hidden = false; }); },
   leave() { next.classList.remove('door'); },
   resize() { const H = g.H, a = (H < 500 ? 14 : 70), b = H - (H < 500 ? 104 : H < 640 ? 134 : H * .07 + 140), h = (b - a) / g.s, dy = ((a + b) / 2 - g.oy) / g.s; // between the buttons
-    this.L = new Letters('a dot went for a walk', g.full.w * .88, h, { top: 190, from: this.L ? 0 : g.calm ? .1 : 1 }); this.L.dots.forEach(d => { d.hy += dy; d.y += dy; }); this.L.tint = this.tint ??= []; this.adj = this.L.dots.map(() => []); this.L.lines.forEach(([a, b], i) => { this.adj[a].push([b, i]); this.adj[b].push([a, i]); }); this.from = 0; this.trip = null; },
+    this.L = new Letters('a dot went for a walk', g.full.w * .88, h, { top: 190, from: this.L ? 0 : g.calm ? .1 : 1 }); this.L.dots.forEach(d => { d.hy += dy; d.y += dy; }); this.L.tint = this.tint ??= []; this.letter = components({ n: this.L.dots.length, edges: this.L.lines }); this.adj = this.L.dots.map(() => []); this.L.lines.forEach(([a, b], i) => { this.adj[a].push([b, i]); this.adj[b].push([a, i]); }); this.from = 0; this.trip = null; },
   next() { // mostly along lines, now and then a leap to the next letter
     const opts = this.adj[this.from].filter(([, i]) => i !== this.last), D = this.L.dots, me = D[this.from];
     if (opts.length && this.hop++ < 7) { const [to, i] = opts[Math.floor(Math.random() * opts.length)]; this.last = i; return { a: this.from, b: to, leap: 0, i }; }
@@ -30,7 +32,7 @@ export const title = {
     const a = D[T?.a ?? this.from], b = D[T?.b ?? this.from], f = T?.t ?? 0, x = lerp(a.x, b.x, T?.leap ? f : ease.linear(f)), y = lerp(a.y, b.y, f) - (T?.leap ? Math.sin(f * Math.PI) * T.leap : 0); this.x = x; this.y = y;
     hero(ctx, x, y - r * 1.9, r, t, { walking: true, step: this.step, face: b.x >= a.x ? 1 : -1, mood: T?.leap ? 'wow' : 'happy', gifts: g.gifts, rot: T?.leap ? f * Math.PI * 2 : 0 });
   },
-  down(p) { const D = this.L.dots; let best = null, q = 60; for (const d of D) { const k = dist(d, p); if (k < q) { q = k; best = d; } } if (best) { sound.pluck(D.indexOf(best) % 14); best.vy += 500; } if (this.L.age > 1.4 && (!best || dist(p, { x: this.x, y: this.y }) < 60)) this.out(); }, // letters are strings to pluck; anywhere else is the way in
+  down(p) { const D = this.L.dots; let best = null, q = 60; for (const d of D) { const k = dist(d, p); if (k < q) { q = k; best = d; } } if (best) { const { comp, count } = this.letter; (this.rung ??= new Set()).add(comp[D.indexOf(best)]); tell('title', { all: this.rung.size >= count }); sound.pluck(D.indexOf(best) % 14); best.vy += 500; } if (this.L.age > 1.4 && (!best || dist(p, { x: this.x, y: this.y }) < 60)) this.out(); }, // letters are strings to pluck; anywhere else is the way in
   out() { if (worlds.dot) this.done(); },
   key(k) { if (k === 'Enter' || k === ' ') { this.out(); return true; } },
 };

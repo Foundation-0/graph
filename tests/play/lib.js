@@ -38,7 +38,7 @@ export async function playWorld(id, rooms, { sizes = [[1280, 800], [390, 844]], 
   let bad = 0; const only = process.env.ROOM, todo = sizes.flatMap(([width, height]) => Object.entries(rooms).filter(([n]) => !only || only === n).map(([n, fn]) => ({ width, height, n, fn })));
   const one = async ({ width, height, n, fn }) => {
     const play = await open(`#${id}-${n}`, { width, height, speed }), tag = `${id}-${n} ${width}x${height}`;
-    try { await play.wait(700); await play.shot(`${id}-${n}-${width}-a`); await fn(play); await play.won(); await play.wait(500); await play.shot(`${id}-${n}-${width}-b`); if (play.errors.length) throw Error(play.errors.join('\n')); console.log('ok  ', tag); }
+    try { await play.wait(700); await play.shot(`${id}-${n}-${width}-a`); await fn(play); await play.won(); if (process.env.TOUCHES) console.log('touches', `${id}-${n}`, await play.eval(() => dot.world.touches)); await play.wait(500); await play.shot(`${id}-${n}-${width}-b`); if (play.errors.length) throw Error(play.errors.join('\n')); console.log('ok  ', tag); }
     catch (e) { bad++; console.log('FAIL', tag, '\n     ', e.message.split('\n').slice(0, 4).join('\n      '), play.errors.slice(0, 2).join('\n')); await play.shot(`${id}-${n}-${width}-FAIL`); }
     await play.close();
   };

@@ -34,7 +34,7 @@ export class Stage {
   // a, b: nodes or ids. o: w, color, curve (units sideways), dash, arrow, label, alpha, weight, rest, hidden
   edge(a, b, o = {}) {
     a = this.n(a); b = this.n(b);
-    const e = { id: 'e' + nextId++, a, b, w: 7, color: PAPER, amp: 0, ph: 0, grow: 1, note: this.edges.length, seed: this.edges.length + 1, ...this.edgeStyle, ...o };
+    const e = { id: 'e' + nextId++, a, b, w: 7, color: this.g.pal.line ?? PAPER, amp: 0, ph: 0, grow: 1, note: this.edges.length, seed: this.edges.length + 1, ...this.edgeStyle, ...o };
     e.rest ??= Math.hypot(a.hx - b.hx, a.hy - b.hy); this.edges.push(e);
     if (o.curve === undefined) this.fan(a, b); return e;
   }
@@ -207,7 +207,7 @@ export class Stage {
     const { g } = this;
     for (const e of this.edges) if (!e.hidden) this.drawEdge(ctx, e);
     const P = this.press;
-    if (this.opts.link && P?.n && P.moved && !this.locked) { const t = this.hitNode(P.p), q = t && t !== P.n ? t : P.p; rope(ctx, [P.n, { x: (P.n.x + q.x) / 2, y: (P.n.y + q.y) / 2 + 12 }, q], { color: t && t !== P.n && this.linked(P.n, t) ? g.pal.hues[0] : PAPER, w: 7, line: g.pal.ink, amp: 3 }); if (!t) print(ctx, blob(q.x, q.y, this.opts.birth ? 16 : 8, { n: 10 }), { fill: PAPER, line: g.pal.ink, lw: 3.5, off: 2 }); }
+    if (this.opts.link && P?.n && P.moved && !this.locked) { const t = this.hitNode(P.p), q = t && t !== P.n ? t : P.p; rope(ctx, [P.n, { x: (P.n.x + q.x) / 2, y: (P.n.y + q.y) / 2 + 12 }, q], { color: t && t !== P.n && this.linked(P.n, t) ? g.pal.hues[0] : g.pal.line ?? PAPER, w: 7, line: g.pal.ink, amp: 3 }); if (!t) print(ctx, blob(q.x, q.y, this.opts.birth ? 16 : 8, { n: 10 }), { fill: PAPER, line: g.pal.ink, lw: 3.5, off: 2 }); }
     for (const n of this.nodes) if (!n.held) this.drawNode(ctx, n); for (const n of this.nodes) if (n.held) this.drawNode(ctx, n);
     if (this.walker) { const w = this.walker; hero(ctx, w.x, w.y - (w.lift ?? w.node.r * .9 + w.r * .6) * (w.leg ? 1 - Math.sin(w.leg.f * Math.PI) * .55 : 1), w.r, g.t, { step: w.step, walking: !!w.leg, face: w.face, mood: w.mood, look: w.leg ? null : g.pointer, gifts: g.gifts }); }
     for (const f of this.fx) { ctx.save(); f.draw(ctx, f.t / f.life); ctx.restore(); }

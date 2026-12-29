@@ -13,12 +13,21 @@ if (old.v !== 2) old = older(old);
 export const save = {
   v: 2, // rooms as numbered since the late ones came
   done: Object.fromEntries(Object.entries(old.done ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(x => x === true)])),
+  // 1 found the way, 2 nobody showed it, 4 in few touches. A bitmask per room (js/score.js)
+  marks: Object.fromEntries(Object.entries(old.marks ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(x => x & 7)])),
+  best: Object.fromEntries(Object.entries(old.best ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(x => x > 0 ? x : null)])), // fewest touches
+  stickers: list(old.stickers), seen: list(old.seen), trod: list(old.trod), far: list(old.far), days: list(old.days), // seen: presents already unwrapped. trod: lines of the map the dot has walked. far: odd things met under the paper. days: 'yyyy-mm-dd:drops'
+  tally: Object.fromEntries(Object.entries(old.tally ?? {}).filter(([, v]) => Number.isFinite(v))), // small counts: steps, owls, ...
+  look: { who: 'dot', trail: 'none', paper: 'plain', voice: 'wood', pet: null, off: [], ...(old.look && typeof old.look === 'object' ? old.look : {}) }, // what the dot looks like. off: presents left at home
+  fell: old.fell === true, woken: old.woken === true, // has been under the paper; has seen the end of it
   words: list(old.words), bells: list(old.bells), woke: list(old.woke), muted: old.muted === true, open: old.open === true, met: old.met === true, at: typeof old.at === 'string' ? old.at : 'dot',
 };
 export const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* fine */ } };
 export const roomDone = (w, i) => !!save.done[w]?.[i];
 export const worldDone = w => !!w.rooms?.length && w.rooms.every((_, i) => roomDone(w.id, i));
 export function finish(w, i) { (save.done[w] ??= [])[i] = true; keep(); }
+export function mark(w, i, bits, touches) { const M = save.marks[w] ??= [], B = save.best[w] ??= [], was = M[i] ?? 0; M[i] = was | bits; if (touches > 0) B[i] = Math.min(B[i] ?? Infinity, touches); keep(); return M[i] & ~was; } // says what is new
+export function count(k, by = 1) { save.tally[k] = (save.tally[k] ?? 0) + by; keep(); return save.tally[k]; }
 export function add(list, x) { if (!save[list].includes(x)) { save[list].push(x); keep(); return true; } return false; }
 // The address bar follows along: worlds are opened on top of the map, so the browser's own Back leads there.
 export const url = (hash, push) => { try { if (push) history.pushState({ room: 1 }, '', hash); else if (location.hash !== hash) hash === '#map' && history.state?.room ? history.back() : history.replaceState(history.state, '', hash); } catch { /* fine */ } };

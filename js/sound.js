@@ -26,8 +26,18 @@ function string(f) {
   return { b, rate: (N + .5) * f / sr };
 }
 
+// Other things a note can be made of. Each gets a pitch, a loudness and a length, and spends at most three or four partials.
+const VOICES = {
+  box: (s, f, v, d, at) => { while (f < 620) f *= 2; s.tone(f, v * .8, d * 1.5, at, .002); s.tone(f * 3.01, v * .22, d * .6, at, .001); s.tone(f * 5.4, v * .09, d * .22, at, .001); },
+  reed: (s, f, v, d, at) => { s.tone(f, v * .55, d * 1.2 + .15, at, .045, 'triangle'); s.tone(f * 2.004, v * .26, d * 1.1 + .1, at, .06); s.tone(f * 3, v * .1, d + .1, at, .07); },
+  bleep: (s, f, v, d, at) => { s.tone(f, v * .3, d * .5, at, .002, 'square'); s.tone(f * 2, v * .12, d * .16, at, .002, 'square'); },
+  glass: (s, f, v, d, at) => { while (f < 400) f *= 2; s.tone(f, v * .6, d * 2 + .3, at, .05); s.tone(f * 1.004, v * .5, d * 2 + .3, at, .08); s.tone(f * 2.76, v * .07, d * .9, at, .03); },
+  choir: (s, f, v, d, at) => { while (f > 900) f /= 2; for (const [m, k] of [[1, .5], [1.007, .36], [.994, .36], [2.01, .16]]) s.tone(f * m, v * k, d * 1.5 + .3, at, .09, m > 2 ? 'sine' : 'triangle'); },
+};
+
 export const sound = {
   scale: [0, 2, 4, 7, 9], root: 50, // each world may change these
+  voice: 'wood', // what a note is made of; the player may change this (js/looks.js)
   get muted() { return muted; },
   mute(m) { muted = m; if (out) out.gain.setTargetAtTime(m ? 0 : LOUD, ac.currentTime, .03); },
   unlock() { // must be called from a gesture. Phones may also take the sound away later (a call, another tab), so every gesture asks again
@@ -45,10 +55,10 @@ export const sound = {
     node.connect(g); g.connect(out); g.connect(wet);
     if (ringing.length >= MOST) { ringing = ringing.filter(v => v.end > now); while (ringing.length >= MOST) { const p = ringing.shift().g.gain; if (p.cancelAndHoldAtTime) { p.cancelAndHoldAtTime(now); p.setTargetAtTime(0, now, .012); } } } ringing.push({ g, end: t + dur }); return g;
   },
-  tone(f, vol, dur, at = 0, attack) { const o = ac.createOscillator(), t = ac.currentTime + at; o.frequency.value = f; this.env(o, vol, dur, at, attack); o.start(t); o.stop(t + dur + .03); },
+  tone(f, vol, dur, at = 0, attack, type = 'sine') { const o = ac.createOscillator(), t = ac.currentTime + at; o.type = type; o.frequency.value = f; this.env(o, vol, dur, at, attack); o.start(t); o.stop(t + dur + .03); },
   // A round marimba note. i walks up the scale. Low bars get more of their octave, or a phone could not say them at all.
   note(i = 0, vol = .3, at = 0, dur = .7) {
-    if (!this.ok()) return; const f = this.freq(i); if (!(f > 20 && f < 9000) || this.twice(i, ac.currentTime + at)) return; const low = clamp(Math.log2(560 / f) / 2.2), v = vol * Math.min(1.1, (420 / f) ** .3);
+    if (!this.ok()) return; const f = this.freq(i); if (!(f > 20 && f < 9000) || this.twice(i, ac.currentTime + at)) return; const low = clamp(Math.log2(560 / f) / 2.2), v = vol * Math.min(1.1, (420 / f) ** .3), V = VOICES[this.voice]; if (V) return V(this, f, v, dur, at);
     this.tone(f, v, dur * (1.1 + .5 * low), at); if (low > .04) this.tone(f * 2, v * .55 * low, dur * .8, at); if (f < 2200) this.tone(f * 4, v * (.12 + .22 * low), dur * .26, at, .002);
   },
   // A plucked string.
@@ -73,5 +83,8 @@ export const sound = {
   bell(at = 0) { if (!this.ok()) return; let f = this.freq(0); while (f < 300) f *= 2; const third = this.scale.includes(4) ? 1.26 : 1.19; for (const [m, v, d] of [[.5, .15, 2.6], [1, .17, 2.2], [1.0035, .13, 2.2], [third, .06, 1.5], [2, .14, 1.5], [3.01, .06, .9], [4.2, .05, .5], [6.7, .02, .2]]) this.tone(f * m, v, d, at, .003); },
   chord(list, gap = .06, vol = .26) { list.forEach((i, k) => this.note(i, vol, k * gap, 1.1)); },
   win() { const n = this.scale.length, [a, b, c] = this.home(); [a, b, c, n + a, n + b, n + c, 2 * n].forEach((i, k) => this.note(i, .26, k * .075, k > 5 ? 1.7 : 1)); this.pluck(0, .3); },
+  // A sticker: something small, peeled off and pressed down.
+  sticker() { this.noise(.09, 1800, .12, 3800); this.pop(5); const n = this.scale.length, [a, b, c] = this.home(); [n + a, n + b, n + c, 2 * n + b].forEach((i, k) => this.note(i, .16, .1 + k * .07, .9)); },
+  drop(k = 0) { this.slide([420 + k * 130, 980 + k * 240, 760 + k * 200], .09, .2); this.note(5 + k * 2, .2, .03, .8); },
   step(k = 0) { this.note(5 + (k % 5), .17, 0, .22); this.noise(.035, 260, .22); },
 };

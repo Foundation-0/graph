@@ -71,8 +71,27 @@ Run `SHOTS=/some/dir JOBS=1 ROOM=3 node tests/play/<id>.js`, and **look at the p
 
 `node tests/play/journey.js` walks from the title to the finale (map, waking neighbours, presents, words, Back, reload). Run it after touching the map, `world.js`, `save.js` or the title.
 
+## Ink, stickers, looks
+
+- **Ink** (`js/score.js`) is counted afresh from what the dot remembers: three drops a room (found it · nobody showed it · few touches), words, bells, whole worlds, stickers. Twice as much under the paper. Nothing can be lost.
+- **`tell(what, news)`** (`js/feats.js`) spreads the news; **stickers** (`js/stickers.js`) listen. Pictures in `js/album-art.js`.
+- **Looks** (`js/looks.js`): who walks, what is left behind, what the map is drawn on, what a note is made of. Each has a `by`, mostly an amount of ink. Pictures in `js/wardrobe.js`. What the hero wears travels in `g.gifts` (`.who`, `.pet`), so anything that draws the hero draws all of it.
+
 ## Between the worlds
 
 - **The map** (`js/map.js`) fits itself to the screen: `at` in `worlds/index.js` is all a world needs. A world opens when a neighbour has two rooms done, and wakes up in front of the player the next time the map is seen.
 - **The finale** (`js/finale.js`) begins by itself once every world is done, and the eye on the map plays it again. It flies out of the first dot's eye until only that dot is left, alone, as in room one. Then it is the player's move.
 - **Addresses:** `#walk-3`, `#map`, `#playground`. A world opened from the map sits on top of it in the browser's history, so Back goes to the map.
+
+## Under the paper
+
+After the first ending there is a hole in the map. It leads to a second map (`js/deep/`), drawn on a plane where seven triangles meet at every dot
+(`plane.js` is the mathematics, `map.js` the place, `odd.js` what lies about in it). Its worlds are files like any other, `js/deep/<id>.js`, with these differences:
+
+- **It is harder, darker, stranger.** Players have finished the paper map: they know degree, paths, trees, colouring, flow. Do not teach those again; use them. Ask bigger questions. At least one room per world should make somebody put the phone down and stare at the wall.
+- **Cut, not printed.** The sheet is black and pictures are cut out of it: woodcut, linocut, scratchboard. Posada, Escher, Haeckel, Hilma af Klint, Bridget Riley, old star charts, alchemists' diagrams, Codex Seraphinianus. Bone-white marks with pointed ends, hatching, rays, scales, teeth, eyes; and one or two flat violent colours. Still no gradients, no glow, no blur, no shadows. Everything in `js/deep/cut.js`: `gouge, burst, hatch, relief, scales, teeth, gaze, groove, dusk`, and the colours `COAL BONE ASH SOOT SMOKE BLOOD BRASS VERDIGRIS LAPIS ROSE VIOLET LIME`.
+- `pal: deepPal(ground, hues)` makes `g.pal.ink` BONE and strings carved (coal core, bone edge), so the Stage already looks right. `print()`, `text()` and `critter()` draw INK outlines unless told otherwise: pass `line: BONE` / `color: BONE`. Backgrounds stay within SOOT and SMOKE. Text on dark is BONE.
+- Give `scale` and `root` something with a shadow in it (`[0,1,5,7,8]`, `[0,2,3,7,8]`, `[0,2,4,6,8,10]`; root 38 to 50).
+- **`pet(ctx, r, t, { face, mood, walking })`** instead of `gift`: whoever follows the dot home from this world. Drawn at 0,0 inside radius r (feet at y = r), next to the hero, on both maps, on paper *and* on black: so solid colours, an INK outline, and a BONE or PAPER line outside that. `face` is 1 or -1.
+- `nope.truth: null` is a question nobody has answered. The bell makes no sound.
+- Every room needs a `par`: how few touches count as neat. It lives in `js/par.js`, which `node tools/par.js <id>` writes by playing the playthrough. So a playthrough should also be able to play well.

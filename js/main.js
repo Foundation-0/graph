@@ -7,20 +7,36 @@ import { world, wear } from './world.js';
 import { openWords, close } from './words.js';
 import { sound } from './sound.js';
 import { save, keep, url } from './save.js';
+import { dig, isDeep } from './deep/index.js';
+import { below } from './deep/map.js';
+import { fall } from './deep/fall.js';
+import { waken } from './deep/waken.js';
+import { bottle, openAlbum, closeAlbum } from './album.js';
+import { day } from './day.js';
+import { earn, tell } from './feats.js';
+import './eggs.js';
 
-const $ = id => document.getElementById(id), PAGE = '#fbf6ea';
-g.toMap = at => { const n = at ? map.N?.[ATLAS.findIndex(a => a.id === at)] : null; g.iris(n?.x ?? 0, n?.y ?? 0, PAGE, () => g.go(map, at)); };
+const $ = id => document.getElementById(id);
+// Two maps. A world under the paper leads back to the one down there.
+g.toMap = at => { if (isDeep(at)) { const p = below.M && g.scene !== below ? { x: below.c.x, y: below.c.y } : { x: 0, y: 0 }; g.iris(p.x, p.y, '#0b090d', () => g.go(below, at)); return; } const n = at ? map.N?.[ATLAS.findIndex(a => a.id === at)] : null; g.iris(n?.x ?? 0, n?.y ?? 0, map.paper.ground, () => g.go(map, at)); };
 // A world is either rooms, or a scene of its own (like the playground).
-g.open = (id, room = 0, o) => { const w = worlds[id]; if (!w) return g.go(map); save.at = id; keep(); wear(); if (g.scene === map && !location.hash.startsWith('#' + id)) url(w.scene ? '#' + id : `#${id}-${room + 1}`, true); w.scene ? g.go(w.scene, w) : g.go(world, w, Math.min(room, w.rooms.length - 1), o); };
-g.finale = () => g.iris(0, 0, PAGE, () => g.go(finale));
-const front = () => g.go(title, () => { const fresh = !Object.keys(save.done).length; g.iris(0, 0, fresh ? worlds.dot.pal.ground : PAGE, () => { g.go(map); if (fresh) g.open('dot', 0, { hello: false }); }); });
+g.open = (id, room = 0, o) => { const w = worlds[id]; if (!w) return g.go(map); save.at = id; keep(); wear(); if ((g.scene === map || g.scene === below) && !location.hash.startsWith('#' + id)) url(w.scene ? '#' + id : `#${id}-${room + 1}`, true); w.scene ? g.go(w.scene, w) : g.go(world, w, Math.min(room, w.rooms.length - 1), o); };
+g.finale = () => g.iris(0, 0, '#fbf6ea', () => g.go(finale));
+// Down through the hole (the first time there is something to see on the way), up the ladder, and what happens when every lamp is lit.
+g.fall = (x = 0, y = 0) => save.fell ? g.iris(x, y, '#0b090d', () => g.go(below, isDeep(save.at) ? save.at : 'lamps')) : g.go(fall, { x, y });
+g.climb = () => { const h = map.N && map.hole; g.iris(h?.x ?? 0, h?.y ?? 0, map.paper.ground, () => g.go(map, null, { up: true })); };
+g.waken = () => g.iris(below.c.x, below.c.y, '#0b090d', () => g.go(waken));
+const front = () => g.go(title, () => { const fresh = !Object.keys(save.done).length; g.iris(0, 0, fresh ? worlds.dot.pal.ground : isDeep(save.at) ? '#0b090d' : map.paper.ground, () => { g.go(isDeep(save.at) ? below : map); if (fresh) g.open('dot', 0, { hello: false }); }); });
 // #walk-3, #map, #playground-…, or nothing. Whatever was going on is dropped, a half-closed iris included.
-const route = () => { const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if (id === 'map' && g.scene === map) return; g.veil = null; if (!$('words').hidden) close(false); worlds[id] ? g.open(id, Math.max(0, (+n || 1) - 1), { hello: false }) : id === 'map' ? g.go(map) : front(); };
+const route = () => { const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if ((id === 'map' && g.scene === map) || (id === 'deep' && g.scene === below) || (id === 'day' && g.scene === day)) return; g.veil = null; if (!$('words').hidden) close(false); closeAlbum(false); worlds[id] ? g.open(id, Math.max(0, (+n || 1) - 1), { hello: false }) : id === 'map' ? g.go(map) : id === 'deep' && (save.fell || save.open) ? g.go(below) : id === 'day' ? g.go(day) : front(); };
 addEventListener('hashchange', route);
 $('b-words').onclick = () => { sound.unlock(); openWords(); };
+$('b-ink').onclick = () => { sound.unlock(); openAlbum(); };
+$('b-day').onclick = () => { sound.unlock(); g.iris(0, 0, day.ground, () => { url('#day', true); g.go(day); }); };
+$('b-up').onclick = () => { sound.unlock(); g.climb(); };
 $('b-end').onclick = () => { sound.unlock(); g.finale(); };
 const key = () => $('b-key').setAttribute('aria-pressed', save.open);
 $('b-key').onclick = () => { sound.unlock(); save.open = !save.open; keep(); key(); save.open ? sound.win() : sound.no(); g.say(save.open ? 'every door is open.' : 'doors open as you go.'); map.list(); }; key();
 
-await load(); wear(); start(route);
-globalThis.dot = { g, worlds, world, map, finale }; // for tests, and for the curious who open the console
+await Promise.all([load(), dig()]); wear(); bottle(); start(route);
+globalThis.dot = { g, worlds, world, map, finale, below, fall, waken, day, tell, earn }; // for tests, and for the curious who open the console
