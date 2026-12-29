@@ -21,6 +21,7 @@ await playWorld('nobody', {
   },
   async 4(p) {
     const press = k => p.tap(k => dot.world.level.spots()[k], k);
+    for (const k of ['0', '0', '0', 'Enter', 'ArrowUp', 'Enter']) await p.page.keyboard.press(k); if (!await p.eval(() => /home already/.test(document.getElementById('say').textContent))) throw Error('noughts jam the dial'); await p.page.keyboard.press('7');
     await press('go'); await p.wait(900); await p.shot(`nobody-4-${wide(p)}-seven`); await p.until(() => dot.world.level.idle()); await press('die'); await press('go'); await p.wait(1500); await p.shot(`nobody-4-${wide(p)}-die`); await p.until(() => dot.world.level.idle());
     for (const k of '27') await p.page.keyboard.press(k); await p.shot(`nobody-4-${wide(p)}-27`); await press('go'); await p.wait(1800); await p.shot(`nobody-4-${wide(p)}-up`); await p.until(() => dot.world.level.idle()); await p.wait(2600); await p.shot(`nobody-4-${wide(p)}-bloom`); await p.won(); await p.wait(600);
     await press('die'); await p.wait(400); await p.shot(`nobody-4-${wide(p)}-big`); await press('go'); await p.wait(2000); await p.shot(`nobody-4-${wide(p)}-far`); await p.until(() => dot.world.level.idle()); await p.wait(400);

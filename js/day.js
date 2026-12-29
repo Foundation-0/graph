@@ -8,6 +8,7 @@ import { TAU, ease } from './util.js';
 import { save, keep } from './save.js';
 import { sound } from './sound.js';
 import { tell } from './feats.js';
+import { dayDrops, tear } from './score.js';
 import { best, better, draft, ok, value } from './day-maths.js';
 
 const $ = id => document.getElementById(id);
@@ -25,7 +26,7 @@ const got = date => save.days.find(s => s.startsWith(date + ':'));
 function page(date) {
   const D = draft(date), L = LOOK[D.kind], [y, m, d] = date.split('-').map(Number), pal = { ink: INK, shade: [mix(L.ground, '#ffffff', .18), mix(L.ground, '#15110d', .07)], ...L }, tries = { n: 0 }; // claims that were good, but not the best. Beginning again does not take them back
   return { id: 'day', name: '', guest: true, pal, scale: [[0, 2, 4, 7, 9], [0, 3, 5, 7, 10], [0, 2, 4, 5, 7, 9, 11]][D.seed % 3], root: 48 + D.seed % 7, words: [], rooms: [g => room(g, D, L, tries)],
-    won(bits) { const n = (bits & 1) + (bits & 2 ? 1 : 0) + (bits & 4 ? 1 : 0), old = got(date), was = +old?.split(':')[1] || 0; if (n > was) { save.days = save.days.filter(s => s !== old); save.days.push(`${date}:${n}`); keep(); } tries.n = 0; tell('day', { drops: n, date }); badge(); },
+    won(marks) { save.days = tear(save.days, date, marks); keep(); tries.n = 0; tell('day', { drops: dayDrops(got(date)), date }); badge(); }, // marks: of all tries today, as the tally shows them
     backdrop(ctx, F, t) { // the page itself: enormous numerals, as on a kitchen calendar
       const R = Math.min(F.w, F.h), a = boil.amp; boil.amp = 0; ctx.fillStyle = pal.shade[1]; ctx.fill(blob(F.x + F.w * .12, F.y + F.h * .9, R * .5, { shape: 'flower', n: 48, rot: t * .02 })); boil.amp = a;
       text(ctx, String(d), F.x + F.w * .5, F.y + F.h * .53, R * 1.12, { color: pal.shade[0], weight: 800, rot: -.05 }); text(ctx, ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'][m - 1] + ' ' + y, F.x + F.w * .5, F.y + F.h * .93, R * .07, { color: pal.shade[0], weight: 800 });

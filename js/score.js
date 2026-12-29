@@ -6,6 +6,8 @@ export const FOUND = 1, OWN = 2, NEAT = 4; // the three marks a room can carry
 export const drops = bits => (bits & FOUND ? DROPS.room : 0) + (bits & OWN ? DROPS.own : 0) + (bits & NEAT ? DROPS.neat : 0);
 // A room solved before anybody was counting still counts as solved.
 export const marksOf = (save, id, i) => (save.marks[id]?.[i] ?? 0) | (save.done[id]?.[i] ? FOUND : 0);
+// A page of the day is remembered as 'yyyy-mm-dd:drops'. Drops add up over several tries, as in any other room, and are never taken back.
+export const tear = (days, date, bits) => { const n = [FOUND, OWN, NEAT].filter(b => bits & b).length, old = days.find(s => s.startsWith(date + ':')); return old && dayDrops(old) >= n ? days : [...days.filter(s => s !== old), `${date}:${n}`]; };
 export const dayDrops = s => Math.max(0, Math.min(3, +s.split(':')[1] || 0));
 // worlds: {id: {rooms, words, deep}}. stickers: [{id, secret}]. Everything under the paper is worth twice as much.
 export function ink(save, worlds, stickers = []) {
