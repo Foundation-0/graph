@@ -28,7 +28,7 @@ g.climb = () => { const h = map.N && map.hole; g.iris(h?.x ?? 0, h?.y ?? 0, map.
 g.waken = () => g.iris(below.c.x, below.c.y, '#0b090d', () => g.go(waken));
 const front = () => g.go(title, () => { const fresh = !Object.keys(save.done).length; g.iris(0, 0, fresh ? worlds.dot.pal.ground : isDeep(save.at) ? '#0b090d' : map.paper.ground, () => { g.go(isDeep(save.at) ? below : map); if (fresh) g.open('dot', 0, { hello: false }); }); });
 // #walk-3, #map, #playground-…, or nothing. Whatever was going on is dropped, a half-closed iris included.
-const route = () => { const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if ((id === 'map' && g.scene === map) || (id === 'deep' && g.scene === below) || (id === 'day' && g.scene === day)) return; g.veil = null; if (!$('words').hidden) close(false); closeAlbum(false); worlds[id] ? g.open(id, Math.max(0, (+n || 1) - 1), { hello: false }) : id === 'map' ? g.go(map) : id === 'deep' && (save.fell || save.open) ? g.go(below) : id === 'day' ? g.go(day) : front(); };
+const at = () => location.hash.match(/^#([a-z]+)/)?.[1], route = () => { if (isDeep(at()) && !worlds[at()]?.rooms) return void dig().then(() => worlds[at()] && route()); const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if ((id === 'map' && g.scene === map) || (id === 'deep' && g.scene === below) || (id === 'day' && g.scene === day)) return; g.veil = null; if (!$('words').hidden) close(false); closeAlbum(false); worlds[id] ? g.open(id, Math.max(0, (+n || 1) - 1), { hello: false }) : id === 'map' ? g.go(map) : id === 'deep' && (save.fell || save.open) ? g.go(below) : id === 'day' ? g.go(day) : front(); };
 addEventListener('hashchange', route);
 $('b-words').onclick = () => { sound.unlock(); openWords(); };
 $('b-ink').onclick = () => { sound.unlock(); openAlbum(); };
@@ -38,5 +38,6 @@ $('b-end').onclick = () => { sound.unlock(); g.scene === below ? g.waken() : g.f
 const key = () => $('b-key').setAttribute('aria-pressed', save.open);
 $('b-key').onclick = () => { sound.unlock(); save.open = !save.open; keep(); key(); save.open ? sound.win() : sound.no(); g.say(save.open ? 'every door is open.' : 'doors open as you go.'); map.list(); }; key();
 
-await Promise.all([load(), dig()]); wear(); bottle(); start(route);
+// What is under the paper is only fetched first if somebody has been there, or is on the way.
+const soon = save.fell || isDeep(at()) || at() === 'deep'; await Promise.all([load(), soon && dig()]); wear(); bottle(); start(route); if (!soon) setTimeout(dig, 1500);
 globalThis.dot = { g, worlds, world, map, finale, below, plane, fall, waken, day, tell, earn }; // for tests, and for the curious who open the console

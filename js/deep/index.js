@@ -12,10 +12,8 @@ export const DEEP = [
   { id: 'nobody', name: 'nobody knows', ground: '#0c0a0e', way: [4, 3, 3], from: ['forever'] },
 ];
 export const isDeep = id => DEEP.some(a => a.id === id);
-export async function dig() {
-  await Promise.all(DEEP.map(async a => {
+let dug; export const dig = () => dug ??= Promise.all(DEEP.map(async a => {
     try { const w = (await import(`./${a.id}.js`)).default; worlds[a.id] = Object.assign(w, { id: a.id, name: a.name, deep: true }); w.pal = { ...deepPal(a.ground, ['#e8352b', '#f2b705', '#1fa58a', '#2b50e0', '#ff6f91']), ...w.pal }; }
     catch (e) { console.error(`world "${a.id}" would not wake up:`, e); }
   }));
-}
 export const everyWorld = [...ATLAS, ...DEEP];

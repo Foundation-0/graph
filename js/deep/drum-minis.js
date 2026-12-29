@@ -1,0 +1,28 @@
+// The six words of this world, still ringing. On white, so the edges are ink.
+import { TAU, clamp, ease, hash, lerp } from '../util.js';
+import { INK, print, rope, blob } from '../ink.js';
+import { make } from '../graph.js';
+import { TRIO, chords, hoops, songsOf } from './drum-maths.js';
+import { BLOOD, BONE, BRASS } from './cut.js';
+import { ways } from './drum-choir.js';
+import { DOWN, UP, tint, voice } from './drum-art.js';
+
+const memo = f => { let x; return () => x ??= f(); }, line = (c, a, b, w = 5, color = DOWN) => rope(c, [a, b], { color, w, edge: 2.5, amp: .6 });
+const dot = (c, x, y, r, v, seed, t) => voice(c, x, y, r, v, { seed, t, edge: INK, lw: 2.8 });
+const trio = memo(() => TRIO.slice(0, 2).map(G => chords(songsOf(G)).slice(1))), cube = memo(() => { const G = make.dodecahedron(); return { ...G, way: ways(G, 3) }; }), tyre = memo(() => { const G = hoops(8, 6); return { ...G, way: ways(G, 4) }; });
+export const minis = {
+  resonance(c, t) { // hit it whenever it falls
+    const T = 5.2, q = t % T, w = TAU / .8, n = Math.floor(q / .8), a = q > T - .8 ? (T - q) / .8 * 50 : Math.min(50, 6 + (q / .8) * 9), y = Math.sin(q * w) * a, hit = Math.max(0, 1 - (q % .8) * 4); rope(c, [{ x: -70, y: 0 }, { x: 0, y }, { x: 70, y: 0 }], { color: DOWN, w: 6, edge: 3, amp: 1 }); for (const s of [-1, 1]) print(c, blob(s * 70, 0, 7, { n: 9 }), { fill: BRASS, lw: 3, off: 0 }); dot(c, 0, y, 17, -y / 45, 4, t);
+    if (q < T - .8) { const h = lerp(-52, y - 24, ease.in(hit)); c.save(); c.translate(6, Math.min(h, y - 22)); c.rotate(-.5 + hit * .4); rope(c, [{ x: 0, y: 0 }, { x: 34, y: -26 }], { color: BRASS, w: 5, edge: 2.5 }); print(c, blob(0, 0, 10, { n: 10 }), { fill: BLOOD, lw: 3, off: 0 }); c.restore(); } },
+  eigenvector(c, t) { // one string, three ways to keep time
+    const k = 1 + Math.floor(t / 2.2) % 3, s = Math.sin(t * TAU / 1.1 * (.7 + k * .3)) * clamp((t % 2.2) * 4) * clamp((2.2 - t % 2.2) * 4), P = Array.from({ length: 7 }, (_, i) => ({ x: -69 + i * 23, y: 0 })), v = P.map((_, i) => Math.sin(i / 6 * Math.PI * k) * s); P.forEach((p, i) => { p.y = -v[i] * 40; }); for (let i = 0; i < 6; i++) line(c, P[i], P[i + 1]); P.forEach((p, i) => i % 6 ? dot(c, p.x, p.y, 10.5, v[i], i + 2, t) : print(c, blob(p.x, p.y, 6, { n: 9 }), { fill: BRASS, lw: 3, off: 0 })); },
+  fiedler(c, t) { // two crowds on a see-saw, and where to cut
+    const q = t % 5, s = Math.sin(t * 2.6), A = make.cycle(5).pos, apart = 9 * ease.inOut(clamp((q - 3) * 2)) * clamp((5 - q) * 4), at = (i, k) => ({ x: k * (35 + apart) + A[i][0] * 25, y: A[i][1] * 27 - k * s * 9 }); for (const k of [-1, 1]) for (let i = 0; i < 5; i++) for (const j of [1, 2]) line(c, at(i, k), at((i + j) % 5, k), 3.5, tint(k * s * .9)); if (q < 3) line(c, at(1, -1), at(4, 1), 5, '#fffdf6'); if (q > 2 && q < 3.4) { const y = lerp(-70, 60, clamp((q - 2) * 1.2)); c.strokeStyle = BLOOD; c.lineWidth = 5; c.lineCap = 'round'; c.setLineDash([2, 10]); c.beginPath(); c.moveTo(0, -66); c.lineTo(0, y); c.stroke(); c.setLineDash([]); } for (const k of [-1, 1]) for (let i = 0; i < 5; i++) { const p = at(i, k); dot(c, p.x, p.y, 10.5, k * s, i + 3, t); } },
+  spectrum(c, t) { // whichever it is, the comb stays the same
+    const k = Math.floor(t / 2.4) % 2, q = t % 2.4, S = trio()[k], G = TRIO[k], f = ease.back(clamp(q * 3)), n = Math.min(S.length - 1, Math.floor(q / .55)), M = S[n].moves[0], top = Math.max(...M.map(Math.abs)), v = [...M].map(x => x / top * Math.cos(t * 9)), P = G.pos.map(([x, y]) => ({ x: x * 42 * f, y: -22 + y * 38 * f })); for (const [a, b] of G.edges) line(c, P[a], P[b], 4); P.forEach((p, i) => dot(c, p.x, p.y, 9.5, v[i], i + 3 + k * 7, t));
+    const x = s => (Math.log2(Math.sqrt(s.note)) + .4) / 1.75 * 112 - 56, W = new Path2D('M-62 36H62V48H-62Z'); S.forEach((s, i) => { W.rect(x(s) - (s.moves.length > 1 ? 6 : 3.5), 48, s.moves.length > 1 ? 12 : 7, i === n ? 21 : 15); }); print(c, W, { fill: BRASS, lw: 3, off: 0 }); },
+  embedding(c, t) { // order, one song at a time
+    const T = t % 7, G = cube(), a = ease.inOut(clamp(T - .6)), b = ease.inOut(clamp(T - 1.8)), d = ease.inOut(clamp(T - 3)), out = clamp((7 - T) * 3), yaw = d * (T - 3) * .7, P = Array.from({ length: 20 }, (_, i) => { const X = lerp(hash(i, 4) * .4, G.way[0].v[i], a * out), Y = lerp(hash(i, 9) * .4, G.way[1].v[i], b * out), Z = G.way[2].v[i] * d * out; return { x: (X * Math.cos(yaw) + Z * Math.sin(yaw)) * 165, y: Y * 165, d: Z * Math.cos(yaw) - X * Math.sin(yaw) }; }); for (const [i, j] of G.edges.slice().sort((e, f) => P[e[0]].d + P[e[1]].d - P[f[0]].d - P[f[1]].d)) { const near = P[i].d + P[j].d > -.05; rope(c, [P[i], P[j]], { color: near ? DOWN : '#cbbcf0', w: near ? 5 : 3, edge: near ? 2.4 : 1.4, amp: .5 }); } P.map((p, i) => [p, i]).sort((x, y) => x[0].d - y[0].d).forEach(([p, i]) => print(c, blob(p.x, p.y, 6.5 + p.d * 7, { n: 9, seed: i }), { fill: i % 3 ? UP : BLOOD, lw: 2.6, off: 0 })); },
+  dimension(c, t) { // round and round through a direction which is not in the picture
+    const G = tyre(), ci = Math.cos(t * .8), si = Math.sin(t * .8), P = Array.from({ length: G.n }, (_, i) => { const [x0, y, z, w0] = G.way.map(w => w.v[i] * 3.4), x = x0 * ci - w0 * si, w = x0 * si + w0 * ci, s = 1.2 / (1.62 - w * .98); const Y = y * s * .86 - z * s * .5, Z = y * s * .5 + z * s * .86; return { x: x * s * 74, y: Y * 74, d: Z }; }); G.four.map((f, k) => ({ f, k, d: f.reduce((s, i) => s + P[i].d, 0) })).sort((a, b) => a.d - b.d).forEach(({ f, k }) => { const Q = new Path2D(); f.forEach((i, j) => j ? Q.lineTo(P[i].x, P[i].y) : Q.moveTo(P[i].x, P[i].y)); Q.closePath(); c.fillStyle = (Math.floor(k / 6) + k % 6) % 2 ? DOWN : UP; c.fill(Q); c.strokeStyle = INK; c.lineWidth = 2.4; c.lineJoin = 'round'; c.stroke(Q); }); },
+};

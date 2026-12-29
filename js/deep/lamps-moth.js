@@ -1,0 +1,42 @@
+// The bell. One lamp is lit before anybody comes, and that is exactly one too many.
+import { blob, text } from '../ink.js';
+import { TAU, ease, hash, lerp, rng } from '../util.js';
+import * as M from './lamps-maths.js';
+import { BLOOD, BONE, COAL, LAPIS, SOOT, burst, gouge } from './cut.js';
+import { house, seat, sheet, swarm } from './lamps-oil.js';
+
+const P = [[0, -158], [0, -26], [0, 142]], SIDE = [[-438, -238], [-208, -210], [-292, -38], [-196, 106], [-262, 262]]; // head, thorax, tail; then a left side, and its mirror image
+const DOTS = [...P, ...SIDE, ...SIDE.map(([x, y]) => [-x, y])], VEINS = [[0, 1], [1, 2], ...[[1, 4], [1, 5], [3, 4], [3, 5], [5, 6], [2, 6], [2, 7], [6, 7]].flatMap(([a, b]) => [[a, b], [a > 2 ? a + 5 : a, b > 2 ? b + 5 : b]])];
+const centre = id => { const b = document.getElementById(id).getBoundingClientRect(); return { clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 }; };
+
+export const mothRoom = g => {
+  const S = g.newStage({ r: 31 }), k = () => g.tall ? { a: (g.hw + 2) / 528, b: Math.min(1.75, (g.hh - 92) / 262) } : { a: Math.min(1.12, (g.hw - 60) / 438), b: (g.hh - 66) / 262 };
+  DOTS.forEach(([x, y], i) => S.node({ ...seat(() => { const q = k(); return { x: x * q.a, y: y * q.b }; }), seed: i + 2, r: g.tall ? 32 : 31 })); VEINS.forEach(([a, b]) => S.edge(S.nodes[a], S.nodes[b]));
+  const st = { near: 0, n: null, big: 0, tag: null, wink: 0 }, H = house(g, S, { start: 1n << 3n, onTouch(n) { if (S.quit) return; const dark = 13 - H.lit(); if (dark === 1) { st.near++; g.say(['one dark. so close.', 'one dark again. another one.', 'if you think it cannot be done, ring the bell.'][Math.min(2, st.near - 1)]); } else if (H.touches === 9) g.say('nobody said it was fair.'); else if (H.touches >= 18 && H.touches % 9 === 0) g.say('if you think it cannot be done, ring the bell.'); } });
+  const [quiet] = M.solve(H.R, H.all).quiet, watch = H.set(quiet), flies = swarm(g, 6, () => H.N.filter(n => n.show), 8), seen = () => watch.filter(n => n.show).length; // the one set of keys that does nothing. Everything touches it an even number of times
+  g.say('one is lit already. that should help.');
+  const wings = q => { const A = [], X = (x, y) => [x * q.a, y * q.b]; for (const s of [-1, 1]) { const f = new Path2D(), h = new Path2D(); h.moveTo(...X(s * 16, 10)); h.bezierCurveTo(...X(s * 210, -10), ...X(s * 400, 20), ...X(s * 372, 170)); h.bezierCurveTo(...X(s * 372, 262), ...X(s * 330, 338), ...X(s * 252, 334)); h.bezierCurveTo(...X(s * 150, 330), ...X(s * 60, 250), ...X(s * 16, 120)); h.closePath(); f.moveTo(...X(s * 14, -96)); f.bezierCurveTo(...X(s * 90, -270), ...X(s * 300, -318), ...X(s * 500, -318)); f.bezierCurveTo(...X(s * 570, -312), ...X(s * 520, -180), ...X(s * 484, -130)); f.bezierCurveTo(...X(s * 440, -40), ...X(s * 380, 44), ...X(s * 290, 44)); f.bezierCurveTo(...X(s * 170, 50), ...X(s * 60, 40), ...X(s * 14, 30)); f.closePath(); A.push([h, BLOOD, s, 1], [f, LAPIS, s, 0]); } return A; };
+  const draw = (c, t) => {
+    const q = k(), F = g.full, X = (x, y) => [x * q.a, y * q.b]; burst(c, 0, 0, 120, Math.hypot(F.w, F.h) * .56, 60, { color: SOOT, w: 13, rough: .1, seed: 6 }); c.lineJoin = c.lineCap = 'round';
+    for (const [w, col, s, hind] of wings(q)) {
+      c.strokeStyle = BONE; c.lineWidth = 13; c.stroke(w); c.strokeStyle = COAL; c.lineWidth = 6; c.stroke(w); c.fillStyle = col; c.fill(w); c.save(); c.clip(w); const D = new Path2D(), O = hind ? [s * 10, 40] : [s * 10, -40];
+      const rim = hind ? i => { const a = lerp(-.12, 1.32, i); return [s * (Math.cos(a) * 385), 60 + Math.sin(a) * 300]; } : i => { const a = lerp(-.78, .22, i); return [s * (Math.cos(a) * 560 - 10), -30 + Math.sin(a) * 440]; }; // cuts from the edge inward, and long ones from the root out
+      const m = hind ? 46 : 60; for (let i = 0; i < m; i++) { const [x, y] = rim((i + .5) / m), l = .16 + .07 * hash(i, 2) + (i % 2 ? .06 : 0); gouge(D, ...X(x * 1.03, y * 1.03), ...X(lerp(x, O[0], l), lerp(y, O[1], l)), 7); }
+      const r = hind ? 11 : 15; for (let i = 0; i < r; i++) { const [x, y] = rim((i + .5) / r); gouge(D, ...X(O[0], O[1]), ...X(lerp(O[0], x, .74 + .08 * hash(i, 4)), lerp(O[1], y, .74 + .08 * hash(i, 4))), 4.5, s * 12); } c.fillStyle = COAL; c.fill(D); c.restore(); }
+    for (const n of H.N.slice(3)) { const r = n.r * 1.86; burst(c, n.hx, n.hy, r * .9, r * 1.32, 30, { color: BONE, w: 5, seed: n.seed, rough: .16 }); c.fillStyle = COAL; c.fill(blob(n.hx, n.hy, r, { n: 24, seed: n.seed })); } // eyespots: that is what they are for
+    const fur = new Path2D(), dark = new Path2D(); for (const s of [-1, 1]) { const B = [[0, -190, 40], [0, -140, 44], [0, -70, 62], [0, 0, 60], [0, 70, 52], [0, 130, 46], [0, 190, 34], [0, 232, 14]]; for (let i = 0; i < 44; i++) { const f = i / 43 * (B.length - 1.01), j = Math.floor(f), w = lerp(B[j][2], B[j + 1][2], f - j) * q.a * 1.1 + 4, y = lerp(B[j][1], B[j + 1][1], f - j) * q.b; gouge(fur, s * w * .32, y - 7, s * (w + 9 + hash(i, s) * 5), y + 15, 7, s * -3); } }
+    c.fillStyle = COAL; c.strokeStyle = COAL; c.lineWidth = 12; const body = new Path2D(); body.ellipse(0, 14 * q.b, 54 * q.a + 6, 216 * q.b, 0, 0, TAU); c.fill(body); c.stroke(body); c.fillStyle = BONE; c.fill(fur);
+    c.fillStyle = COAL; for (const n of H.N.slice(0, 3)) c.fill(blob(n.hx, n.hy, n.r * 1.62, { n: 20, seed: n.seed }));
+    for (const s of [-1, 1]) { const at = f => { const a = 1 - f; return X(s * (2 * f * a * 40 + f * f * 150), a * a * -206 + 2 * f * a * -292 + f * f * -306); }; for (let i = 0; i < 17; i++) { const f = .1 + i / 17 * .88, [x, y] = at(f), l = (1 - Math.abs(f - .5)) * 26; gouge(dark, x, y, x + s * l * .5, y - l, 3.6); gouge(dark, x, y, x + s * l * .8, y + l * .72, 3.6); } const A = new Path2D(); for (let i = 0; i <= 12; i++) { const [x, y] = at(i / 12); i ? A.lineTo(x, y) : A.moveTo(x, y); } c.strokeStyle = BONE; c.lineWidth = 5; c.stroke(A); } c.fillStyle = BONE; c.fill(dark);
+  };
+  const number = (c, x, y, n, r) => { burst(c, x, y, r * 1.08, r * 1.5, 26, { color: BONE, w: r * .07, seed: 4 }); c.fillStyle = COAL; const B = blob(x, y, r, { n: 22 }); c.fill(B); c.strokeStyle = BONE; c.lineWidth = 4; c.stroke(B); text(c, n, x, y + r * .05, r * 1.3, { color: BONE, weight: 800 }); };
+  return { par: 6, update(dt) { H.update(dt); flies.update(dt); }, under(c) { sheet(g, 'lamps-moth', draw); },
+    hint: () => st.near || H.touches > 7 ? [{ from: g.unit(centre('b-nope')) }] : (() => { const L = [...H.N].map((n, i) => [n, 13 - M.weight(H.now() ^ H.R[i])]).sort((a, b) => a[1] - b[1]); return [{ from: L[0][0] }]; })(),
+    over(c, t) { flies.draw(c, t); const q = k(); if (st.tag) { const { n, v, f } = st.tag, up = n.r * 2.05; number(c, n.x + (n.x > 1 ? -1 : 1) * up * .8, n.y - up * .8, v, 25 * f); } if (st.big > .02) number(c, 0, (g.tall ? 296 : 248) * q.b, st.n, (g.tall ? 58 : 40) * st.big); },
+    nope: { truth: true, after: { say: 'one lamp too many. in the dark, it could have been done.', words: ['parity'] }, async proof() {
+      S.quit = true; const at = () => { st.n = seen(); }; at(); g.say('watch these eight.'); for (const [i, n] of watch.entries()) { g.tween(n, { eye: 1 }, .3, ease.back); S.boop(n); g.sound.note(i, .22); await g.wait(.16); } await g.wait(.9);
+      g.say('touch anything. count how many of them change.'); await g.wait(.7); for (const [i, n] of [1, 4, 5, 2, 9, 11, 0, 6, 3, 10, 12, 8, 7].entries()) { const v = H.N[n], w = M.weight(H.R[n] & quiet); H.touch(v, { quiet: true, gap: .05 }); st.tag = { n: v, v: w, f: 0 }; g.tween(st.tag, { f: 1 }, .12, ease.back); g.sound.note(w * 2, .2); await g.wait(i < 5 ? .85 : .4); } st.tag = null;
+      g.say('two, or four, or none. always even.'); await g.wait(2.1); at(); g.say(`so the lit ones stay odd. now ${seen()}.`); await g.tween(st, { big: 1 }, .4, ease.back); await g.wait(.9);
+      const r = rng(g.seed + 3); let last = -1; for (let i = 0; i < 13; i++) { let n; do n = Math.floor(r() * 13); while (n === last || (i < 12 && (H.R[n] & quiet) === 0n)); last = n; H.touch(H.N[n], { quiet: true, gap: .04 }); await g.wait(.2); at(); S.boop(H.N[1], .4); g.sound.note(st.n, .16); await g.wait(i < 4 ? .3 : .06); if (i === 4) g.say('one, three, five, seven. for ever.'); } await g.wait(1.1);
+      g.say('all lit would be eight.'); await g.tween(st, { big: 0 }, .15); st.n = 8; await g.tween(st, { big: 1.15 }, .3, ease.back); watch.forEach(n => S.shake(n)); g.sound.no(); await g.wait(2); await g.tween(st, { big: 0 }, .2); watch.forEach(n => g.tween(n, { eye: 0 }, .5)); } } };
+};

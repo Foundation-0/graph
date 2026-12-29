@@ -35,7 +35,7 @@ export const world = {
     const { n: used, par, of } = this.level.count?.() ?? { n: this.touches, par: this.par }, bits = FOUND | (this.help ? 0 : OWN) | (used <= par ? NEAT : 0), fresh = mark(w.id, i, bits, used), news = { id: w.id, room: i, bits, touches: used, // a room may count something else than touches: count: () => ({ n, par, of })
       secs: g.t - this.since, fresh }; this.pips(); w.won?.(bits);
     if (this.help) { save.tally.streak = 0; keep(); } else if (fresh & OWN) count('streak');
-    g.after(quiet ? .4 : 1, () => tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i] })); g.after(1.6, () => { tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); });
+    g.after(quiet ? .4 : 1, () => !g.layer && this.won && tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i] })); tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment
     if (say) g.say(say); $('b-nope').hidden = true; if (!quiet) { sound.win(); g.stage?.cheer(); g.party(); }
     this.next = () => {
       this.next = null; $('b-next').hidden = true; const list = words.map(id => w.words.find(x => x.id === id)).filter(Boolean);
@@ -48,9 +48,9 @@ export const world = {
   // Ringing the bell: "this cannot be done".
   async nope() {
     const N = this.level?.nope; if (!N || this.won || g.layer || this.ringing) return; this.ringing = true; $('b-nope').hidden = true; g.ghost(null); const at = this.level;
-    if (N.truth === null) { sound.noise(.08, 240, .3); if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); await g.wait(1); tell('bell', { truth: null }); g.rush = true; await N.proof?.(g); this.ringing = g.rush = false; if (at === this.level) this.win(N.after ?? {}); return; } // a question nobody has answered: the bell makes no sound
+    if (N.truth === null) { sound.noise(.08, 240, .3); if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); await g.wait(1); g.rush = true; await N.proof?.(g); this.ringing = g.rush = false; tell('bell', { truth: null }); if (at === this.level) this.win(N.after ?? {}); return; } // a question nobody has answered: the bell makes no sound
     sound.bell();
-    if (N.truth) { if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); if (!this.w.guest) { add('bells', `${this.w.id}-${this.i + 1}`); g.after(1.2, () => tell('bell', { truth: true })); } await g.shout('nope!', { sec: .9 }); g.rush = true; await N.proof?.(g); this.ringing = g.rush = false; if (at === this.level) this.win(N.after ?? {}); }
+    if (N.truth) { if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); if (!this.w.guest) { add('bells', `${this.w.id}-${this.i + 1}`); tell('bell', { truth: true }); } await g.shout('nope!', { sec: .9 }); g.rush = true; await N.proof?.(g); this.ringing = g.rush = false; if (at === this.level) this.win(N.after ?? {}); }
     else { if (!this.w.guest) tell('bell', { truth: false, n: count('wolf') }); await g.shout('hmm', { sec: .5 }); this.ringing = false; g.say(N.tease ?? 'it can be done. promise.'); $('b-nope').hidden = this.won; }
   },
   hint() { if (this.ringing || g.layer) return; if (!this.won) this.help = true; const h = this.level?.hint?.(); if (h?.length) g.ghost(h); else g.stage?.nodes.forEach((n, i) => { if (i < 40) g.stage.boop(n, .6); }); /* nothing to show: at least a wobble */ },

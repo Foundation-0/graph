@@ -7,6 +7,7 @@ import { blob, boil } from '../ink.js';
 import { TAU, clamp, ease, hash, lerp } from '../util.js';
 import { save, keep } from '../save.js';
 import { sound } from '../sound.js';
+import { dig } from './index.js';
 import { wear } from '../world.js';
 import { ASH, BONE, COAL, SMOKE, burst, gaze } from './cut.js';
 
@@ -18,7 +19,7 @@ export const fall = {
   update(dt) {
     this.t += dt * this.hurry; const f = clamp(this.t / LONG), k = Math.floor(this.z()); if (k > this.n && k < SHEETS.length) { this.n = k; sound.whoosh(.25); sound.note(9 - k, .22, 0, 1.2); } // the whole-tone stairs, downwards
     if (this.t > 1.2 && this.said !== 1 && this.t < 3) { this.said = 1; g.say('oh.'); } if (this.t > 3 && this.said === 1) { this.said = 2; g.say(''); }
-    if (f >= 1 && !this.gone) { this.gone = true; this.said = 0; save.fell = true; keep(); sound.root = 38; sound.chord([0, 3, 5], .02, .3); sound.noise(.5, 160, .4, 60); g.go(below, 'lamps', { fell: true }); }
+    if (f >= 1 && !this.gone) { this.gone = true; this.said = 0; save.fell = true; keep(); sound.root = 38; sound.chord([0, 3, 5], .02, .3); sound.noise(.5, 160, .4, 60); dig().then(() => g.scene === this && g.go(below, 'lamps', { fell: true })); }
   },
   z() { const f = clamp(this.t / LONG); return (f < .12 ? f * f / .24 : f - .06) / .94 * (SHEETS.length - .1); }, // how many sheets have gone by
   draw(ctx, t) {

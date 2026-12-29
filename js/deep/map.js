@@ -127,13 +127,14 @@ export const below = {
     for (const o of near) if (o.v.world >= 0) this.world(ctx, o, t);
   },
   over(ctx, t) { // whoever moves, moves smoothly
+    const R = this.R * this.grow;
     for (const e of this.prints) { const p = this.put(e.p), T = TRAIL[save.look.trail]; if (T && p.s > .04) { ctx.save(); T(ctx, p.x, p.y, p.s * R * .1, { k: e.k, age: (g.t - e.t) / 9, t, dir: e.dir, dark: true }); ctx.restore(); } }
     this.me(ctx, t);
     if (this.key1) { const c = this.put(V[this.cur].p), r = Math.max(14, c.s * R * .26); ctx.strokeStyle = BONE; ctx.lineWidth = 4; ctx.setLineDash([9, 9]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
   },
   open(i) { const w = V[i].world; return w < 0 ? true : this.awake.has(DEEP[w].id); },
   me(ctx, t) {
-    const p = this.put(this.p), R = this.R * this.grow, still = !this.leg, on = still && V[this.at].world >= 0, r = p.s * R * .085, x = p.x + (on ? p.s * R * .235 : 0), y = p.y - (on ? p.s * R * .1 : r * 1.35), sq = this.squash > 0 ? Math.sin(this.squash * 26) * this.squash * .2 : 0; if (r < 2 / g.s) return;
+    const p = this.put(this.p), R = this.R * this.grow, still = !this.leg, on = still && V[this.at].world >= 0, r = p.s * R * .085, x = p.x - (on ? p.s * R * .235 : 0), y = p.y - (on ? p.s * R * .1 : r * 1.35), sq = this.squash > 0 ? Math.sin(this.squash * 26) * this.squash * .2 : 0; if (r < 2 / g.s) return;
     if (g.gifts.pet) { const e = this.prints[Math.max(0, this.prints.length - 4)], q = this.leg && e ? this.put(e.p) : { x: x + r * 2.5, y: y + r * 1.3 }; ctx.save(); ctx.translate(q.x, q.y + (this.leg ? -r * .4 - Math.abs(Math.sin(this.step)) * r * .4 : 0)); try { g.gifts.pet(ctx, r * .62, t, { face: this.face ?? 1, mood: 'calm', walking: !still }); } catch { /* shy */ } ctx.restore(); }
     hero(ctx, x, y, r, t, { walking: !still, step: this.step, face: this.face ?? 1, mood: this.leg ? 'happy' : this.idle > 30 ? 'sleep' : 'calm', look: g.pointer, gifts: g.gifts, squash: sq });
   },
