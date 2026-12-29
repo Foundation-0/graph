@@ -30,6 +30,7 @@ function weave() {
   for (const v of V) if (v.d < LOW) v.cell = v.N.map((j, k) => { const a = v.p, b = V[j].p, c = V[v.N[(k + 1) % 7]].p, s = [0, 1, 2].map(n => a[n] + b[n] + c[n]), m = Math.sqrt(s[2] ** 2 - s[0] ** 2 - s[1] ** 2); return s.map(n => n / m); }); // the seven corners of the ground around it
   return V;
 }
+export const plane = weave;
 // The lines that worlds hang on, as one set of pairs: carved deeper than the rest.
 let roads; const road = (a, b) => a < b ? a + ',' + b : b + ',' + a;
 const paths = () => roads ??= new Set(DEEP.flatMap(a => a.way.map((_, k) => road(P.follow(weave(), a.way.slice(0, k)), P.follow(V, a.way.slice(0, k + 1))))));
@@ -38,7 +39,7 @@ export const below = {
   awake: new Set(), waking: new Map(), flood: {}, all: 0,
   seat: id => P.follow(weave(), DEEP.find(a => a.id === id)?.way ?? []),
   enter(id, { fell = false } = {}) {
-    weave(); g.setPal(pal); sound.scale = [0, 1, 5, 7, 8]; sound.root = 45; wear(); $('maphud').hidden = false; $('b-up').hidden = false; $('b-key').hidden = $('b-end').hidden = $('b-day').hidden = true;
+    weave(); g.setPal(pal); sound.scale = [0, 1, 5, 7, 8]; sound.root = 45; wear(); $('maphud').hidden = false; $('b-up').hidden = false; $('b-key').hidden = $('b-day').hidden = true; $('b-end').hidden = !save.woken;
     const w = DEEP.find(a => a.id === (id ?? save.at)); this.at = this.seat(w?.id ?? 'lamps'); this.cur = this.at; this.key1 = false; this.path = []; this.leg = null; this.target = null; this.past = [this.at]; this.idle = 0; this.step = 0; this.prints = []; this.spin = null; this.way = null; this.pokes = 0;
     this.M = P.from(V[this.at].p); this.p = V[this.at].p; this.follow = true; this.drift = null; this.pause = fell ? 2.2 : .8;
     this.awake = new Set(DEEP.map(a => a.id).filter(k => deepOpen(k) && (save.woke.includes(k) || progress(k) || k === 'lamps'))); this.waking.clear(); this.resize(); this.list(); url('#deep'); tell('map', { map: 'below', hour: new Date().getHours() });

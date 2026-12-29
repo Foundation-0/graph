@@ -32,9 +32,9 @@ const route = () => { const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+)
 addEventListener('hashchange', route);
 $('b-words').onclick = () => { sound.unlock(); openWords(); };
 $('b-ink').onclick = () => { sound.unlock(); openAlbum(); };
-$('b-day').onclick = () => { sound.unlock(); g.iris(0, 0, day.ground, () => { url('#day', true); g.go(day); }); };
+$('b-day').onclick = () => { sound.unlock(); g.iris(0, 0, day.ground, () => { url('#day-1', true); g.go(day); }); };
 $('b-up').onclick = () => { sound.unlock(); g.climb(); };
-$('b-end').onclick = () => { sound.unlock(); g.finale(); };
+$('b-end').onclick = () => { sound.unlock(); g.scene === below ? g.waken() : g.finale(); };
 const key = () => $('b-key').setAttribute('aria-pressed', save.open);
 $('b-key').onclick = () => { sound.unlock(); save.open = !save.open; keep(); key(); save.open ? sound.win() : sound.no(); g.say(save.open ? 'every door is open.' : 'doors open as you go.'); map.list(); }; key();
 

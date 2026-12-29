@@ -11,6 +11,7 @@ import { tell } from './feats.js';
 import { TRAIL, PAPERS } from './wardrobe.js';
 import { sound } from './sound.js';
 import { wear } from './world.js';
+import { badge } from './day.js';
 import { burst, gaze } from './deep/cut.js';
 
 const HOT = '#ffd400', $ = id => document.getElementById(id), pal = { ground: '#fbf6ea', ink: INK, hues: ['#ff4f9a', '#3f6bff', '#ff5136', '#00b8a9', '#ffd400'] };
@@ -25,7 +26,7 @@ export const map = {
   get paper() { return PAPERS[save.look.paper] ?? PAPERS.plain; }, // what the map is drawn on: { ground, faint: the ink of everything still asleep, dark?, back?(ctx, F, t) }
   repaper() { pal.ground = this.paper.ground; if (g.scene === this) g.setPal(pal); },
   enter(at, { up = false } = {}) {
-    this.repaper(); g.setPal(pal); this.past = []; this.prints = []; this.pokes = 0; this.lead = null; $('b-key').hidden = false; $('b-day').hidden = !save.met && ATLAS.filter(a => done(a.id)).length < 2; $('maphud').hidden = false; $('b-end').hidden = !allDone(); wear(); this.at = Math.max(0, ix(at ?? save.at)); this.path = []; this.leg = this.target = this.way = null; this.step = 0; this.cur = this.at; this.key1 = false; this.idle = 0; this.still = 0; this.past.push(this.at);
+    this.repaper(); g.setPal(pal); this.past = []; this.prints = []; this.pokes = 0; this.lead = null; $('b-key').hidden = false; badge(); $('b-day').hidden = !save.met && ATLAS.filter(a => done(a.id)).length < 2; $('maphud').hidden = false; $('b-end').hidden = !allDone(); wear(); this.at = Math.max(0, ix(at ?? save.at)); this.path = []; this.leg = this.target = this.way = null; this.step = 0; this.cur = this.at; this.key1 = false; this.idle = 0; this.still = 0; this.past.push(this.at);
     this.awake = new Set(ATLAS.map(a => a.id).filter(id => isOpen(id) && (save.woke.includes(id) || progress(id) || id === 'dot' || id === 'playground'))); this.waking.clear(); this.pause = .9; // the rest wake up while you watch
     this.resize(); this.list(); url('#map'); tell('map', { map: 'above', hour: new Date().getHours() });
     const down = save.fell || save.met || save.open; this.gap = down ? save.fell || save.open || g.t < 5 ? 1 : 0 : -1; if (up && this.hole) { this.x = this.hole.x; this.y = this.hole.y; this.leg = { a: -1, b: this.at, f: 0, leap: 1 }; sound.boing(); }

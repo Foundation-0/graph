@@ -66,6 +66,7 @@ button:focus-visible, #c:focus-visible { outline: 4px dashed var(--ink); outline
 #words .all button { border: 3px solid var(--ink); background: var(--paper); font: inherit; color: inherit; padding: 0 0 8px; cursor: pointer; border-radius: 24px 18px 26px 16px / 18px 26px 16px 24px; box-shadow: 4px 4px 0 var(--ink); overflow: hidden; min-width: 0; }
 #words .all button:nth-child(3n) { transform: rotate(1.2deg); } #words .all button:nth-child(4n+1) { transform: rotate(-1.4deg); }
 #words .all button:hover { transform: scale(1.05) rotate(-2deg); } #words .all button:disabled { background: #0000; box-shadow: none; border-style: dashed; cursor: default; transform: none; }
+#words .all .under { background: var(--ink); color: var(--paper); } #words .all .under canvas { background: var(--paper); } #words .all .under:disabled { background: #15110d22; color: inherit; } #words .all .under:disabled canvas { background: none; }
 #words canvas { width: 100%; aspect-ratio: 1; display: block; }
 #words .close { position: fixed; left: 12px; top: 10px; z-index: 2; }
 @media (max-width: 640px) {

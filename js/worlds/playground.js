@@ -9,6 +9,7 @@ import { ACTS, furthest } from './playground-acts.js';
 import { CSS, FACES, HUES, ICON, ORDER, el, fit, fmt, mini } from './playground-ui.js';
 import { ATLAS, LINKS } from './index.js';
 import { g } from '../game.js';
+import { tell } from '../feats.js';
 
 const $ = id => document.getElementById(id), KEY = 'a-dot-went-for-a-walk/playground', MOST = 120, LINE = '#ffd400';
 const pal = { ground: '#fffdf6', shade: ['#f3ecdc', '#fff6d6', '#ffeef3'], hues: HUES };
@@ -26,7 +27,7 @@ const scene = {
     this.live = true; this.w = w; this.tool = 'pencil'; this.F = {}; this.known = {}; this.job = null; this.act = null; this.last = null; this.past = []; this.next = []; this.song = this.song ?? { bpm: 104, size: 3 }; this.song.on = false; this.want = null; this.fall = []; this.quiet = 0; this.tick = 0; g.setPal(w.pal);
     $('hud').hidden = false; this.was = ['pips', 'b-again', 'b-hint'].map(id => [$(id), $(id).hidden]); this.was.forEach(([e]) => { e.hidden = true; }); this.home = $('b-map').onclick; $('b-map').onclick = () => { g.sound.unlock(); g.sound.tick(); g.toMap('playground'); }; $('foot').classList.add('pg');
     this.build(); const S = this.S = g.newStage({ link: true, birth: true, physics: { home: 60, spring: 9, damp: 7.5, unbound: true } }); this.wire(S); this.setTool('pencil'); this.layout(true);
-    const m = location.hash.match(/^#playground-(.+)$/), sent = m && M.decode(m[1]); let kept = null; try { kept = M.decode(localStorage.getItem(KEY) ?? ''); } catch { /* fine */ }
+    const m = location.hash.match(/^#playground-(.+)$/), sent = m && M.decode(m[1]); let kept = null; this.own = false; /* begun on an empty page, by hand, nothing from the shelf */ try { kept = M.decode(localStorage.getItem(KEY) ?? ''); } catch { /* fine */ }
     if (sent || kept?.dots.length) this.unpack(sent || kept); else { this.lay({ ...CAT }, { slow: true, seed: 3 }); g.after(2.4, () => { if (!this.past.length && this.act === null && S.nodes.length === 18) g.ghost([{ from: S.nodes[16], to: S.nodes[11] }]); }); }
     if (m && !sent) g.say('that link got smudged.'); else if (!sent && !kept) g.say('yours. draw on it.'); this.hush(6); this.base = this.shot(); if (!sent && location.hash !== '#playground') history.replaceState(null, '', '#playground'); this.sent = !!sent; this.study();
   },
@@ -72,17 +73,18 @@ const scene = {
   settle() { for (const e of this.S.edges) e.rest = Math.hypot(e.a.hx - e.b.hx, e.a.hy - e.b.hy); },
   keepIn() { for (const n of this.S.nodes) { const q = g.inside({ x: n.hx, y: n.hy }); n.hx = q.x; n.hy = q.y; } this.settle(); },
   // ── memory
-  shot() { const S = this.S; return { dots: S.nodes.map(n => ({ id: n.id, x: n.hx, y: n.hy, seed: n.seed })), lines: S.edges.map(e => [e.a.id, e.b.id, !!e.arrow]) }; },
+  shot() { const S = this.S; if (!S.nodes.length) this.own = true; return { own: this.own, dots: S.nodes.map(n => ({ id: n.id, x: n.hx, y: n.hy, seed: n.seed })), lines: S.edges.map(e => [e.a.id, e.b.id, !!e.arrow]) }; },
   commit(moved = false) { // something changed. moved: only where things are, not what they are
     if (this.S.press && this.tool === 'scissors') { this.dirty = true; return; } // one swipe, one memory
     g.ghost(null); if (!moved) this.endAct(true); this.fresh = null; this.past.push(this.base); if (this.past.length > 120) this.past.shift(); this.next = []; this.base = this.shot(); this.after(moved);
   },
-  after(moved) { if (!moved) this.study(); this.quiet = .6; this.buttons(); if (location.hash !== '#playground') { this.sent = false; history.replaceState(null, '', '#playground'); } },
+  after(moved) { if (!moved) { this.study(); tell('draw', { own: this.own, graph: this.graph() }); }
+    this.quiet = .6; this.buttons(); if (location.hash !== '#playground') { this.sent = false; history.replaceState(null, '', '#playground'); } },
   buttons() { $('pg-undo').disabled = !this.past.length; $('pg-redo').disabled = !this.next.length; $('pg-clear').disabled = !this.S.nodes.length; },
   undo() { if (!this.past.length) return; this.next.push(this.base); this.base = this.past.pop(); this.become(this.base); g.sound.sweep(700, 300, .12, .16); this.after(); },
   redo() { if (!this.next.length) return; this.past.push(this.base); this.base = this.next.pop(); this.become(this.base); g.sound.sweep(300, 700, .12, .16); this.after(); },
   become(st) { // turn into a remembered drawing, keeping whoever is in both
-    this.endAct(true); const S = this.S, want = new Map(st.dots.map(d => [d.id, d])), gone = S.nodes.filter(n => !want.has(n.id)); if (gone.length) this.tumble(gone); S.sel = null; S.nodes = st.dots.map(d => { let n = S.nodes.find(x => x.id === d.id); if (!n) { n = this.dot({ x: d.x, y: d.y, seed: d.seed }); n.id = d.id; } n.hx = d.x; n.hy = d.y; return n; });
+    this.own = st.own; this.endAct(true); const S = this.S, want = new Map(st.dots.map(d => [d.id, d])), gone = S.nodes.filter(n => !want.has(n.id)); if (gone.length) this.tumble(gone); S.sel = null; S.nodes = st.dots.map(d => { let n = S.nodes.find(x => x.id === d.id); if (!n) { n = this.dot({ x: d.x, y: d.y, seed: d.seed }); n.id = d.id; } n.hx = d.x; n.hy = d.y; return n; });
     const old = new Map(S.edges.map(e => [e.a.id + '|' + e.b.id, e])); S.edges = []; for (const [a, b, arrow] of st.lines) { const A = S.n(a), B = S.n(b); let e = old.get(a + '|' + b) ?? old.get(b + '|' + a); if (e) { e.a = A; e.b = B; S.edges.push(e); } else { e = S.edge(A, B); this.dress(e); e.grow = 0; g.tween(e, { grow: 1 }, .25); } e.arrow = arrow; e.back = false; } this.keepIn();
   },
   dress(e) { e.show = {}; e.color = LINE; },
@@ -100,7 +102,7 @@ const scene = {
     const N = P.map(([x, y], i) => { let u = x - mx, v = y - my; if (turn) [u, v] = [-v, u]; return this.dot({ ...g.inside({ x: u * sx + (at?.x ?? 0), y: v * sy + (at?.y ?? 0) }), seed: 1 + (Math.floor(rnd() * 12) * 5 + (i * 2 + Math.floor(rnd() * 2))) % 63 }); }); this.wave(N, X.edges, slow); this.keepIn();
   },
   wipe() { const S = this.S; if (!S.nodes.length) return; this.endAct(); this.tumble(S.nodes); S.nodes = []; S.edges = []; S.sel = null; this.last = null; g.sound.whoosh(.4); this.commit(); },
-  take(name, at) { const X = SHELF[name](name === 'random' ? 1 + Math.floor(Math.random() * 1e6) : undefined), S = this.S; if (name === 'binary tree') X.up = true; this.endAct(); if (at && S.nodes.length + X.n > MOST) return void this.full(); if (!at && S.nodes.length) { this.tumble(S.nodes); S.nodes = []; S.edges = []; S.sel = null; } this.lay(X, { at }); this.last = null; this.commit(); g.sound.chord([0, 2, 4, 7], .05, .18); },
+  take(name, at) { const X = SHELF[name](name === 'random' ? 1 + Math.floor(Math.random() * 1e6) : undefined), S = this.S; if (name === 'binary tree') X.up = true; this.endAct(); if (at && S.nodes.length + X.n > MOST) return void this.full(); if (!at && S.nodes.length) { this.tumble(S.nodes); S.nodes = []; S.edges = []; S.sel = null; } this.lay(X, { at }); this.last = null; this.own = false; this.commit(); g.sound.chord([0, 2, 4, 7], .05, .18); },
   // ── what is known. Worked out a few milliseconds at a time.
   graph() { const S = this.S, ix = new Map(S.nodes.map((n, i) => [n, i])); return { n: S.nodes.length, edges: S.edges.map(e => [ix.get(e.a), ix.get(e.b)]), dir: S.edges.map(e => !!e.arrow) }; },
   study() { this.job = null; this.want = null; this.F = { g: this.graph() }; this.wait = .05; },

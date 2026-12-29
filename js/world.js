@@ -20,7 +20,7 @@ const outfit = keep => Object.assign(worn(w => keep(w) && !save.look.off.include
 export const wear = () => { g.gifts = outfit(worldDone); sound.voice = save.look.voice; };
 
 export const world = {
-  enter(w, i = 0, { hello = i === 0 } = {}) { this.w = w; this.help = false; save.at = w.id; keep(); $('hud').hidden = false; wear(); this.room(i, hello); },
+  enter(w, i = 0, { hello = i === 0 } = {}) { this.w = w; this.help = false; if (!w.guest) { save.at = w.id; keep(); } $('hud').hidden = false; wear(); this.room(i, hello); },
   leave() { tally(null); this.i = -1; this.ringing = g.rush = false; sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; this.level = null; },
   room(i, hello) {
     const { w } = this; g.clear(); if (i !== this.i) this.help = false; this.i = i; this.touches = 0; this.since = g.t; tally(null); this.won = this.ringing = g.rush = false; this.next = null; g.setPal(w.pal); sound.scale = w.scale ?? [0, 2, 4, 7, 9]; sound.root = w.root ?? 50; g.seed = i * 31 + w.id.length * 7;
@@ -32,9 +32,10 @@ export const world = {
   // A room calls g.win() when it is solved. say: closing line. words: ids to catch. quiet: skip the cheering.
   win({ say, words = [], quiet = false } = {}) {
     if (this.won) return; this.won = true; const more = words.filter(id => add('words', id)), { w, i } = this, last = i === w.rooms.length - 1, was = worldDone(w); finish(w.id, i); g.ghost(null);
-    const par = this.par, bits = FOUND | (this.help ? 0 : OWN) | (this.touches <= par ? NEAT : 0), fresh = mark(w.id, i, bits, this.touches), news = { id: w.id, room: i, bits, touches: this.touches, secs: g.t - this.since, fresh }; this.pips();
+    const { n: used, par, of } = this.level.count?.() ?? { n: this.touches, par: this.par }, bits = FOUND | (this.help ? 0 : OWN) | (used <= par ? NEAT : 0), fresh = mark(w.id, i, bits, used), news = { id: w.id, room: i, bits, touches: used, // a room may count something else than touches: count: () => ({ n, par, of })
+      secs: g.t - this.since, fresh }; this.pips(); w.won?.(bits);
     if (this.help) { save.tally.streak = 0; keep(); } else if (fresh & OWN) count('streak');
-    g.after(quiet ? .4 : 1, () => tally({ bits, fresh, touches: this.touches, par, best: save.best[w.id][i] })); g.after(1.6, () => { tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); });
+    g.after(quiet ? .4 : 1, () => tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i] })); g.after(1.6, () => { tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); });
     if (say) g.say(say); $('b-nope').hidden = true; if (!quiet) { sound.win(); g.stage?.cheer(); g.party(); }
     this.next = () => {
       this.next = null; $('b-next').hidden = true; const list = words.map(id => w.words.find(x => x.id === id)).filter(Boolean);
@@ -42,15 +43,15 @@ export const world = {
     };
     g.after(quiet ? .2 : .7, () => { $('b-next').hidden = false; });
   },
-  home() { g.toMap(save.at); },
+  home() { g.toMap(save.at, this.w.guest); },
   get par() { return PAR[this.w.id]?.[this.i] ?? this.level?.par ?? Infinity; }, // how few touches count as neat
   // Ringing the bell: "this cannot be done".
   async nope() {
     const N = this.level?.nope; if (!N || this.won || g.layer || this.ringing) return; this.ringing = true; $('b-nope').hidden = true; g.ghost(null); const at = this.level;
     if (N.truth === null) { sound.noise(.08, 240, .3); if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); await g.wait(1); tell('bell', { truth: null }); g.rush = true; await N.proof?.(g); this.ringing = g.rush = false; if (at === this.level) this.win(N.after ?? {}); return; } // a question nobody has answered: the bell makes no sound
     sound.bell();
-    if (N.truth) { if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); add('bells', `${this.w.id}-${this.i + 1}`); g.after(1.2, () => tell('bell', { truth: true })); await g.shout('nope!', { sec: .9 }); g.rush = true; await N.proof?.(g); this.ringing = g.rush = false; if (at === this.level) this.win(N.after ?? {}); }
-    else { tell('bell', { truth: false, n: count('wolf') }); await g.shout('hmm', { sec: .5 }); this.ringing = false; g.say(N.tease ?? 'it can be done. promise.'); $('b-nope').hidden = this.won; }
+    if (N.truth) { if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); if (!this.w.guest) { add('bells', `${this.w.id}-${this.i + 1}`); g.after(1.2, () => tell('bell', { truth: true })); } await g.shout('nope!', { sec: .9 }); g.rush = true; await N.proof?.(g); this.ringing = g.rush = false; if (at === this.level) this.win(N.after ?? {}); }
+    else { if (!this.w.guest) tell('bell', { truth: false, n: count('wolf') }); await g.shout('hmm', { sec: .5 }); this.ringing = false; g.say(N.tease ?? 'it can be done. promise.'); $('b-nope').hidden = this.won; }
   },
   hint() { if (this.ringing || g.layer) return; if (!this.won) this.help = true; const h = this.level?.hint?.(); if (h?.length) g.ghost(h); else g.stage?.nodes.forEach((n, i) => { if (i < 40) g.stage.boop(n, .6); }); /* nothing to show: at least a wobble */ },
   update(dt) { if (!g.layer) this.level?.update?.(dt); },
@@ -77,8 +78,8 @@ $('b-next').onclick = () => { sound.unlock(); $('c').focus({ preventScroll: true
 const DROP = '<svg viewBox="0 0 30 38"><path d="M15 3C19 11 27 17 27 25a12 11 0 0 1-24 0C3 17 11 11 15 3Z"/></svg>';
 export function tally(o) {
   const el = $('tally'); if (!o) { el.hidden = true; return; }
-  const { bits, fresh, touches, par, best } = o, n = k => `${k} touch${k === 1 ? '' : 'es'}`, say = ['found it', bits & OWN ? 'by yourself' : 'with a hand', bits & NEAT ? n(touches) : `${n(touches)}. neat is ${par}`];
-  el.replaceChildren(...[FOUND, OWN, NEAT].map((b, k) => { const s = document.createElement('span'), i = document.createElement('i'); s.className = (bits & b ? 'got' : '') + (fresh & b ? ' new' : ''); s.style.setProperty('--k', k); s.innerHTML = DROP; i.textContent = say[k]; s.append(i); return s; })); el.setAttribute('aria-label', say.join(', ')); el.title = best < touches ? `your best: ${n(best)}` : ''; el.hidden = false;
+  const { bits, fresh, touches, par, best, of = 'touch' } = o, n = k => `${k} ${of}${k === 1 ? '' : of.endsWith('ch') ? 'es' : 's'}`, say = ['found it', bits & OWN ? 'by yourself' : 'with a hand', bits & NEAT ? n(touches) : `${n(touches)}. neat is ${par}`];
+  el.replaceChildren(...[FOUND, OWN, NEAT].map((b, k) => { const s = document.createElement('span'), i = document.createElement('i'); s.className = (bits & b ? 'got' : '') + (fresh & b ? ' new' : ''); s.style.setProperty('--k', k); s.innerHTML = DROP; i.textContent = say[k]; s.append(i); return s; })); el.setAttribute('aria-label', say.join(', ')); el.title = best < touches ? `your best: ${n(best)}` : ''; el.style.bottom = `${innerHeight - $('say').getBoundingClientRect().top + 5}px`; el.hidden = false; // on top of what is being said, however long that is
   [FOUND, OWN, NEAT].forEach((b, k) => { if (fresh & b) g.after(.25 + k * .22, () => sound.drop(k)); });
 }
 
