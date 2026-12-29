@@ -1,0 +1,78 @@
+# How to make a world
+
+A world is one file, `js/worlds/<id>.js`. It teaches one idea by letting someone *do* it, and only then says its name.
+Read `js/worlds/dot.js` and `js/worlds/walk.js` first: they are the reference for taste, density and code.
+Then read `js/stage.js` (the touchable graph), `js/ink.js`, `js/critter.js`, `js/graph.js` (the maths) and `js/world.js` (how rooms are run).
+
+## Taste
+
+- **Do, then name.** The player performs the idea with their hands. The word arrives afterwards, as a prize. Never open with a definition.
+- **First principles.** Every rule must be *visible*: why it is true should be something you can watch. If you need a paragraph, invent a better picture.
+- **Almost no words.** `g.say` lines: lower case, plain, warm, at most ~10 words, one idea. No jargon before it has been earned. No exclamation spam, no "great job!". Dry, kind, a bit odd. No emoji.
+- **Trust the player.** They are clever. Do not over-explain; leave a gap for them to jump. Failing must be quick, funny and free.
+- **Impossible is a prize.** The *nope* bell is the game's signature: some rooms cannot be solved, and the player says so by ringing it. Then the *proof is performed* on their own board, in 3 to 5 beats, each beat one short line and one visible event. It must really prove it. Rooms that *can* be solved may also have a bell with `truth: false`, so that a bell is never a giveaway.
+- **Wild, whimsical, legible.** Miró, Klee, Niki de Saint Phalle, Yellow Submarine, cheap riso print, Soviet cartoon. Flat enormous shapes, odd creatures, absurd props. No gradients, no glow, no glass, no drop shadows, no neon-on-black. One strong ground colour. What matters is always the clearest thing on screen: backgrounds stay within a shade or two of the ground.
+- **Everything answers touch.** Dots squash, lines ring. Sound is part of the explanation (rising notes for progress, a chord for symmetry).
+- Vary the verb from room to room, and make each world *feel* physically different from the others. Do not make five versions of the same puzzle. Let the last room be the one people tell a friend about.
+
+## Shape of a world
+
+```js
+export default {
+  pal: { ground, ink?, shade: [2-3 near-ground tones], hues: [5 strong colours that all read on the ground] },  // ground is given in worlds/index.js
+  scale: [0,2,4,7,9], root: 50,             // its musical mode
+  backdrop(ctx, F, t, pal) {},              // F = {x,y,w,h}, the whole screen in units. Drawn every frame: cheap, flat, quiet. amp: 0 on giant blobs.
+  face(ctx, t, pal) {},                     // its emblem on the map, inside a circle of radius ~80 at 0,0; iconic at 50px
+  gift(ctx, r, t, feet) {},                       // what the hero wears after finishing. Hero: black circle radius r at 0,0, eyes at y≈-.15r, legs from y≈.7r to 1.55r. Drawn BEHIND the body.
+                                            //   taken: dot = party hat (top), walk = red shoes. Yours is assigned in your brief; keep it to its own place so all fourteen can be worn at once.
+                                            //   `WORN` in js/world.js says who is drawn over whom. Look at the full outfit before you settle.
+  words: [{ id, word?, say, ground?, mini(ctx, t, pal) {} }],  // id unique in the game; word is spelled in graph-letters (a-z 0-9 ! ? . = + - '), short;
+                                            //   say ≤ 12 plain words; mini = a looping living picture inside radius ~75 on paper white, t in seconds from 0
+  rooms: [g => hooks, ...],                 // 4 to 7 rooms. Adding one between old ones? Tell `NEW` in js/save.js, or saved ticks shift
+  bells: 1,                                 // how many rooms have nope.truth === true
+};
+```
+
+`hooks`, all optional: `update(dt)`, `under(ctx,t)` (below the graph), `over(ctx,t)` (above), `down/move/up(p)` (return `true` to swallow the event), `key(k)`, `resize()`,
+`hint()` → ghost moves `[{from, to?}]` of nodes / points / functions returning points, showing *the next good move from the current state* (please do this well, it is the only help there is),
+`nope: { truth, async proof(g) {}, after: {say, words}, tease }`.
+
+Call `g.win({ say, words: ['id', ...] })` when solved. The board stays playable afterwards; the player presses the arrow to go on.
+Words are caught by listing them in some room's win (or `nope.after`). Every word must be catchable.
+
+## The board
+
+`const S = g.newStage({...options})`, `S.node({u, v, ...})`, `S.edge(a, b, {...})`, `S.load(G.make.petersen(), {fit:'square', scale, node: i => ({}), edge: i => ({})})`.
+Options and callbacks are documented at the top of `js/stage.js`. Callbacks: `on.tap(n)`, `on.tapEdge(e)`, `on.tapEmpty(p)`, `on.link(a,b)` (false refuses), `on.linked(e)`, `on.unlink(e)`,
+`on.born(n,e)`, `on.cut(e)` (false refuses), `on.wasCut(e)`, `on.change()`, `on.move(n)`, `on.drop(n)`, `on.canWalk(e,from,to)`, `on.step(e,from,to)` (false refuses), `on.arrive(n,e)`, `on.stuck(from,to)`,
+`on.drawEdge(ctx,e)` / `on.drawNode(ctx,n)` (return true if you drew it yourself).
+
+Units: the play area is about 700 units on its short side, centred on 0,0, half-size `g.hw` × `g.hh`. It is **wide on a laptop and tall on a phone**; `g.tall` tells you which.
+Place things with `u, v` in −1..1 (or `g.place(u,v)`), never with fixed numbers that only suit one shape. It must survive a resize (positions made from u,v do).
+A dot smaller than r≈24 is hard to touch on a phone (one unit is about half a pixel there). Leave the bottom centre free: the `say` line lives below the play area.
+
+Time: `g.tween(obj, {x: 1}, seconds, ease.out)`, `g.wait(s)`, `g.after(s, fn)`, all promises that quietly die when the room is left. Never use setTimeout. `g.t` is the clock. A property that does not exist yet starts at 0.
+Heavy scenery: `g.film('name', fps, (ctx, t) => …)` redraws only so often and shows the last picture in between. A gliding tone: `g.sound.slide`.
+Joy: `g.sparks(x,y,n,colors?)`, `g.shout('word')`, `S.pluck(e)`, `S.boop(n)`, `S.hop(n)`, `S.shake(n)`, `n.mood = 'calm|happy|sad|wow|sleep|dizzy|grr|love'`, `n.glyph`, `g.sound.note/pluck/pop/boing/no/snip/whoosh/bell/chord/tick`.
+
+## Rules
+
+- One file per world. **Do not edit the engine** (anything outside your own world files and playthrough); if you truly need something from it, work around it in your file and say so in your report. No dependencies, no build step, no image or sound files.
+- Put mathematics in terms of `js/graph.js` and check the player's board with it; do not hard-code answers a function can compute. Puzzles must be verified solvable (or impossible) by computation in your playthrough or while designing.
+- Accept *every* correct solution, not just the one you had in mind.
+- Smooth at 60fps on a phone: for more than ~60 dots draw plain shapes yourself in `under`, not critters; build paths once per frame, no per-dot shadows or filters.
+- Works by touch, mouse and keyboard (the Stage gives you keyboard for free if you use its nodes and callbacks).
+- Terse, readable modern JS like the reference worlds. Comments say why.
+
+## Checking it
+
+`tests/play/<id>.js` plays every room of your world with a real pointer, at laptop and phone size, through to the win: see `tests/play/walk.js`.
+Run `SHOTS=/some/dir JOBS=1 ROOM=3 node tests/play/<id>.js`, and **look at the pictures** (before, middle, after, at both sizes). Add `play.shot('name')` mid-room and mid-proof.
+
+`node tests/play/journey.js` walks from the title to the finale (map, waking neighbours, presents, words, Back, reload). Run it after touching the map, `world.js`, `save.js` or the title.
+
+## Between the worlds
+
+- **The map** (`js/map.js`) fits itself to the screen: `at` in `worlds/index.js` is all a world needs. A world opens when a neighbour has two rooms done, and wakes up in front of the player the next time the map is seen.
+- **The finale** (`js/finale.js`) begins by itself once every world is done, and the eye on the map plays it again. It flies out of the first dot's eye until only that dot is left, alone, as in room one. Then it is the player's move.
+- **Addresses:** `#walk-3`, `#map`, `#playground`. A world opened from the map sits on top of it in the browser's history, so Back goes to the map.

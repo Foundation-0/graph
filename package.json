@@ -1,0 +1,12 @@
+{
+  "name": "a-dot-went-for-a-walk",
+  "version": "1.0.0",
+  "description": "A playable introduction to graph theory.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node --test tests/*.test.js",
+    "play": "node tests/play/all.js"
+  }
+}
