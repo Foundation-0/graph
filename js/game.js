@@ -5,6 +5,7 @@ import { Letters } from './letters.js';
 import { Stage } from './stage.js';
 import { sound } from './sound.js';
 import { save } from './save.js';
+import * as two from './two.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('c'), ctx = canvas.getContext('2d', { alpha: false });
@@ -12,7 +13,8 @@ const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 
 export const g = {
   t: 0, speed: 1, s: 1, hw: 300, hh: 300, pal: null, pointer: null, gifts: [], scene: null, stage: null, layer: null, // layer: something covering the scene, e.g. a word being caught
-  sound, save, calm: false,
+  sound, save, calm: false, turn: 0, // turn: goes up whenever the room changes
+  two: false, hand: 0, // two people at this screen (js/two.js), and whose hand is moving just now
   // Fresh ground for a room. Returns the Stage (also g.stage).
   newStage(opts) { this.stage = new Stage(this, opts); return this.stage; },
   // u, v in -1..1 → units, inside the play area
@@ -45,7 +47,7 @@ export const g = {
   films: {},
   // Big springy letters over the scene for a moment.
   shout(str, { sec = 1.1, y = 0, color = PAPER, size = 170 } = {}) { const L = new Letters(str, Math.min(this.full.w * .86, 1000), this.full.h * .5, { top: size, color, line: this.pal.ink === INK ? INK : '#000' }); this.shouting = { L, y, t: 0, sec }; return this.wait(sec); },
-  clear() { const v = this.veil; if (v?.swap) { v.swap = null; v.t = .42 + v.hold; } /* somebody went elsewhere meanwhile */ this.jobs.clear(); this.bits = []; this.ghostly = null; this.shouting = null; this.layer = null; },
+  clear() { const v = this.veil; if (v?.swap) { v.swap = null; v.t = .42 + v.hold; } /* somebody went elsewhere meanwhile */ this.turn++; this.jobs.clear(); this.bits = []; this.ghostly = null; this.shouting = null; this.layer = null; },
   go(scene, ...args) { this.scene?.leave?.(); this.clear(); this.scene = scene; $('hud').hidden = true; $('b-nope').hidden = $('b-next').hidden = true; this.say(''); this.stage = null; scene.enter?.(...args); this.fitGround(); },
   setPal(p) { this.pal = p; this.fitGround(); },
   fitGround() { const c = this.pal?.ground ?? '#ffd400'; document.body.style.background = c; document.documentElement.style.setProperty('--ground', c); document.documentElement.style.setProperty('--pip', this.pal?.ink ?? INK); document.querySelector('meta[name=theme-color]').content = c; },
@@ -91,16 +93,16 @@ function pace(raw) {
 let last = 0, id = null; // id: the one finger we listen to
 function frame(now) {
   requestAnimationFrame(frame); if (document.hidden) { last = now; return; }
-  const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, 1 / 24) * g.speed * (g.rush && id !== null ? 3 : 1); // hold to hurry a proof along
+  const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, 1 / 24) * g.speed * (g.rush && (id !== null || (g.two && two.busy())) ? 3 : 1); // hold to hurry a proof along
   if (raw < .5) pace(raw); if (g.veil) curtain(g.veil, dt);
-  g.t += dt; boil.f = Math.floor(g.t * (g.calm ? 1.5 : 7)) % 997; boil.amp = g.calm ? .35 : 1;
+  if (g.two) two.update(Math.min(raw, 1 / 24)); g.t += dt; boil.f = Math.floor(g.t * (g.calm ? 1.5 : 7)) % 997; boil.amp = g.calm ? .35 : 1;
   const sub = Math.max(1, Math.ceil(dt / (1 / 50)));
   for (let i = 0; i < sub; i++) { for (const j of [...g.jobs]) if (g.jobs.has(j)) j.run(dt / sub); g.stage?.update(dt / sub); }
   g.scene?.update?.(dt);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.setLineDash([]); ctx.fillStyle = g.pal.ground; ctx.fillRect(0, 0, canvas.width, canvas.height);
   const k = g.dpr * g.s; ctx.setTransform(k, 0, 0, k, g.ox * g.dpr, g.oy * g.dpr);
   if (g.layer) { g.layer.update?.(dt); g.layer.draw(ctx, g.t); } else g.scene?.draw?.(ctx, g.t);
-  drawBits(dt); drawGhost(dt);
+  drawBits(dt); drawGhost(dt); if (g.two) two.draw(ctx);
   const S = g.shouting; if (S) { S.t += dt; S.L.update(dt, null); const out = clamp((S.t - S.sec) / .25); S.L.draw(ctx, 0, S.y, { alpha: 1 - out, scale: 1 + out * .4 }); if (out >= 1) g.shouting = null; }
   const v = g.veil; if (v) { ctx.globalAlpha = v.a; ctx.fillStyle = v.color; ctx.beginPath(); ctx.arc(v.x, v.y, v.r, 0, TAU); ctx.fill(); if (v.a === 1) { ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.stroke(); } ctx.globalAlpha = 1; }
 }
@@ -110,17 +112,18 @@ export function start(first) {
   const n = document.createElement('canvas'); n.width = n.height = 180; const c = n.getContext('2d'), d = c.createImageData(180, 180); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random(); d.data[i] = d.data[i + 1] = d.data[i + 2] = v > .5 ? 255 : 0; d.data[i + 3] = Math.random() ** 3 * 255; } c.putImageData(d, 0, 0); $('grain').style.backgroundImage = `url(${n.toDataURL()})`;
   addEventListener('resize', () => g.resize()); g.resize();
   const who = () => g.layer ?? g.scene;
-  canvas.addEventListener('pointerdown', e => { if (id !== null || e.button > 0) return; e.preventDefault(); canvas.focus({ preventScroll: true }); id = e.pointerId; try { canvas.setPointerCapture(id); } catch { /* fine */ } g.pointer = g.unit(e); if (g.veil) return; g.ghostly = null; who()?.down?.(g.pointer); });
-  canvas.addEventListener('pointermove', e => { if (id !== null && e.pointerId !== id) return; const L = e.getCoalescedEvents?.().slice(-6); for (const q of L?.length ? L : [e]) { g.pointer = g.unit(q); who()?.move?.(g.pointer); } });
+  canvas.addEventListener('pointerdown', e => { if (e.button > 0 || (id !== null && !g.two)) return; e.preventDefault(); canvas.focus({ preventScroll: true }); if (g.two) { try { canvas.setPointerCapture(e.pointerId); } catch { /* fine */ } return two.down(e); } id = e.pointerId; try { canvas.setPointerCapture(id); } catch { /* fine */ } g.pointer = g.unit(e); if (g.veil) return; g.ghostly = null; who()?.down?.(g.pointer); });
+  canvas.addEventListener('pointermove', e => { const pair = g.two && e.pointerId !== id; if (id !== null && e.pointerId !== id && !pair) return; const L = e.getCoalescedEvents?.().slice(-6); for (const q of L?.length ? L : [e]) { if (pair) { two.move(e, g.unit(q)); continue; } g.pointer = g.unit(q); who()?.move?.(g.pointer); } });
   // lost: the phone took the finger away (a call, a system swipe, a palm). Put things down where they were last seen, but do not count it as a touch.
-  const up = (e, lost) => { if (e.pointerId !== id) { if (id === null && e.pointerType !== 'mouse') g.pointer = null; return; } id = null; const p = lost ? g.pointer : g.unit(e); if (lost) g.stage?.cancel(); if (p && !(lost && g.layer)) who()?.up?.(p); if (e.pointerType !== 'mouse') g.pointer = null; };
-  canvas.addEventListener('pointerup', e => up(e)); for (const k of ['pointercancel', 'lostpointercapture']) canvas.addEventListener(k, e => up(e, true)); canvas.addEventListener('pointerleave', () => { if (id !== null) return; g.pointer = null; if (g.stage) g.stage.lastP = null; });
+  const up = (e, lost) => { if (e.pointerId !== id) { if (g.two) return two.up(e, lost); if (id === null && e.pointerType !== 'mouse') g.pointer = null; return; } id = null; const p = lost ? g.pointer : g.unit(e); if (lost) g.stage?.cancel(); if (p && !(lost && g.layer)) who()?.up?.(p); if (e.pointerType !== 'mouse') g.pointer = null; };
+  canvas.addEventListener('pointerup', e => up(e)); for (const k of ['pointercancel', 'lostpointercapture']) canvas.addEventListener(k, e => up(e, true)); canvas.addEventListener('pointerleave', () => { if (g.two) return two.leave(); if (id !== null) return; g.pointer = null; if (g.stage) g.stage.lastP = null; });
   // This is a toy, not a page: no menus, magnifying glasses, double-tap zoom or pull-to-refresh under the finger.
   canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault()); Object.assign(document.documentElement.style, { touchAction: 'manipulation', overscrollBehavior: 'none' });
   // Phones only let sound begin when a finger is lifted, others already when it lands. Ask every time.
   for (const k of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(k, () => sound.unlock(), { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => sound.rest(document.hidden));
-  addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || g.veil) return; if (e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' ')) return; if ((g.layer ?? g.scene)?.key?.(e.key)) { g.ghostly = null; e.preventDefault(); } });
+  addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || g.veil) return; if (e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' ')) return; if (g.two && two.key(e)) { e.preventDefault(); return; } if ((g.layer ?? g.scene)?.key?.(e.key)) { g.ghostly = null; e.preventDefault(); } });
+  addEventListener('keyup', e => { if (g.two) two.keyup(e); }); addEventListener('blur', () => { if (g.two) two.drop(); });
   document.addEventListener('click', e => { if (e.detail && e.target.closest?.('#hud, #foot, #b-mute')) canvas.focus({ preventScroll: true }); }); // so the keyboard goes back to the game
   const mute = () => { sound.mute(save.muted); $('b-mute').setAttribute('aria-pressed', save.muted); }; mute();
   $('b-mute').onclick = () => { save.muted = !save.muted; import('./save.js').then(m => m.keep()); sound.unlock(); mute(); };

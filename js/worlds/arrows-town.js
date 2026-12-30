@@ -152,7 +152,7 @@ export function town(g) {
   return {
     get nope() { return phase === 2 ? { truth: true, proof, after: { say: 'a loop can go round. a lone street cannot.', words: ['strong'] } } : { truth: false, tease: phase === 1 ? 'it can be done. nobody has to be lost.' : 'wait. look.' }; },
     update, hint, resize() { lay(); bend(); leans = N.map(lean); folk.forEach(p => { if (p.mode === 'in') home(p); }); if (parade) { let s = 0; for (const l of parade.legs) { const P = S.pts(l.e); l.s = s; l.len = P.reduce((q, x, k) => k ? q + dist(x, P[k - 1]) : 0, 0); s += l.len; } parade.s *= s / parade.total; parade.total = s; } },
-    up() { const P = S.press; if (P?.e && P.moved) { S.press = null; if (!S.locked) S.on.tapEdge(P.e); return true; } }, // a street dragged round is a street turned
+    both: true, up() { const P = S.press; if (P?.e && P.moved) { S.press = null; if (!S.locked) S.on.tapEdge(P.e); return true; } }, // a street dragged round is a street turned
     under(c) { const k = size(); for (const [col, dy] of [['#5cc3ec', 26], ['#a8eaff', 0]]) { c.fillStyle = col; c.beginPath(); for (const n of N) { const r = (88 + hash(n.i, 4) * 12) * k; c.moveTo(n.x + r, n.y + dy); c.arc(n.x, n.y + dy, r, 0, TAU); } for (const e of S.edges) if (e.inner !== undefined) { const m = { x: (e.a.x + e.b.x) / 2, y: (e.a.y + e.b.y) / 2 }, r = (104 + hash(e.note, 3) * 14) * k; c.moveTo(m.x + r, m.y + dy); c.arc(m.x, m.y + dy, r, 0, TAU); } c.fill(); } },
     over(c, t) { for (const p of folk.filter(p => p.mode === 'pile' && p.tryq < 0).sort((a, b) => a.slot - b.slot)) person(c, p, t); },
   };

@@ -22,6 +22,7 @@ const NAMES = ['path', 'ring', 'star', 'wheel', 'grid', 'binary tree', 'cube', '
 const VOICES = [{ every: 1, hat: '#ff4f9a' }, { every: 2, hat: '#3f6bff' }, { every: 4, hat: '#ff7a1f' }, { every: 3, hat: '#00b8a9' }, { every: 2, off: 1, hat: '#ffd400' }, { every: 8, hat: '#9a5cf0' }];
 
 const scene = {
+  hands: true, // with two people here, the arrow keys are somebody's hand (js/two.js)
   // ── coming and going
   enter(w) {
     this.live = true; this.w = w; this.tool = 'pencil'; this.F = {}; this.known = {}; this.job = null; this.act = null; this.last = null; this.past = []; this.next = []; this.song = this.song ?? { bpm: 104, size: 3 }; this.song.on = false; this.want = null; this.fall = []; this.quiet = 0; this.tick = 0; g.setPal(w.pal);

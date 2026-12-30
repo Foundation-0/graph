@@ -73,6 +73,7 @@ export function rope(ctx, pts, { color = PAPER, w = 7, line = INK, edge = 3.5, s
   return P;
 }
 export function eye(ctx, x, y, r, look = { x: 0, y: 0 }, lid = 0, white = '#fff', ink = INK) {
+  look ??= { x: 0, y: 0 }; // null: there is no finger to look at
   // lid: 0 open … 1 shut
   if (lid > .85) { ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.5, r * .3); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, y - r * .3, r * .8, .25 * Math.PI, .75 * Math.PI); ctx.stroke(); return; }
   ctx.fillStyle = white; ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.2, r * .22);
@@ -111,9 +112,9 @@ export const mix = (a, b, f) => {
 };
 let HAND;
 // A little pointing hand: how the game shows a move without words.
-export function hand(ctx, x, y, s, down = 0) {
+export function hand(ctx, x, y, s, down = 0, fill = PAPER) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(-.35 - down * .1); ctx.scale(s * (1 - down * .1), s * (1 - down * .1));
   const P = HAND ??= new Path2D('M-6 2 C-8 -4 6 -5 6 2 L7 24 C12 18 20 20 20 27 C27 24 33 28 32 34 C38 33 42 38 41 44 L39 62 C36 78 8 80 0 68 L-17 46 C-22 38 -12 32 -6 40 Z');
-  print(ctx, P, { fill: PAPER, lw: 3.5, off: 0 });
+  print(ctx, P, { fill, lw: 3.5, off: 0 });
   ctx.restore();
 }
