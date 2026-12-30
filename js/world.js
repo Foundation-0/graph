@@ -3,7 +3,7 @@ import { g, drift } from './game.js';
 import { sound } from './sound.js';
 import { hero } from './critter.js';
 import { finish, add, mark, count, roomDone, worldDone, save, keep, url } from './save.js';
-import { ease, clamp, lerp } from './util.js';
+import { ease, clamp, lerp, dist } from './util.js';
 import { blob, print } from './ink.js';
 import { Letters } from './letters.js';
 import { worlds } from './worlds/index.js';
@@ -20,19 +20,20 @@ const worn = keep => WORN.map(id => worlds[id]).filter(w => w?.gift && keep(w)).
 const outfit = keep => Object.assign(worn(w => keep(w) && !save.look.off.includes(w.id)), { who: WHO[save.look.who], pet: worlds[save.look.pet]?.pet });
 export const wear = () => { g.gifts = outfit(worldDone); sound.voice = save.look.voice; take(save.look.pen); };
 
+const TRIES = 3, FIRST = ['', 'one more try of your own first.', 'two more tries of your own first.', 'three tries of your own first.']; // the pointing hand waits for this many touches, and after it has helped, for as many again
 export const world = {
   enter(w, i = 0, { hello = i === 0 } = {}) { this.w = w; this.help = false; if (!w.guest) { save.at = w.id; keep(); } $('hud').hidden = false; wear(); this.room(i, hello); },
   leave() { tally(null); this.i = -1; this.due = this.ringing = g.rush = false; sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; this.level = null; },
   room(i, hello) {
-    const { w } = this; g.clear(); if (i !== this.i || this.won) { this.help = false; this.came = g.t; } /* beginning again is not a way to forget the hand, unless it is solved already */ this.i = i; this.touches = 0; this.since = g.t; tally(null); this.won = this.ringing = g.rush = false; this.next = null; g.setPal(w.pal); sound.scale = w.scale ?? [0, 2, 4, 7, 9]; sound.root = w.root ?? 50; g.seed = i * 31 + w.id.length * 7;
+    const { w } = this; g.clear(); if (i !== this.i || this.won) { this.help = false; this.came = g.t; this.tries = 0; this.last = null; } /* beginning again is not a way to forget the hand, unless it is solved already */ this.i = i; this.touches = 0; this.since = g.t; tally(null); this.won = this.ringing = g.rush = false; this.next = null; g.setPal(w.pal); sound.scale = w.scale ?? [0, 2, 4, 7, 9]; sound.root = w.root ?? 50; g.seed = i * 31 + w.id.length * 7;
     $('b-next').hidden = $('b-nope').hidden = true; g.say(''); g.stage = null; this.level = null;
-    const L = w.rooms[i](g) ?? {}; this.level = L; $('b-nope').hidden = !L.nope; $('b-hint').hidden = !L.hint; this.pips(); url(`#${w.id}-${i + 1}`);
+    const L = w.rooms[i](g) ?? {}; this.level = L; $('b-nope').hidden = !L.nope; $('b-hint').hidden = !L.hint; this.lock(); this.pips(); url(`#${w.id}-${i + 1}`);
     if (hello) g.shout(w.name, { sec: 1 });
   },
   pips() { const { w, i } = this; $('pips').replaceChildren(...w.rooms.map((_, k) => { const b = document.createElement('button'), done = roomDone(w.id, k); b.className = done ? marksOf(save, w.id, k) === 7 ? 'done full' : 'done' : ''; if (k === i) b.setAttribute('aria-current', 'step'); b.disabled = !(done || k === i || save.open || (k && roomDone(w.id, k - 1))); b.setAttribute('aria-label', `Room ${k + 1}${done ? ', solved' : ''}`); b.onclick = () => g.iris(0, 0, w.pal.ground, () => this.room(k)); return b; })); },
   // A room calls g.win() when it is solved. say: closing line. words: ids to catch. quiet: skip the cheering.
   win({ say, words = [], quiet = false } = {}) {
-    if (this.won) return; this.won = true; const more = words.filter(id => add('words', id)), { w, i } = this, last = i === w.rooms.length - 1, was = worldDone(w); finish(w.id, i); g.ghost(null);
+    if (this.won) return; this.won = true; this.lock(); const more = words.filter(id => add('words', id)), { w, i } = this, last = i === w.rooms.length - 1, was = worldDone(w); finish(w.id, i); g.ghost(null);
     const { n: used, par, of } = this.level.count?.() ?? { n: this.touches, par: this.par }, bits = FOUND | (this.help ? 0 : OWN) | (used <= par ? NEAT : 0), fresh = mark(w.id, i, bits, used), news = { id: w.id, room: i, bits, touches: used, // a room may count something else than touches: count: () => ({ n, par, of })
       secs: g.t - this.since, stayed: g.t - this.came, fresh }; this.pips(); w.won?.(marksOf(save, w.id, i));
     if (w.guest); else if (this.help) { save.tally.streak = 0; keep(); } else if (fresh & OWN) count('streak');
@@ -53,14 +54,24 @@ export const world = {
     if (N.truth === null) { sound.noise(.08, 240, .3); tell('bell', { truth: null }); if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); await g.wait(1); g.rush = true; await N.proof?.(g); this.ringing = g.rush = false; if (at === this.level) this.win(N.after ?? {}); return; } // a question nobody has answered: the bell makes no sound
     sound.bell();
     if (N.truth) { if (g.stage) { g.stage.locked = true; g.stage.press = null; } g.say(''); if (!this.w.guest) { add('bells', `${this.w.id}-${this.i + 1}`); tell('bell', { truth: true }); } await g.shout('nope!', { sec: .9 }); g.rush = true; await N.proof?.(g); this.ringing = g.rush = false; if (at === this.level) this.win(N.after ?? {}); }
-    else { if (!this.w.guest) tell('bell', { truth: false, n: count('wolf') }); await g.shout('hmm', { sec: .5 }); this.ringing = false; g.say(N.tease ?? 'it can be done. promise.'); $('b-nope').hidden = this.won; }
+    else { if (!this.w.guest) tell('bell', { truth: false, n: count('wolf') }); await g.shout('hmm', { sec: .5 }); this.ringing = false; this.tried(); g.say(N.tease ?? 'it can be done. promise.'); $('b-nope').hidden = this.won; }
   },
-  hint() { if (this.ringing || g.layer) return; const h = this.level?.hint?.(); if (h?.length) { if (!this.won) this.help = true; g.ghost(h); } else g.stage?.nodes.forEach((n, i) => { if (i < 40) g.stage.boop(n, .6); }); /* nothing to show: at least a wobble */ },
+  // How many more tries before the hand will point. The button shows them as three dots that fill up.
+  get wait() { return this.won ? 0 : Math.max(0, TRIES - this.tries); },
+  lock() { const n = this.wait, b = $('b-hint'); b.dataset.wait = n; b.setAttribute('aria-disabled', n > 0); b.setAttribute('aria-label', n ? `Show me a move. Not yet: ${n} more ${n === 1 ? 'try' : 'tries'}` : 'Show me a move'); },
+  notyet() { // says so for a moment, and then again what it said before
+    const b = $('b-hint'), el = $('say'), str = FIRST[this.wait]; if (!FIRST.includes(el.textContent)) this.line = el.textContent; const was = this.line; sound.no(); b.classList.remove('shut'); void b.offsetWidth; b.classList.add('shut'); g.say(str); const n = this.nags = (this.nags ?? 0) + 1; g.after(2.4, () => { if (n === this.nags && el.textContent === str) g.say(was); });
+  },
+  hint() { if (this.ringing || g.layer) return; if (this.wait) return this.notyet(); const h = this.level?.hint?.(); if (h?.length) { if (!this.won) { this.help = true; this.tries = 0; this.lock(); } g.ghost(h); } else g.stage?.nodes.forEach((n, i) => { if (i < 40) g.stage.boop(n, .6); }); /* nothing to show: at least a wobble */ },
   update(dt) { if (!g.layer) this.level?.update?.(dt); },
   draw(ctx, t) { const { w, level: L } = this; w.backdrop ? w.backdrop(ctx, g.full, t, w.pal) : drift(ctx, g.full, t, w.pal, w.id.length); L?.under?.(ctx, t); g.stage?.draw(ctx); L?.over?.(ctx, t); },
   touch() { if (!this.won && !this.ringing) this.touches++; },
-  down(p) { this.touch(); if (this.level?.down?.(p) !== true) g.stage?.down(p); }, move(p) { if (this.level?.move?.(p) !== true) g.stage?.move(p); }, up(p) { if (this.level?.up?.(p) !== true) g.stage?.up(p); },
-  key(k) { if (k === 'Escape' && !(g.stage?.carry || g.stage?.sel || g.stage?.cursor)) { this.home(); return true; } if (k === 'Enter' && this.next && !g.stage?.cursor) { this.next(); return true; } if (k === 'n' && !$('b-nope').hidden) { this.nope(); return true; } if (k === 'Enter' || k === ' ') this.touch(); return this.level?.key?.(k) || this.grow(k) || g.stage?.key(k); },
+  // One more try. Drumming on one spot is a single try, however long it goes on.
+  tried(p) { if (this.won || this.ringing) return; const l = this.last, t = performance.now(); this.last = { p, t }; /* real time: the game's own clock is slow where the machine is */ if (p && l?.p && t - l.t < 1e3 && dist(p, l.p) < 40) return; this.tries++; this.lock(); },
+  // Was that touch an attempt at something? A finger on bare ground is not, unless bare ground does something here, or the room looks after its own touching and nobody can tell.
+  meant() { const S = g.stage, L = this.level ?? {}; if (!S || L.down || L.move || L.up || S.on.move) return true; const P = S.press; return !S.locked && !!P && !!(P.n || P.e || S.opts.cut || S.on.tapEmpty); },
+  down(p) { this.touch(); const own = this.level?.down?.(p) === true; if (!own) g.stage?.down(p); if (own || this.meant()) this.tried(p); }, move(p) { if (this.level?.move?.(p) !== true) g.stage?.move(p); }, up(p) { if (this.level?.up?.(p) !== true) g.stage?.up(p); },
+  key(k) { if (k === 'Escape' && !(g.stage?.carry || g.stage?.sel || g.stage?.cursor)) { this.home(); return true; } if (k === 'Enter' && this.next && !g.stage?.cursor) { this.next(); return true; } if (k === 'n' && !$('b-nope').hidden) { this.nope(); return true; } if (k === 'Enter' || k === ' ') { this.touch(); const n = g.stage?.cursor; this.tried({ x: n?.x ?? 0, y: n?.y ?? 0 }); } return this.level?.key?.(k) || this.grow(k) || g.stage?.key(k); },
   // By keyboard: a chosen dot, and an arrow towards nobody, pulls out a line with somebody new on it.
   grow(k) {
     const S = g.stage, a = S?.sel, D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; if (!D || !a || !S.opts.birth || !S.opts.link || S.locked) return false;
