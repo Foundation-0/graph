@@ -68,10 +68,13 @@ function drawBits(dt) {
   g.bits = g.bits.filter(b => b.t < b.life);
 }
 function drawGhost(dt) {
-  const G = g.ghostly; if (!G) return; G.t += dt; const S = G.steps[G.i], q = p => typeof p === 'function' ? p() : p, a = q(S.from), b = q(S.to ?? S.from), T = 1.9;
-  const f = G.t / T, m = ease.inOut(clamp((f - .22) / .5)), x = lerp(a.x, b.x, m), y = lerp(a.y, b.y, m), down = f > .16 && f < .78 ? 1 : 0;
+  const G = g.ghostly; if (!G) return; G.t += dt; const S = G.steps[G.i], f = G.t / 1.9; ghostHand(S, f); if (S.and) ghostHand(S.and, f); // and: what the other one does meanwhile
+  if (f >= 1) { G.t = 0; G.i = (G.i + 1) % G.steps.length; }
+}
+function ghostHand(S, f) { // k: whose hand it is, if that matters
+  const q = p => typeof p === 'function' ? p() : p, a = q(S.from), b = q(S.to ?? S.from), m = ease.inOut(clamp((f - .22) / .5)), x = lerp(a.x, b.x, m), y = lerp(a.y, b.y, m), down = f > .16 && f < .78 ? 1 : 0;
   ctx.globalAlpha = clamp(Math.min(f * 8, (1 - f) * 8)); if (down) { ctx.strokeStyle = g.pal.ink; ctx.lineWidth = 4; if (S.to) { ctx.setLineDash([3, 13]); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]); } else { ctx.beginPath(); ctx.arc(x, y, 14 + (f - .16) * 60, 0, TAU); ctx.stroke(); } }
-  hand(ctx, x, y + 6, .95, down); ctx.globalAlpha = 1; if (f >= 1) { G.t = 0; G.i = (G.i + 1) % G.steps.length; }
+  hand(ctx, x, y + 6, .95, down, two.COLORS[S.k]); ctx.globalAlpha = 1;
 }
 // Quiet scenery used when a world draws none: a few enormous shapes, drifting.
 export function drift(ctx, F, t, pal, seed = 1) {

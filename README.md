@@ -38,6 +38,8 @@ The map is itself a graph. Finishing rooms wakes up the worlds next door and flo
 **Two people, one screen.** Press the two dots at the top of the map, sit down next to each other, and play anything in here together:
 a finger each on a phone or tablet, or the mouse for one and the arrow keys (with enter or space to touch) for the other. Where a room
 allows it you can both hold something at the same time. In the others one hand moves at a time, and the second one waits for its turn.
+There is also a **table for two**, with seven rooms that nobody can play alone: lines that only hold while both of you hold on, bridges for two
+walkers, two who can only step at the same moment, and doors that stay open as long as somebody stands on the plate.
 
 Nothing can be lost and nothing is graded, but the dot does keep count. It is made of **ink**, and finding things out makes
 more of it: three drops in every room (you got there · nobody showed you how · in few touches), and more for words, bells
@@ -84,6 +86,7 @@ To look without playing everything first: press the key on the map (*every door 
 | `js/stage.js` | a graph you can touch |
 | `js/ink.js`, `critter.js`, `letters.js`, `sound.js` | how it looks and sounds |
 | `js/two.js` | two people at one screen: whose hand is whose, and whose turn it is |
+| `js/duet/` | the table for two and its rooms. `boards.js` and `maths.js`: what can be solved, no drawing |
 | `js/game.js`, `world.js`, `map.js`, `title.js`, `finale.js`, `words.js`, `save.js` | clock, rooms, map, beginning, end, cabinet of words, memory |
 | `js/worlds/<id>.js` | one file per world, with helpers beside it |
 | `js/score.js`, `stickers.js`, `looks.js` | what counts, what can be earned, what can be worn: plain lists, no drawing |
