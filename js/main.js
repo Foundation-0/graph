@@ -7,6 +7,7 @@ import { world, wear } from './world.js';
 import { openWords, close } from './words.js';
 import { sound } from './sound.js';
 import { start as sit } from './two.js';
+import { DUETS, play, table } from './duet/table.js';
 import { save, keep, url } from './save.js';
 import { dig, isDeep } from './deep/index.js';
 import { below, plane } from './deep/map.js';
@@ -27,7 +28,9 @@ g.finale = () => g.iris(0, 0, '#fbf6ea', () => g.go(finale));
 g.fall = (x = 0, y = 0) => save.fell ? g.iris(x, y, '#0b090d', () => g.go(below, isDeep(save.at) ? save.at : 'lamps')) : g.go(fall, { x, y });
 g.climb = () => { save.fell = true; keep(); /* whichever way one got there */ const h = map.N && map.hole; g.iris(h?.x ?? 0, h?.y ?? 0, map.paper.ground, () => g.go(map, null, { up: true })); };
 g.waken = () => g.iris(below.c.x, below.c.y, '#0b090d', () => g.go(waken));
-const front = () => g.go(title, () => { const fresh = !Object.keys(save.done).length; g.iris(0, 0, fresh ? worlds.dot.pal.ground : isDeep(save.at) ? '#0b090d' : map.paper.ground, () => { g.go(isDeep(save.at) ? below : map); if (fresh) g.open('dot', 0, { hello: false }); }); });
+// #table, #together-3: only for two, so whoever comes this way is two.
+const seated = () => { const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if (id !== 'table' && !DUETS[id]) return false; pair(true); if (DUETS[id]) play(id, Math.max(0, (+n || 1) - 1), { hello: false }); else if (g.scene !== table) g.go(table); return true; };
+const front = () => seated() || g.go(title, () => { const fresh = !Object.keys(save.done).length; g.iris(0, 0, fresh ? worlds.dot.pal.ground : isDeep(save.at) ? '#0b090d' : map.paper.ground, () => { g.go(isDeep(save.at) ? below : map); if (fresh) g.open('dot', 0, { hello: false }); }); });
 // #walk-3, #map, #playground-…, or nothing. Whatever was going on is dropped, a half-closed iris included.
 const at = () => location.hash.match(/^#([a-z]+)/)?.[1], route = () => { if (isDeep(at()) && !worlds[at()]?.rooms) return void dig().then(() => { if (isDeep(at())) worlds[at()] ? route() : front(); }); const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if ((id === 'map' && g.scene === map) || (id === 'deep' && g.scene === below) || (id === 'day' && g.scene === day)) return; g.veil = null; if (!$('words').hidden) close(false); closeAlbum(false); worlds[id]?.pal ? g.open(id, Math.max(0, (+n || 1) - 1), { hello: false }) : id === 'map' ? g.go(map) : id === 'deep' && (save.fell || save.open) ? g.go(below) : id === 'day' ? g.go(day) : front(); };
 addEventListener('hashchange', route);
@@ -37,7 +40,8 @@ $('b-day').onclick = () => { sound.unlock(); g.iris(0, 0, day.ground, () => { ur
 $('b-up').onclick = () => { sound.unlock(); g.climb(); };
 $('b-end').onclick = () => { sound.unlock(); g.scene === below ? g.waken() : g.finale(); };
 // Two people? A finger each, or the mouse for one and the arrow keys for the other.
-$('b-two').onclick = () => { sound.unlock(); sit(!g.two); $('b-two').setAttribute('aria-pressed', g.two); g.two ? sound.chord([0, 4], .12) : sound.tick(); g.say(!g.two ? 'one is fine, too.' : matchMedia('(any-pointer: coarse)').matches ? 'two now. a finger each.' : 'two now. mouse for one, arrows and enter for the other.'); };
+function pair(on) { sit(on); $('b-two').setAttribute('aria-pressed', on); }
+$('b-two').onclick = () => { sound.unlock(); pair(!g.two); g.two ? sound.chord([0, 4], .12) : sound.tick(); if (g.two) { const b = $('b-two').getBoundingClientRect(), p = g.unit({ clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 }); return g.iris(p.x, p.y, table.ground, () => { url('#table', true); g.go(table); }); } g.say('one is fine, too.'); };
 const key = () => $('b-key').setAttribute('aria-pressed', save.open);
 $('b-key').onclick = () => { sound.unlock(); save.open = !save.open; keep(); key(); save.open ? sound.win() : sound.no(); g.say(save.open ? 'every door is open.' : 'doors open as you go.'); map.list(); map.pry(); }; key();
 

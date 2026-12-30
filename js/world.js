@@ -21,6 +21,7 @@ const outfit = keep => Object.assign(worn(w => keep(w) && !save.look.off.include
 export const wear = () => { g.gifts = outfit(worldDone); sound.voice = save.look.voice; };
 
 export const world = {
+  whose(p) { return this.level?.whose?.(p); },
   hands: true, // with two people here, the arrow keys are somebody's hand (js/two.js)
   // Can both of them hold something at once? Yes, where the Stage does all the touching. A room that listens to fingers itself says `both: true` if it remembers nothing between one touch and the next.
   get both() { const L = this.level, S = g.stage; return !!L && !!S && (L.both ?? S.both ?? !(L.down || L.move || L.up || S.on.move)); },
@@ -40,7 +41,7 @@ export const world = {
       secs: g.t - this.since, stayed: g.t - this.came, fresh, pair: together() }; this.pips(); w.won?.(marksOf(save, w.id, i));
     if (w.guest); else if (this.help) { save.tally.streak = 0; keep(); } else if (fresh & OWN) count('streak');
     if (!was && worldDone(w)) { this.due = true; if (w.pet) { save.look.pet = w.id; keep(); } } // a present is due: also to those who press again first
-    g.after(quiet ? .4 : 1, () => !g.layer && this.next && tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i] })); if (!w.guest) tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment
+    g.after(quiet ? .4 : 1, () => !g.layer && this.next && !w.home && tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i] })); if (!w.guest) tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment
     if (say) g.say(say); $('b-nope').hidden = true; if (!quiet) { sound.win(); g.stage?.cheer(); g.party(); }
     this.next = () => {
       this.next = null; g.ghost(null); $('b-next').hidden = true; const list = words.map(id => w.words.find(x => x.id === id)).filter(Boolean);
@@ -48,7 +49,7 @@ export const world = {
     };
     g.after(quiet ? .2 : .7, () => { $('b-next').hidden = false; });
   },
-  home() { g.toMap(save.at, this.w.guest); },
+  home() { this.w.home ? this.w.home() : g.toMap(save.at, this.w.guest); },
   get par() { return PAR[this.w.id]?.[this.i] ?? this.level?.par ?? Infinity; }, // how few touches count as neat
   // Ringing the bell: "this cannot be done".
   async nope() {

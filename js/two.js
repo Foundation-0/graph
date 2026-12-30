@@ -26,8 +26,8 @@ function lift(h, p, lost) {
 function turn(h) { const w = h.wait; h.wait = null; if (!w || g.veil || w.turn !== g.turn) return; if (!w.up) land(h, h.at); else if (now() - w.t < 900) { land(h, w.p); h.on = true; if (holds(h)) act(h, 'up', w.p); h.on = false; h.to = null; } }
 
 // ── fingers and the mouse. Everybody touches their own half first, along the long side of the screen.
-const half = p => +((g.tall ? p.y : p.x) > 0);
-export function down(e) { const p = g.unit(e), open = h => h.id === null && !h.on, h = e.pointerType === 'mouse' ? open(H[0]) && H[0] : [H[half(p)], H[1 - half(p)]].find(open); if (!h) return; h.id = e.pointerId; h.kind = e.pointerType === 'mouse' ? 'mouse' : 'touch'; press(h, p); }
+const half = p => +((g.tall ? p.y : p.x) > 0), owner = p => who()?.whose?.(p) ?? half(p); // a room may know better: what is touched there can belong to somebody
+export function down(e) { const p = g.unit(e), open = h => h.id === null && !h.on, h = e.pointerType === 'mouse' ? open(H[0]) && H[0] : [H[owner(p)], H[1 - owner(p)]].find(open); if (!h) return; h.id = e.pointerId; h.kind = e.pointerType === 'mouse' ? 'mouse' : 'touch'; press(h, p); }
 export function move(e, p) { const h = H.find(h => h.id === e.pointerId) ?? (e.pointerType === 'mouse' && H[0].id === null ? H[0] : null); if (!h) return; if (h.id === null) h.kind = 'mouse'; slide(h, p); }
 export function up(e, lost) { const h = H.find(h => h.id === e.pointerId); if (!h) return; h.id = null; lift(h, lost ? h.at : g.unit(e), lost); }
 export function leave() { const h = H[0]; if (h.id !== null || h.kind !== 'mouse') return; h.at = null; g.pointer = null; if (g.stage) g.stage.hands[0].lastP = null; }

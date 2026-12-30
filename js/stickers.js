@@ -22,6 +22,7 @@ export const STICKERS = [
   { id: 'mule', name: 'mule', say: 'you stayed until it gave in.', how: 'do not give up on a room for a long time.', on: 'win', when: d => d.stayed > 420 },
   { id: 'blink', name: 'blink', say: 'it was over before it began.', how: 'solve a room in seven seconds.', on: 'win', when: d => d.secs < 7 && d.touches > 0 },
   { id: 'pair', name: 'four hands', say: 'a line needs two.', how: 'solve a room with somebody next to you.', on: 'win', when: d => d.pair === true },
+  { id: 'table', name: 'a table for two', say: 'nobody got here alone.', how: 'finish every room for two, together.', on: 'duet', when: d => d.id === 'together' && d.done === true },
   { id: 'wardrobe', name: 'overdressed', say: 'fourteen presents, one dot.', how: 'finish every world on the paper map.', on: 'world map', when: (d, x) => upper(x).every(a => x.done(a.id)) },
   { id: 'dictionary', name: 'dictionary', say: 'every word up here, still wriggling.', how: 'catch every word on the paper map.', on: 'word map', when: (d, x) => words(upper)(x) },
   { id: 'eye', name: 'the big picture', say: 'a dot, in a map, in a dot.', how: 'colour in everything.', on: 'finale', when: () => true },
