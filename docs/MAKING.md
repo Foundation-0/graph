@@ -77,6 +77,11 @@ Run `SHOTS=/some/dir JOBS=1 ROOM=3 node tests/play/<id>.js`, and **look at the p
 - **`tell(what, news)`** (`js/feats.js`) spreads the news; **stickers** (`js/stickers.js`) listen. Pictures in `js/album-art.js`.
 - **Looks** (`js/looks.js`): who walks, what is left behind, what the map is drawn on, what a note is made of. Each has a `by`, mostly an amount of ink. Pictures in `js/wardrobe.js`. What the hero wears travels in `g.gifts` (`.who`, `.pet`), so anything that draws the hero draws all of it.
 
+## Remembering
+
+- `js/save.js` is all there is. Something new to remember goes into `tidy()`, which also decides what makes sense when it is read back.
+- The same memory travels in the suitcase (`js/luggage.js`). Tell `merge()` what happens when two memories meet: it must lose nothing, and doing it twice must change nothing.
+
 ## Between the worlds
 
 - **The map** (`js/map.js`) fits itself to the screen: `at` in `worlds/index.js` is all a world needs. A world opens when a neighbour has two rooms done, and wakes up in front of the player the next time the map is seen.

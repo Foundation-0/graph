@@ -1,7 +1,5 @@
 // What the dot remembers. Works without storage; then it just forgets.
-const KEY = 'a-dot-went-for-a-walk', list = x => Array.isArray(x) ? [...new Set(x.filter(s => typeof s === 'string'))] : [];
-let old; try { old = JSON.parse(localStorage.getItem(KEY)); } catch { /* fine */ }
-old = old && typeof old === 'object' ? old : {}; // anything may be in there: keep only what makes sense
+const KEY = 'a-dot-went-for-a-walk', BEFORE = KEY + '-before', list = x => Array.isArray(x) ? [...new Set(x.filter(s => typeof s === 'string'))] : [];
 // Some rooms were built later, between rooms that were already there. Whoever played before that keeps what they did: ticks and bells move along.
 const NEW = { trees: [1], disguises: [3], arrows: [1], pairs: [3], paint: [3], tangle: [4, 5], sixes: [0] };
 export const shift = (id, i) => (NEW[id] ?? []).reduce((k, at) => k + (k >= at), i);
@@ -9,8 +7,10 @@ export function older(o) {
   const done = Object.fromEntries(Object.entries(o.done ?? {}).map(([id, v]) => { if (!Array.isArray(v)) return [id, v]; const out = []; v.forEach((x, i) => { out[shift(id, i)] = x; }); return [id, [...out]]; }));
   return { ...o, done, bells: list(o.bells).map(b => { const [, id, k] = b.match(/^(\w+)-(\d+)$/) ?? []; return id ? `${id}-${shift(id, k - 1) + 1}` : b; }) };
 }
-if (old.v !== 2) old = older(old);
-export const save = {
+// Anything may be in there: keep only what makes sense, in the shape it has today. Also for what somebody carried here from elsewhere (js/luggage.js).
+export function tidy(old) {
+  old = old && typeof old === 'object' ? old : {}; if (old.v !== 2) old = older(old);
+  return {
   v: 2, // rooms as numbered since the late ones came
   done: Object.fromEntries(Object.entries(old.done ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(x => x === true)])),
   // 1 found the way, 2 nobody showed it, 4 in few touches. A bitmask per room (js/score.js)
@@ -21,8 +21,14 @@ export const save = {
   look: { who: 'dot', trail: 'none', paper: 'plain', voice: 'wood', pet: null, ...(old.look && typeof old.look === 'object' ? old.look : {}), off: list(old.look?.off) }, // what the dot looks like. off: presents left at home
   day: typeof old.day === 'string' ? old.day : null, fell: old.fell === true, woken: old.woken === true, // has been under the paper; has seen the end of it
   words: list(old.words), bells: list(old.bells), woke: list(old.woke), muted: old.muted === true, open: old.open === true, met: old.met === true, at: typeof old.at === 'string' ? old.at : 'dot',
-};
-export const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* fine */ } };
+  };
+}
+const recall = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+export const save = tidy(recall(KEY)); let moved = false;
+export const keep = () => { if (moved) return; try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* fine */ } };
+// Another memory in place of this one. The page has to be loaded again afterwards, and until then nobody writes over it. What was here is put aside. False: this browser does not let us remember anything.
+export function swap(next) { try { const text = JSON.stringify(next); localStorage.setItem(BEFORE, JSON.stringify(save)); localStorage.setItem(KEY, text); return moved = localStorage.getItem(KEY) === text; } catch { return false; } }
+export const before = () => { const b = recall(BEFORE); return b && tidy(b); };
 export const roomDone = (w, i) => !!save.done[w]?.[i];
 export const worldDone = w => !!w.rooms?.length && w.rooms.every((_, i) => roomDone(w.id, i));
 export function finish(w, i) { (save.done[w] ??= [])[i] = true; keep(); }

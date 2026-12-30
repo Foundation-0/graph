@@ -1,0 +1,20 @@
+/* The suitcase: a sheet over everything, with one picture and a few large buttons. */
+#suitcase { position: fixed; inset: 0; z-index: 6; overflow-y: auto; display: grid; padding: 66px 16px 28px; background: #7ed9ff; color: var(--ink); text-align: center; }
+#suitcase .lid { margin: auto; width: min(640px, 100%); }
+#suitcase canvas { display: block; width: min(420px, 100%); height: clamp(150px, 34vh, 260px); margin: 0 auto 4px; pointer-events: none; }
+#suitcase h1 { margin: 0; font-size: clamp(32px, 5.4vw, 50px); line-height: 1.04; font-weight: 800; text-wrap: balance; }
+#suitcase p { margin: 8px auto 0; font-size: 20px; text-wrap: balance; }
+#suitcase .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 18px; }
+#suitcase .row button, #suitcase .low button { min-height: 54px; padding: 8px 24px 11px; border: 3px solid var(--ink); border-radius: 26px 21px 28px 19px / 21px 28px 19px 26px; background: var(--paper); color: inherit; box-shadow: 4px 4px 0 var(--ink); font: inherit; font-weight: 800; font-size: 21px; cursor: pointer; transition: transform .12s; }
+#suitcase .row button:nth-child(2n) { border-radius: 20px 27px 19px 25px / 27px 20px 25px 19px; } #suitcase .row .yes { background: var(--hot); }
+#suitcase .row button:hover, #suitcase .low button:hover { transform: rotate(-1.5deg) scale(1.03); } #suitcase .row button:active, #suitcase .low button:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+#suitcase .note { min-height: 1.3em; margin-top: 14px; font-weight: 800; } #suitcase .note.in { animation: say .35s cubic-bezier(.2, 1.7, .5, 1); }
+#suitcase .low { margin-top: 10px; } #suitcase .low button { min-height: 46px; margin: 10px 5px 0; font-size: 18px; box-shadow: 3px 3px 0 var(--ink); }
+#suitcase .link { width: 100%; padding: 10px 14px; border: 3px solid var(--ink); border-radius: 14px; background: var(--paper); font: 16px/1.2 ui-monospace, monospace; }
+#suitcase .close { position: fixed; left: 12px; top: 10px; z-index: 1; }
+/* its handle, in the album */
+#album .top .pack { position: absolute; right: 74px; top: 10px; height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px 2px 11px; border: 3px solid var(--ink); border-radius: 24px 20px 26px 18px / 20px 26px 18px 24px; background: var(--paper); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); font-size: 18px; font-weight: 700; }
+#album .top .pack svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; } #album .top .pack:hover { background: var(--hot); }
+@media (min-width: 860px) and (max-width: 1240px) { #album .top .pack { width: 48px; padding: 0; justify-content: center; } #album .top .pack span { display: none; } }
+@media (max-width: 859px) { #album .top .pack { right: 60px; top: 8px; height: 44px; font-size: 17px; } #suitcase { padding-top: 60px; } #suitcase .close { left: 8px; top: 8px; } #suitcase p { font-size: 18px; } #suitcase .row { gap: 9px; } #suitcase .row button { font-size: 19px; padding: 7px 18px 10px; } }
+@media (max-width: 640px) { #album .top .pack { top: 8px; } }

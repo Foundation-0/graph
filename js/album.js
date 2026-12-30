@@ -20,6 +20,7 @@ import { isOpen, map } from './map.js';
 import { below, deepOpen } from './deep/map.js';
 import { BONE } from './deep/cut.js';
 import * as art from './album-art.js';
+import { open as openSuitcase } from './suitcase.js';
 
 const $ = id => document.getElementById(id), finished = id => worldDone(worlds[id] ?? {}), { look } = save;
 for (const kind of ['who', 'trail', 'paper', 'voice']) if (!LOOKS.some(l => l.kind === kind && l.id === look[kind])) look[kind] = LOOKS.find(l => l.kind === kind).id; // nobody can wear what is not in the wardrobe
@@ -148,7 +149,7 @@ function head() {
   const { top, n } = A, L = LOOKS.filter(l => l.by.ink > n).sort((a, b) => a.by.ink - b.by.ink).slice(0, 3), h = make('h1'), jar = make('button', 'jar'), road = make('div', 'road'); A.road = L; A.num = make('span', '', A.shown); h.append(A.num, n === 1 ? ' drop of ink' : ' drops of ink'); h.setAttribute('aria-label', `${n} drops of ink`);
   A.sheet = make('canvas', 'sheet'); A.sheet.setAttribute('aria-hidden', 'true'); jar.setAttribute('aria-label', 'The ink bottle. Give it a shake'); jar.onpointermove = e => { const r = jar.getBoundingClientRect(); A?.sea.kick(((e.clientX - r.x) / r.width - .5) * 1.8, clamp(Math.abs(e.movementX ?? 0) * 3, 0, 34)); }; let shaken = 0; jar.onclick = () => { A.sea.slosh(); sound.pop(2); sound.slide([240, 520, 180, 330], .4, .16); shaken++; if (shaken % 5 === 0) speak('', ['it does not make more of it.', 'it is getting seasick.', 'that was somebody.'][(shaken / 5 - 1) % 3]); };
   L.forEach(l => { const b = make('button'), s = make('span'); s.innerHTML = DROP; s.append(l.by.ink); b.append(s); b.setAttribute('aria-label', `something that falls out at ${l.by.ink} drops`); b.onclick = () => { sound.tick(); b.pop = performance.now(); speak('', `falls out at ${l.by.ink}. ${l.by.ink - A.n} to go.`, (c, t) => show(c, l, t, { have: false })); }; road.append(b); });
-  const p = make('p', '', !n ? 'an empty bottle. go and find something out.' : L.length ? 'it comes from finding things out. it never dries.' : 'it comes from finding things out. nothing is left in there but ink.'); top.replaceChildren(A.sheet, jar, h, p, road); road.hidden = !L.length; top.classList.toggle('last', !L.length);
+  const p = make('p', '', !n ? 'an empty bottle. go and find something out.' : L.length ? 'it comes from finding things out. it never dries.' : 'it comes from finding things out. nothing is left in there but ink.'); const take = make('button', 'pack'); take.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 14h28v19H6ZM14 14V8h12v6M13 14v19M27 14v19"/></svg><span>take it with you</span>'; take.setAttribute('aria-label', 'Take it with you: save everything, or bring it here'); take.onclick = () => openSuitcase({ from: take }); top.replaceChildren(A.sheet, take, jar, h, p, road); road.hidden = !L.length; top.classList.toggle('last', !L.length);
 }
 function stage(t) {
   const { top, sheet, dark, sea } = A, W = top.clientWidth, H = top.clientHeight, d = Math.min(2, devicePixelRatio || 1); if (sheet.width !== Math.round(W * d) || sheet.height !== Math.round(H * d)) { sheet.width = Math.round(W * d); sheet.height = Math.round(H * d); } const c = sheet.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
