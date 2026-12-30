@@ -14,7 +14,7 @@ export async function open(hash = '', { width = 1280, height = 800, touch = fals
   // Another world being broken is not this playthrough's problem; its own playthrough will say so.
   const other = m => { const w = m.match(/world "(\w+)" would not wake/)?.[1]; return w ? w !== mine : /Failed to load resource/.test(m); };
   page.on('pageerror', e => errors.push(String(e.stack ?? e))); page.on('console', m => { if (m.type() === 'error' && !other(m.text())) errors.push(m.text()); });
-  await page.goto(`http://localhost:${port}/${hash}`); await page.waitForFunction(() => globalThis.dot?.g.scene); await page.evaluate(([s, pen]) => { dot.g.speed = s; if (pen) dot.g.save.look.pen = pen; }, [speed, process.env.PEN]);
+  await page.goto(`http://localhost:${port}/${hash}`); await page.waitForFunction(() => globalThis.dot?.g.scene); await page.evaluate(async ([s, pen]) => { dot.g.speed = s; if (!pen) return; dot.g.save.look.pen = pen; const { PENS, take } = await import('/js/pens.js'), hand = (await import('/js/ink.js')).pen; take(pen); /* the room is there already, and drawn with the old one */ if (!PENS[pen] || hand.line !== (PENS[pen].line ?? null)) throw Error('not drawing with ' + pen); }, [speed, process.env.PEN]);
   const me = {
     page, errors,
     // expr: a function (as source) run in the page that returns a point {x, y} in game units, or a node

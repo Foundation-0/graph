@@ -36,9 +36,10 @@ The map is itself a graph. Finishing rooms wakes up the worlds next door and flo
 | your turn | an empty page where any graph you draw can be asked questions |
 
 Nothing can be lost and nothing is graded, but the dot does keep count. It is made of **ink**, and finding things out makes
-more of it: three drops in every room (you got there · nobody showed you how · in few touches), and more for words, bells and
-whole worlds. A full bottle tips over and something falls out: somebody else to walk as, something to leave behind, something
-else to draw all the lines and dots with, other paper under the map, another voice. **Stickers** are for things worth having done. Some say how. Some only hum.
+more of it: three drops in every room (you got there · nobody showed you how · in few touches), and more for words, bells
+and whole worlds. A full bottle tips over and something falls out: somebody else to walk as, something to leave behind,
+something else to draw all the lines and dots with, other paper under the map, another voice. **Stickers** are for things
+worth having done. Some say how. Some only hum.
 
 There is also a **page of the day**: one small puzzle, the same one for everybody, new at midnight. The hard part is
 knowing when to stop, so you ring the bell when you think nobody can do better.

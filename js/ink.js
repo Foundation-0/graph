@@ -67,7 +67,7 @@ export function rope(ctx, pts, { color = PAPER, w = 7, line = INK, edge = 3.5, s
   let x = pts[0].x, y = pts[0].y; if (k) { x += k * hash(seed, 0, boil.f); y += k * hash(seed, 1, boil.f); } P.moveTo(x, y); // smooth(wobbly(pts)), in one go
   for (let i = 1; i < n; i++) { let u = pts[i].x, v = pts[i].y; if (k) { u += k * hash(seed, i * 2, boil.f); v += k * hash(seed, i * 2 + 1, boil.f); } if (i > 1) P.quadraticCurveTo(x, y, (x + u) / 2, (y + v) / 2); x = u; y = v; }
   P.lineTo(x, y);
-  if (pen.line && line && edge && color && !dash && n > 1) { pen.line(ctx, P, pts, { color, w, line, edge, seed }); return P; }
+  if (pen.line && line && edge && color && !dash && n > 1) { pen.line(ctx, P, pts, { color, w, line, edge, seed, amp: k }); return P; }
   ctx.lineCap = cap; ctx.lineJoin = 'round';
   if (dash) ctx.setLineDash(dash);
   if (line && edge) { ctx.strokeStyle = line; ctx.lineWidth = w + edge * 2; ctx.stroke(P); }

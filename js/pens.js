@@ -1,13 +1,15 @@
 // What lines and dots are drawn with. Names and prices are in js/looks.js; `pen` in js/ink.js is whichever is in the hand just now.
 // A pen changes how something is drawn, never what it says: the colour, the width, the outline, whether a line is whole or broken, and the face all stay.
-//   line(ctx, P, pts, { color, w, line, edge, seed })   P: the path, pts: the points it came from. In place of the usual two strokes
+//   line(ctx, P, pts, { color, w, line, edge, seed, amp })   P: the path, already wobbled. pts: the points it came from, not yet. In place of the usual two strokes
 //   dot(ctx, B, { r, color, line, lw, seed, shape })    B: the body, round 0,0. The face goes on top
 //   still: this one does not wobble
 import { TAU, clamp, hash, lerp } from './util.js';
-import { INK, PAPER, SHAPES, mix, pen, print } from './ink.js';
+import { INK, PAPER, SHAPES, boil, mix, pen, print } from './ink.js';
 
-const hex = c => /^#[0-9a-f]{6}$/i.test(c), tint = (a, b, f) => hex(a) ? mix(a, b, f) : a, seen = new Map();
-const light = c => { if (!seen.has(c)) { const [r, g, b] = hex(c) ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255) : [1, 1, 1]; seen.set(c, .3 * r + .59 * g + .11 * b > .62); } return seen.get(c); };
+// #rgb, #rgba, #rrggbb and #rrggbbaa as [the colour without its alpha, the alpha]. null: not one of those.
+const six = c => { if (!/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(c)) return null; const h = c.length < 6 ? '#' + [...c.slice(1)].map(x => x + x).join('') : c; return [h.slice(0, 7), h.slice(7)]; };
+const tint = (a, b, f) => { const h = six(a); return h ? mix(h[0], b, f) + h[1] : a; }, seen = new Map();
+const light = c => { if (!seen.has(c)) { const h = six(c)?.[0], [r, g, b] = h ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) : [1, 1, 1]; seen.set(c, .3 * r + .59 * g + .11 * b > .62); } return seen.get(c); };
 const stroke = (c, P, color, w, cap = 'round') => { c.strokeStyle = color; c.lineWidth = w; c.lineCap = cap; c.lineJoin = 'round'; c.stroke(P); };
 const dashes = (c, D, off = 0) => { c.setLineDash(D); c.lineDashOffset = off; }, whole = c => { c.setLineDash([]); c.lineDashOffset = 0; };
 const WIDE = 11, plain = (c, P, { color, w, line, edge }) => { stroke(c, P, line, w + edge * 2); stroke(c, P, color, w); }; // wide lines often have something written on them, like arrows: pens with a pattern leave those alone
@@ -20,6 +22,8 @@ function flat(p) {
   if (n > 8) for (let i = 1; i < n; i++) put(p[i].x, p[i].y); else { for (let i = 1; i < n - 1; i++) { const x0 = X[N - 1], y0 = Y[N - 1], a = p[i], b = p[i + 1], x1 = (a.x + b.x) / 2, y1 = (a.y + b.y) / 2; for (let k = 1; k <= 5; k++) { const u = k / 5, z = 1 - u; put(z * z * x0 + 2 * z * u * a.x + u * u * x1, z * z * y0 + 2 * z * u * a.y + u * u * y1); } } put(p[n - 1].x, p[n - 1].y); }
   return D[N - 1];
 }
+// The points as P has them just now, for a pen that does not draw P itself.
+const shaky = (pts, seed, k) => k ? pts.map((p, i) => ({ x: p.x + k * hash(seed, i * 2, boil.f), y: p.y + k * hash(seed, i * 2 + 1, boil.f) })) : pts;
 // Every `step` along it: f(x, y, dx, dy, k), dx and dy being the way it goes there.
 function every(step, from, to, f) { let i = 1, k = 0; for (let d = from; d <= to; d += step) { while (i < N - 1 && D[i] < d) i++; const L = D[i] - D[i - 1] || 1, u = (d - D[i - 1]) / L, dx = (X[i] - X[i - 1]) / L, dy = (Y[i] - Y[i - 1]) / L; f(X[i - 1] + dx * L * u, Y[i - 1] + dy * L * u, dx, dy, k++); } }
 
@@ -43,7 +47,7 @@ export const PENS = {
   },
   // Please stand clear of the doors.
   metro: { still: true,
-    line(c, P, pts, { color, w, line, edge }) { stroke(c, P, line, w + edge * 2.4); if (w > WIDE && light(color)) return stroke(c, P, color, w); if (!light(color) || light(line)) { stroke(c, P, color, w + edge * .4); return stroke(c, P, light(color) ? INK : PAPER, Math.max(1.4, w * .22)); } dashes(c, [w * 1.9, w * 1.1]); stroke(c, P, color, w * .92, 'butt'); whole(c); }, // thin pale lines are for trains, as on any map.
+    line(c, P, pts, o) { if (o.w > WIDE) return plain(c, P, o); const { color, w, line, edge } = o; stroke(c, P, line, w + edge * 2.4); if (!light(color) || light(line)) { stroke(c, P, color, w + edge * .4); return stroke(c, P, light(color) ? INK : PAPER, Math.max(1.4, w * .22)); } dashes(c, [w * 1.9, w * 1.1]); stroke(c, P, color, w * .92, 'butt'); whole(c); }, // thin pale lines are for trains, as on any map.
     dot(c, B, { r, color, line, lw }) { c.fillStyle = color; c.fill(B); stroke(c, B, line, lw * 3.4); stroke(c, B, light(line) ? INK : PAPER, lw * 1.4); },
   },
   // It was only a stick when you got here.
@@ -60,11 +64,11 @@ export const PENS = {
   },
   // Pulled. It will come back.
   gum: {
-    line(c, P, pts, { color, w, line, edge }) {
-      const L = flat(pts) || 1, side = g => { const Q = new Path2D(), W = i => { const u = Math.abs(D[i] / L * 2 - 1); return lerp(w * .2, w * 1.35, u ** 3) + g; }; for (const s of [1, -1]) for (let k = 0; k < N; k++) { const i = s > 0 ? k : N - 1 - k, a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), q = Math.hypot(X[b] - X[a], Y[b] - Y[a]) || 1, h = W(i) * s; Q.lineTo(X[i] - (Y[b] - Y[a]) / q * h, Y[i] + (X[b] - X[a]) / q * h); } Q.closePath(); return Q; };
+    line(c, P, pts, { color, w, line, edge, seed, amp }) {
+      const L = flat(shaky(pts, seed, amp)) || 1, side = g => { const Q = new Path2D(), W = i => { const u = Math.abs(D[i] / L * 2 - 1); return lerp(w * .2, w * 1.35, u ** 3) + g; }; for (const s of [1, -1]) for (let k = 0; k < N; k++) { const i = s > 0 ? k : N - 1 - k, a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), q = Math.hypot(X[b] - X[a], Y[b] - Y[a]) || 1, h = W(i) * s; Q.lineTo(X[i] - (Y[b] - Y[a]) / q * h, Y[i] + (X[b] - X[a]) / q * h); } Q.closePath(); return Q; };
       c.lineJoin = 'round'; c.fillStyle = line; c.fill(side(edge)); c.fillStyle = color; c.fill(side(0));
     },
-    dot(c, B, { r, color, line, lw }) { print(c, B, { fill: color, line, lw, off: 0 }); if (r < 11) return; c.fillStyle = light(color) && !hex(color) ? PAPER : tint(color, '#ffffff', .72); c.beginPath(); c.ellipse(-r * .5, -r * .6, r * .24, r * .12, -.7, 0, TAU); c.moveTo(-r * .72, -r * .22); c.arc(-r * .78, -r * .22, r * .07, 0, TAU); c.fill(); },
+    dot(c, B, { r, color, line, lw }) { print(c, B, { fill: color, line, lw, off: 0 }); if (r < 11) return; c.fillStyle = light(color) && !six(color) ? PAPER : tint(color, '#ffffff', .72); c.beginPath(); c.ellipse(-r * .5, -r * .6, r * .24, r * .12, -.7, 0, TAU); c.moveTo(-r * .72, -r * .22); c.arc(-r * .78, -r * .22, r * .07, 0, TAU); c.fill(); },
   },
   // It was 1983 all along.
   pixel: { still: true,
@@ -82,4 +86,4 @@ export const PENS = {
     dot(c, B, { r, color, line, lw, seed }) { print(c, B, { fill: color, line, lw: lw * 1.5, off: 0 }); if (r < 15) return; c.fillStyle = light(color) ? INK : PAPER; c.beginPath(); for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * TAU, x = Math.cos(a) * r * .8, y = Math.sin(a) * r * .8; c.moveTo(x + r * .055, y); c.arc(x, y, r * .055, 0, TAU); } c.fill(); },
   },
 };
-export const take = id => { const p = PENS[id] ?? PENS.ink; Object.assign(pen, { line: p.line ?? null, dot: p.dot ?? null, still: !!p.still }); };
+export const take = id => { const p = Object.hasOwn(PENS, id) ? PENS[id] : PENS.ink; Object.assign(pen, { line: p.line ?? null, dot: p.dot ?? null, still: !!p.still }); };
