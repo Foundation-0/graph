@@ -4,6 +4,8 @@ import { TAU, clamp, hash, lerp } from './util.js';
 
 export const INK = '#15110d', PAPER = '#fffdf6';
 export const boil = { f: 0, amp: 1 }; // set once per frame by the game
+export const pen = { line: null, dot: null, still: false }; // what lines and dots are drawn with. The player may change this (js/pens.js)
+export function plainly(draw, p = {}) { const was = { ...pen }; Object.assign(pen, { line: null, dot: null, still: false }, p); try { draw(); } finally { Object.assign(pen, was); } } // for pictures that always look the same
 export const FONT = '"Shantell Sans", "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif';
 
 const j = (seed, i) => hash(seed, i, boil.f) * boil.amp;
@@ -61,10 +63,11 @@ export function print(ctx, path, { fill, line = INK, lw = 4, off = 3 } = {}) {
 export const wobbly = (pts, seed = 1, amp = 1.2) => pts.map((p, i) => ({ x: p.x + amp * j(seed, i * 2), y: p.y + amp * j(seed, i * 2 + 1) }));
 // A hand-drawn line through points: coloured core with an ink edge.
 export function rope(ctx, pts, { color = PAPER, w = 7, line = INK, edge = 3.5, seed = 1, amp = 1.2, dash, cap = 'round' } = {}) {
-  const n = pts.length, P = new Path2D(), k = amp * boil.amp; if (!n) return P;
+  const n = pts.length, P = new Path2D(), k = pen.still ? 0 : amp * boil.amp; if (!n) return P;
   let x = pts[0].x, y = pts[0].y; if (k) { x += k * hash(seed, 0, boil.f); y += k * hash(seed, 1, boil.f); } P.moveTo(x, y); // smooth(wobbly(pts)), in one go
   for (let i = 1; i < n; i++) { let u = pts[i].x, v = pts[i].y; if (k) { u += k * hash(seed, i * 2, boil.f); v += k * hash(seed, i * 2 + 1, boil.f); } if (i > 1) P.quadraticCurveTo(x, y, (x + u) / 2, (y + v) / 2); x = u; y = v; }
   P.lineTo(x, y);
+  if (pen.line && line && edge && color && !dash && n > 1) { pen.line(ctx, P, pts, { color, w, line, edge, seed }); return P; }
   ctx.lineCap = cap; ctx.lineJoin = 'round';
   if (dash) ctx.setLineDash(dash);
   if (line && edge) { ctx.strokeStyle = line; ctx.lineWidth = w + edge * 2; ctx.stroke(P); }

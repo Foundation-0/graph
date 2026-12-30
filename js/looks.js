@@ -1,6 +1,6 @@
 // What the dot can be, wear, leave behind, walk on, sound like, and be followed by. Only names and prices here; the pictures are in js/wardrobe.js.
 // by: how one comes to own it (see owns in js/score.js). {ink: n} falls out of the bottle once there is that much ink in the world.
-export const KINDS = { who: 'who walks', trail: 'what is left behind', paper: 'what the map is drawn on', voice: 'what it sounds like', pet: 'who comes along', wear: 'presents' };
+export const KINDS = { who: 'who walks', trail: 'what is left behind', pen: 'what it is drawn with', paper: 'what the map is drawn on', voice: 'what it sounds like', pet: 'who comes along', wear: 'presents' };
 export const LOOKS = [
   { kind: 'who', id: 'dot', name: 'the dot', say: 'ink, eyes, legs. it is enough.', by: {} },
   { kind: 'who', id: 'square', name: 'the square', say: 'everyone keeps saying round. fine.', by: { ink: 200 } },
@@ -24,6 +24,14 @@ export const LOOKS = [
   { kind: 'trail', id: 'stars', name: 'small stars', say: 'they fell off something bigger.', by: { ink: 1500 } },
   { kind: 'trail', id: 'ants', name: 'ants', say: 'they think you know where you are going.', by: { sticker: 'miles' } },
   { kind: 'trail', id: 'sevens', name: 'seven corners', say: 'they never quite lie flat.', by: { ink: 2500 } },
+  { kind: 'pen', id: 'ink', name: 'ink', say: 'it wobbles because you do.', by: {} },
+  { kind: 'pen', id: 'wax', name: 'wax crayon', say: 'pressed a little too hard.', by: { ink: 100 } },
+  { kind: 'pen', id: 'thread', name: 'thread', say: 'nothing is sewn on for ever.', by: { world: 'tangle' } },
+  { kind: 'pen', id: 'vine', name: 'vines', say: 'it was only a stick when you got here.', by: { world: 'trees' } },
+  { kind: 'pen', id: 'metro', name: 'the tube', say: 'please stand clear of the doors.', by: { sticker: 'surveyor' } },
+  { kind: 'pen', id: 'gum', name: 'chewing gum', say: 'pulled. it will come back.', by: { ink: 1600 } },
+  { kind: 'pen', id: 'pixel', name: 'squares', say: 'it was 1983 all along.', by: { ink: 2350 } },
+  { kind: 'pen', id: 'chain', name: 'a chain', say: 'as strong as all of them.', by: { ink: 3100 } },
   { kind: 'paper', id: 'plain', name: 'drawing paper', say: 'where it began.', by: {} },
   { kind: 'paper', id: 'squared', name: 'squared paper', say: 'for sums you were supposed to do.', by: { ink: 140 } },
   { kind: 'paper', id: 'blue', name: 'blueprint', say: 'as if somebody had planned this.', by: { ink: 420 } },

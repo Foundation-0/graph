@@ -37,8 +37,8 @@ The map is itself a graph. Finishing rooms wakes up the worlds next door and flo
 
 Nothing can be lost and nothing is graded, but the dot does keep count. It is made of **ink**, and finding things out makes
 more of it: three drops in every room (you got there · nobody showed you how · in few touches), and more for words, bells and
-whole worlds. A full bottle tips over and something falls out: somebody else to walk as, something to leave behind, other
-paper under the map, another voice. **Stickers** are for things worth having done. Some say how. Some only hum.
+whole worlds. A full bottle tips over and something falls out: somebody else to walk as, something to leave behind, something
+else to draw all the lines and dots with, other paper under the map, another voice. **Stickers** are for things worth having done. Some say how. Some only hum.
 
 There is also a **page of the day**: one small puzzle, the same one for everybody, new at midnight. The hard part is
 knowing when to stop, so you ring the bell when you think nobody can do better.
@@ -74,6 +74,7 @@ To look without playing everything first: press the key on the map (*every door 
 | `js/game.js`, `world.js`, `map.js`, `title.js`, `finale.js`, `words.js`, `save.js` | clock, rooms, map, beginning, end, cabinet of words, memory |
 | `js/worlds/<id>.js` | one file per world, with helpers beside it |
 | `js/score.js`, `stickers.js`, `looks.js` | what counts, what can be earned, what can be worn: plain lists, no drawing |
+| `js/pens.js` | what lines and dots are drawn with: crayon, thread, vines, chains... |
 | `js/feats.js`, `wardrobe.js`, `album-art.js`, `album.js` | news that travels to the stickers, the pictures, and the book they are kept in |
 | `js/day.js`, `day-maths.js` | the page of the day |
 | `js/deep/plane.js`, `map.js`, `fall.js`, `waken.js` | the second map: its geometry, itself, the way in, the end of it |

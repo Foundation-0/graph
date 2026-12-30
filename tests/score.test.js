@@ -22,7 +22,7 @@ test('the bottle', () => { assert.deepEqual(level(0, [60, 90]), { from: 0, to: 6
 test('looks: one of each, all of them can be had', () => {
   assert.equal(new Set(LOOKS.map(key)).size, LOOKS.length); assert.equal(new Set(STEPS).size, STEPS.length, 'one present at a time');
   const have = new Set(STICKERS.map(s => s.id)); for (const l of LOOKS) { assert(KINDS[l.kind], l.kind); assert(l.name && l.say, key(l)); if (l.by.sticker) assert(have.has(l.by.sticker), key(l)); assert(l.name === l.name.toLowerCase()); }
-  for (const k of ['who', 'trail', 'paper', 'voice']) assert(LOOKS.some(l => l.kind === k && owns(l.by, blank(), 0, () => false)), `${k}: something to begin with`);
+  for (const k of ['who', 'trail', 'pen', 'paper', 'voice']) assert(LOOKS.some(l => l.kind === k && owns(l.by, blank(), 0, () => false)), `${k}: something to begin with`);
 });
 test('stickers: one of each, and each says how', () => {
   assert.equal(new Set(STICKERS.map(s => s.id)).size, STICKERS.length);
