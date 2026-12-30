@@ -40,11 +40,11 @@ more of it: three drops in every room (you got there · nobody showed you how ·
 whole worlds. A full bottle tips over and something falls out: somebody else to walk as, something to leave behind, other
 paper under the map, another voice. **Stickers** are for things worth having done. Some say how. Some only hum.
 
-There is also a **page of the day**: one small puzzle, the same one for everybody, new at midnight. The hard part is
-knowing when to stop, so you ring the bell when you think nobody can do better.
-
 The **pointing hand** shows a next move, but not at once. It waits for three tries of your own, and after every time it has
 helped, for three more. The three dots under it fill up as you try.
+
+There is also a **page of the day**: one small puzzle, the same one for everybody, new at midnight. The hard part is
+knowing when to stop, so you ring the bell when you think nobody can do better.
 
 And after the ending there is a hole in the map.
 
