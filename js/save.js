@@ -9,7 +9,7 @@ export function older(o) {
 }
 // Anything may be in there: keep only what makes sense, in the shape it has today. Also for what somebody carried here from elsewhere (js/luggage.js).
 export function tidy(old) {
-  old = old && typeof old === 'object' ? old : {}; if (old.v !== 2) old = older(old);
+  old = old && typeof old === 'object' ? old : {}; if (!(Number(old.v) >= 2)) old = older(old); // a 2 is a 2, also when somebody wrote "2"
   return {
   v: 2, // rooms as numbered since the late ones came
   done: Object.fromEntries(Object.entries(old.done ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(x => x === true)])),
@@ -24,10 +24,15 @@ export function tidy(old) {
   };
 }
 const recall = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-export const save = tidy(recall(KEY)); let moved = false;
+export const save = tidy(recall(KEY)); let moved = false, aside = null;
 export const keep = () => { if (moved) return; try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* fine */ } };
 // Another memory in place of this one. The page has to be loaded again afterwards, and until then nobody writes over it. What was here is put aside. False: this browser does not let us remember anything.
-export function swap(next) { try { const text = JSON.stringify(next); localStorage.setItem(BEFORE, JSON.stringify(save)); localStorage.setItem(KEY, text); return moved = localStorage.getItem(KEY) === text; } catch { return false; } }
+export function swap(next) {
+  try { const text = JSON.stringify(next); if (!moved) { aside = null; aside = localStorage.getItem(BEFORE); } moved = true; localStorage.setItem(BEFORE, JSON.stringify(save)); localStorage.setItem(KEY, text); if (localStorage.getItem(KEY) === text) return true; } catch { /* no room, or no memory at all */ }
+  stay(); return false;
+}
+// The page was not loaded again after all. Everything goes back to where it was, and is written down again from here on. True: there was something to put back.
+export function stay() { if (!moved) return false; moved = false; try { aside === null ? localStorage.removeItem(BEFORE) : localStorage.setItem(BEFORE, aside); } catch { /* fine */ } keep(); return true; }
 export const before = () => { const b = recall(BEFORE); return b && tidy(b); };
 export const roomDone = (w, i) => !!save.done[w]?.[i];
 export const worldDone = w => !!w.rooms?.length && w.rooms.every((_, i) => roomDone(w.id, i));

@@ -6,13 +6,14 @@ import { dayDrops } from './score.js';
 export const TAKE = '#take-', MOST = 1 << 20; // no memory is larger than this. Whatever comes out of a link was written by anybody
 const LEFT = ['muted', 'open']; // these belong to the machine, not to the dot
 const slim = s => Object.fromEntries(Object.entries(s).filter(([k]) => !LEFT.includes(k)));
-const fail = why => { throw Object.assign(Error(why), { why }); }; // why: torn · strange · newer · old
+const fail = why => { throw Object.assign(Error(why), { why }); }; // why: torn · strange · heavy · newer · old
+export const weigh = n => { if (n > MOST) fail('heavy'); };
 
 const to64 = B => { let s = ''; for (let i = 0; i < B.length; i += 8192) s += String.fromCharCode(...B.subarray(i, i + 8192)); return btoa(s).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, ''); };
 const from64 = s => Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0));
 async function through(bytes, way) { // way: a stream that squeezes or unfolds
   const R = new Blob([bytes]).stream().pipeThrough(way).getReader(), out = []; let n = 0;
-  for (;;) { const { done, value } = await R.read(); if (done) break; if ((n += value.length) > MOST) { R.cancel().catch(() => {}); fail('strange'); } out.push(value); }
+  for (;;) { const { done, value } = await R.read(); if (done) break; try { weigh(n += value.length); } catch (e) { R.cancel().catch(() => {}); throw e; } out.push(value); }
   const all = new Uint8Array(n); n = 0; for (const p of out) { all.set(p, n); n += p.length; } return all;
 }
 // The first letter says how it was folded: 1 squeezed (with a checksum, so half a link is noticed), 0 as it is, for browsers that cannot squeeze.
@@ -21,18 +22,18 @@ export async function pack(save) {
   return globalThis.CompressionStream ? '1' + to64(await through(B, new CompressionStream('deflate'))) : '0' + to64(B);
 }
 export async function unpack(code) {
-  let B; const how = code[0]; if (!/^[01][\w-]+$/.test(code)) fail(/^\w/.test(code) ? 'newer' : 'torn');
+  let B; const how = code[0]; weigh(code.length); if (!/^[01][\w-]+$/.test(code)) fail(/^[^\W01][\w-]+$/.test(code) ? 'newer' : 'torn'); // folded in a way nobody here has heard of, or not all there
   try { B = from64(code.slice(1)); } catch { fail('torn'); }
   if (how === '1') { if (!globalThis.DecompressionStream) fail('old'); try { B = await through(B, new DecompressionStream('deflate')); } catch (e) { fail(e.why ?? 'torn'); } }
   let o; try { o = JSON.parse(new TextDecoder().decode(B)); } catch { fail('torn'); } return known(o);
 }
 // Is this one of ours? A memory from a later game would lose things here, so it is not opened at all.
-function known(o) { if (!o || typeof o !== 'object' || !o.done || typeof o.done !== 'object') fail('strange'); if (o.v > 2) fail('newer'); return tidy(o); }
+function known(o) { if (!o || typeof o !== 'object' || !o.done || typeof o.done !== 'object') fail('strange'); const v = o.v ?? 1; if (!/^\d+$/.test(v)) fail('strange'); if (Number(v) > 2) fail('newer'); return tidy(o); }
 
 // A file that people can read, too.
 export const toFile = (save, date) => JSON.stringify({ game: 'a dot went for a walk', packed: date, save: slim(save) }, null, 1).replace(/\[[^[\]{}]*\]/g, m => m.replace(/\s*\n\s*/g, ' ').replace('[ ', '[').replace(' ]', ']')) + '\n'; // one list, one line
 export async function fromFile(text) {
-  if (text.length > MOST) fail('strange'); const link = text.match(/#take-([\w-]+)/); if (link) return unpack(link[1]); // somebody saved the link in a file. fine
+  weigh(text.length); const link = !/^\s*\{/.test(text) && text.match(/#take-([\w-]+)/); if (link) return unpack(link[1]); // somebody saved the link in a file. fine. (Inside a memory it is only a word)
   let o; try { o = JSON.parse(text); } catch { fail('strange'); } return known(o?.save ?? o);
 }
 

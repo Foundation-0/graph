@@ -4,8 +4,8 @@ import { sound } from './sound.js';
 import { TAU, ease, clamp } from './util.js';
 import { INK, PAPER, blob, print, rope } from './ink.js';
 import { hero } from './critter.js';
-import { save, before, swap } from './save.js';
-import { TAKE, blank, fromFile, instead, merge, pack, rooms, toFile, unpack } from './luggage.js';
+import { save, before, stay, swap } from './save.js';
+import { TAKE, blank, fromFile, instead, merge, pack, rooms, toFile, unpack, weigh } from './luggage.js';
 import { ink as inkOf } from './score.js';
 import { STICKERS } from './stickers.js';
 import { worlds } from './worlds/index.js';
@@ -14,7 +14,7 @@ import { today } from './day.js';
 import * as art from './album-art.js';
 
 const $ = id => document.getElementById(id), CROSS = '<svg viewBox="0 0 40 40"><path d="M10 10l20 20M30 10 10 30"/></svg>';
-const OOPS = { torn: 'a piece of it is missing. copy the whole link, or use the file.', strange: 'that is not a suitcase of ours.', newer: 'it was packed by a newer game than this one. reload the page and try again.', old: 'this browser is too old for the link. the file will work.' };
+const OOPS = { torn: 'a piece of it is missing. copy the whole link, or use the file.', strange: 'that is not a suitcase of ours.', heavy: 'that is far too heavy. ours weigh next to nothing.', newer: 'it was packed by a newer game than this one. reload the page and try again.', old: 'this browser is too old for the link. the file will work.' };
 const make = (tag, cls = '', txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 const some = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
 async function tale(s) { if (s.fell || Object.keys(s.done).length) await dig().catch(() => {}); /* worlds under the paper count double, but only once they are here */ return `${some(rooms(s), 'room')}, ${some(inkOf(s, worlds, STICKERS), 'drop')} of ink, ${some(s.words.length, 'word')}, ${some(s.stickers.length, 'sticker')}`; }
@@ -22,14 +22,14 @@ async function tale(s) { if (s.fell || Object.keys(s.done).length) await dig().c
 const UNDER = ['maphud', 'album', 'c', 'hud', 'foot'];
 let A = null; // while it is open: {el, came, from, raf, was}
 export const isOpen = () => !!A;
-export function close(focus = true) { if (!A?.el) return; const { from, raf, was } = A; cancelAnimationFrame(raf); A = null; $('suitcase').hidden = true; $('suitcase').replaceChildren(); UNDER.forEach((id, i) => { $(id).inert = !!was?.[i]; }); /* the album may still be open, and the map asleep under it */ if (focus) { sound.whoosh(.2); (from?.isConnected ? from : $('c')).focus({ preventScroll: true }); } }
+export function close(focus = true) { if (!A?.el) return; const { from, raf, was } = A; cancelAnimationFrame(raf); A = null; if (stay()) stop(); /* it was on its way, but not any more */ $('suitcase').hidden = true; $('suitcase').classList.remove('over'); $('suitcase').replaceChildren(); UNDER.forEach((id, i) => { $(id).inert = !!was?.[i]; }); /* the album may still be open, and the map asleep under it */ if (focus) { sound.whoosh(.2); (from?.isConnected ? from : $('c')).focus({ preventScroll: true }); } }
 
 // came: a memory from elsewhere that would like to come in. Without one, this is where ours is packed.
 export async function open({ came = null, from = document.activeElement, oops = '' } = {}) {
   close(false); const el = $('suitcase'), box = make('div', 'lid'), pic = make('canvas'), h = make('h1'), p = make('p'), row = make('div', 'row'), low = make('div', 'low'), note = make('p', 'note', oops), back = make('button', 'b close'), me = A = { el, from, came, k: pic.getContext('2d'), born: performance.now(), at: 0, shut: 0 };
   back.innerHTML = CROSS; back.setAttribute('aria-label', 'Back'); back.onclick = () => close(); note.setAttribute('role', 'status'); pic.setAttribute('aria-hidden', 'true'); me.note = note; me.s = came ?? save;
   const button = (into, name, fn, cls = '') => { const b = make('button', cls, name); b.onclick = () => { sound.unlock(); sound.tick(); fn(b); }; into.append(b); return b; }, said = str => { note.textContent = str; note.classList.remove('in'); void note.offsetWidth; note.classList.add('in'); };
-  const go = next => { if (!swap(next)) { sound.no(); return said('this browser does not let me remember anything. nothing was changed.'); } me.shut = performance.now(); history.replaceState(null, '', '#map'); location.reload(); };
+  const go = next => { if (!swap(next)) { sound.no(); return said('this browser does not let me remember anything. nothing was changed.'); } me.shut = performance.now(); history.replaceState(null, '', '#map'); setTimeout(() => A === me && said('it is taking a while. if you close this, everything stays as it was.'), 4e3); try { location.reload(); } catch { /* then it is said above */ } };
   if (came) {
     const empty = blank(save); h.textContent = 'somebody has arrived with a suitcase.'; button(row, empty ? 'unpack it here' : 'add it to what is here', () => go(merge(save, came)), 'yes'); if (!empty) button(row, 'use it instead', () => go(instead(save, came)));
     button(row, 'leave it closed', () => close()); if (!empty) low.append(make('p', '', 'adding loses nothing: whatever either of you did is done, and the better one counts.'));
@@ -39,18 +39,19 @@ export async function open({ came = null, from = document.activeElement, oops = 
       if (navigator.share && matchMedia('(pointer: coarse)').matches) try { await navigator.share({ url }); return said('open it over there, and carry on.'); } catch (e) { if (e.name === 'AbortError') return; }
       try { await navigator.clipboard.writeText(url); said('copied. open it over there, and carry on.'); } catch { const t = make('input', 'link'); t.readOnly = true; t.value = url; t.setAttribute('aria-label', 'the link'); low.querySelector('.link')?.remove(); low.prepend(t); t.focus(); t.select(); said('copy this, and open it over there.'); } }, 'yes');
     button(row, 'save a file', () => { const a = make('a'), url = URL.createObjectURL(new Blob([toFile(save, today())], { type: 'application/json' })); a.href = url; a.download = `a-dot-went-for-a-walk-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 9e3); me.shut = performance.now(); said('saved. open it over there, on this same page.'); }); }
-    const f = make('input'); f.type = 'file'; f.accept = '.json,application/json,text/plain'; f.hidden = true; f.onchange = () => f.files[0] && read(f.files[0]); low.append(make('p', '', full ? 'and if you come from somewhere else:' : 'nothing to pack yet. but if you come from somewhere else:')); button(low, 'open a file', () => f.click()); low.append(f);
+    const f = make('input'); f.type = 'file'; f.accept = '.json,application/json,text/plain'; f.hidden = true; f.onchange = () => f.files[0] && read(f.files[0]); const mouse = matchMedia('(pointer: fine)').matches ? ', drop the file here, or' : ''; low.append(make('p', '', (full ? 'and if you come from somewhere else' : 'nothing to pack yet. but if you come from somewhere else') + mouse + ':')); button(low, 'open a file', () => f.click()); low.append(f);
     const b = before(); if (b && (rooms(b) || full)) button(low, 'undo the last unpacking', () => go({ ...b }));
   }
   box.append(pic, h, p, row, note, low); el.replaceChildren(back, box); el.setAttribute('aria-label', h.textContent); el.hidden = false; me.was = UNDER.map(id => $(id).inert); for (const id of UNDER) $(id).inert = true; el.scrollTop = 0; back.focus({ preventScroll: true }); sound.whoosh(.3); g.ghost(null);
   me.raf = requestAnimationFrame(tick); const line = await tale(me.s); if (A === me) p.textContent = came || !blank(save) ? line + '.' : ''; 
 }
-async function read(file) { const from = A?.from ?? document.activeElement; try { open({ came: await fromFile(file.size > 2e6 ? '' : await file.text()), from }); } catch (e) { sound.no(); open({ from, oops: OOPS[e.why] ?? OOPS.strange }); } }
+async function read(file) { const from = A?.from ?? document.activeElement; try { weigh(file.size); open({ came: await fromFile(await file.text()), from }); } catch (e) { sound.no(); open({ from, oops: OOPS[e.why] ?? OOPS.strange }); } }
 // Somebody opened a link. It is taken out of the address at once: a page that is loaded again should not ask again.
 export async function arrive(hash) { history.replaceState(null, '', '#map'); try { await open({ came: await unpack(hash.slice(TAKE.length)), from: $('c') }); } catch (e) { sound.no(); open({ from: $('c'), oops: OOPS[e.why] ?? OOPS.torn }); } }
-// A file can also be dropped anywhere on the page.
-addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
-addEventListener('drop', e => { const f = e.dataTransfer?.files[0]; if (!f) return; e.preventDefault(); read(f); });
+// While the suitcase is open, a file can also be dropped into it. Everywhere else a file that is dropped does nothing: it does not take the game off the screen either.
+let over = 0;
+addEventListener('dragover', e => { if (!e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); e.dataTransfer.dropEffect = A?.el ? 'copy' : 'none'; if (!A?.el) return; $('suitcase').classList.add('over'); clearTimeout(over); over = setTimeout(() => $('suitcase').classList.remove('over'), 700); /* it is said again and again for as long as the file is there */ });
+addEventListener('drop', e => { const f = e.dataTransfer?.files[0]; if (!f) return; e.preventDefault(); $('suitcase').classList.remove('over'); if (A?.el) read(f); });
 
 // ── the picture: the dot, dressed as it is, and a suitcase with the stickers it has earned
 function tick(now) {
