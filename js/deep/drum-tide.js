@@ -1,7 +1,7 @@
 // Strike anything and it sings all its songs at once. The quick ones tire first. Wait, and only the slowest is left: one half of the
 // crowd goes up while the other goes down, and where the tide turns is where the thing is thinnest. (Miroslav Fiedler, 1973.)
 import { TAU, clamp, ease, hash, lerp, rng, shuffle, toSegment } from '../util.js';
-import { isConnected, components } from '../graph.js';
+import { isConnected } from '../graph.js';
 import { blob, hand } from '../ink.js';
 import { lovers, songsOf } from './drum-maths.js';
 import { BLOOD, BONE, BRASS, COAL, burst, gaze, gouge, hatch } from './cut.js';
@@ -28,12 +28,10 @@ export function tide(g) {
     const loudest = S.map((m, k) => [Math.abs(m.move[i]) * (k === 1 ? 1.6 : 1), k]).slice(1).sort((a, b) => b[0] - a[0]).slice(0, 9); if (!loudest.some(l => l[1] === 1)) loudest.push([.12, 1]);
     if (g.sound.ok()) for (const [a, k] of loudest) { const f = HZ(k); if (f < 30) continue; const d = clamp(3.2 / S[k].note, .5, 8); g.sound.tone(f, a * .2, d, 0, .004); if (k === 1) for (const m of [2, 3, 4]) g.sound.tone(f * m, a * .22 / m, d * .8, 0, .02); } // the quick ones die quickly, to the ear as well
     if (st.told === 0) { st.told = 1; g.say('that was all its songs at once. now wait.'); } };
-  const regrow = () => { g.sound.boing(); for (const e of E) if (!e.on) { e.on = true; e.grow = 0; g.tween(e, { grow: 1 }, .5, ease.back); } st.cuts = 0; retune(); };
-  const settle = () => { // three cuts used up, or one good one
-    const G = graph(live()); if (!isConnected(G)) { const { size } = components(G); if (Math.min(...size) > 1) return finish(); }
-    if (st.cuts < CUTS) return; st.tries++; st.locked = true; g.after(.7, () => { g.say(st.tries === 1 ? 'still one piece. lines grow back.' : 'gold at one end, violet at the other. those.'); regrow(); st.locked = false; st.told = Math.min(st.told, 2); }); };
+  // There is one way only to do it with three cuts (the playthrough counts them all), so a wrong line can grow back at once, and say why.
+  const wrong = e => { st.tries++; g.sound.no(); g.say(st.told < 2 ? 'that one holds a crowd together. strike a dot first.' : 'same colour at both ends. they belong together.'); g.after(.35, () => { g.sound.boing(); e.on = true; e.grow = 0; retune(); g.tween(e, { grow: 1 }, .5, ease.back); }); };
   const cut = e => {
-    st.aim = null; const A = at(e.a), C = at(e.b), old = HZ(1); st.snips.push({ A, C, t: 0, c: [tint(level(e.a)), tint(level(e.b))] }); e.on = false; st.cuts++; g.sound.snip(); g.sparks((A.x + C.x) / 2, (A.y + C.y) / 2, 7, [BONE, BLOOD]); retune(); const now = HZ(1); if (now > 1 && now < old - .5) { g.sound.slide([old * 2, now * 2], .8, .24, 'triangle', .1); g.sound.slide([old, now], .8, .2, 'sine', .1); if (st.cuts < 3) g.say(st.cuts === 1 ? 'did you hear? it got slower.' : 'slower still.'); } settle(); };
+    st.aim = null; const good = torn().includes(e), A = at(e.a), C = at(e.b), old = HZ(1); st.snips.push({ A, C, t: 0, c: [tint(level(e.a)), tint(level(e.b))] }); e.on = false; g.sound.snip(); g.sparks((A.x + C.x) / 2, (A.y + C.y) / 2, 7, [BONE, BLOOD]); if (!good) return wrong(e); st.cuts++; retune(); if (!isConnected(graph(live()))) return finish(); const now = HZ(1); if (now > 1 && now < old - .5) { g.sound.slide([old * 2, now * 2], .8, .24, 'triangle', .1); g.sound.slide([old, now], .8, .2, 'sine', .1); } g.say(st.cuts === 1 ? 'yes. did you hear? it got slower.' : 'slower still. one more.'); };
   const finish = () => {
     st.done = true; st.locked = true; g.say(''); g.sound.whoosh(1); g.sound.noise(.5, 80, .7); for (let i = 0; i < 5; i++) { sing(g, 104 * [1, 1.5, 2, 3, 4][i], .2, 3, .5 + i * .16, .05); } g.tween(st, { part: 1 }, 1.9, ease.linear); g.after(2.3, () => g.win({ say: 'the slowest song knows where it is thinnest.', words: ['fiedler'] })); };
   const pick = pt => { if (st.locked) return null; let b = null, d = Math.max(34, 26 / g.s); for (const e of live()) { const A = at(e.a), C = at(e.b), k = toSegment(pt, A, C); if (k.f < .02 || k.f > .98) continue; const twist = level(e.a) * level(e.b) < -.02 ? 7 : 0; if (k.d - twist < d) { d = k.d - twist; b = e; } } return b; };
@@ -42,18 +40,18 @@ export function tide(g) {
   const middle = e => () => { const A = at(e.a), C = at(e.b), P = N.map((_, i) => at(i)); let best = null, m = -1; for (let f = .15; f < .86; f += .05) { const q = { x: lerp(A.x, C.x, f), y: lerp(A.y, C.y, f) }; let d = 60; for (const o of live()) if (o !== e) d = Math.min(d, toSegment(q, P[o.a], P[o.b]).d); for (const o of P) d = Math.min(d, Math.hypot(o.x - q.x, o.y - q.y) - 30); if (d > m) { m = d; best = q; } } return best; }; // where a finger can get at it
   g.say('somebody has tangled two crowds together. strike one dot.'); g.ghost([{ from: () => at(4) }]);
   return {
-    par: 6, st, at, torn, middle, resize: lay, retune,
+    par: 6, st, at, torn, middle, live, pick, resize: lay, hush() { q.fill(0); p.fill(0); },
     down(pt) { if (st.done || st.locked) return true; const i = hit(pt); st.cur = -1; if (i >= 0) { strike(i); return true; } st.press = true; st.aim = pick(pt); return true; },
     move(pt) { st.aim = st.press || (g.pointer && hit(pt) < 0) ? pick(pt) : null; return true; },
     up(pt) { if (!st.press) return true; st.press = false; const e = pick(pt); if (e) cut(e); st.aim = null; return true; },
     key(k) { // left and right go round the lines, those that are torn just now first; space strikes
       if (st.locked) return false; const T = live().filter(e => st.loud > .12 && x[e.a] * x[e.b] < 0), L = [...T, ...live().filter(e => !T.includes(e))]; if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'ArrowUp' || k === 'ArrowDown') { st.cur = (st.cur + (k === 'ArrowRight' || k === 'ArrowDown' ? 1 : -1) + L.length) % L.length; st.aim = L[st.cur]; g.sound.tick(); return true; } if (k === 'Enter' && st.aim) { cut(st.aim); st.cur = -1; return true; } if (k === ' ' || k === 'Enter') { strike(4); return true; } },
-    hint() { if (st.done || st.locked) return []; const good = L => L.length <= CUTS - st.cuts && !isConnected(graph(live().filter(e => !L.includes(e)))); let T = torn(); if (!good(T)) { regrow(); T = torn(); } /* a wrong cut: that one is lost, begin again */ if (st.pure < .7 || st.loud < .3) { g.say(st.struck && st.loud > .3 ? 'wait. the quick songs tire first.' : 'strike one, then wait.'); return st.loud > .3 ? [] : [{ from: () => at(4) }]; } return T.map(e => ({ from: middle(e) })); },
+    hint() { if (st.done || st.locked) return []; if (st.pure < .7 || st.loud < .3) { q.fill(0); p.fill(0); p[1] = 190; st.wait = 0; } /* nobody waits for help twice: the slowest song begins by itself, alone */ st.told = 3; g.say('gold at one end, violet at the other. those.'); return torn().map(e => ({ from: middle(e) })); },
     update(dt) {
       if (st.done) { st.snips = st.snips.filter(s => (s.t += dt) < .5); return; } let e1 = 0, all = 1e-9, m = 0; x.fill(0); v.fill(0);
       for (let k = 1; k < n; k++) { const w = Math.max(.02, W[k]), c = Math.cos(w * dt), s = Math.sin(w * dt), a = q[k], b = p[k] / w, d = Math.exp(-dt * (.05 + .42 * Math.max(0, S[k].note - S0 * .9))); q[k] = (a * c + b * s) * d; p[k] = (b * c - a * s) * w * d; const z = q[k] ** 2 + (p[k] / w) ** 2; all += z; if (k === 1) e1 = z; const M = S[k].move; for (let i = 0; i < n; i++) { x[i] += q[k] * M[i]; v[i] += p[k] * M[i]; } }
       for (let i = 0; i < n; i++) { m = Math.max(m, Math.abs(x[i])); if (N[i].hit > 0) N[i].hit -= dt * 2.5; } st.env = Math.max(m, st.env * Math.exp(-dt * (m < st.env * .4 ? .55 : .9)), 1); st.loud = clamp(Math.sqrt(all) / 34); st.pure = e1 / all;
-      if (st.told === 1 && st.pure > .93) { st.told = 2; g.say('the quick songs are tired. one is left: the slowest.'); g.after(3, () => { if (!st.done && !st.cuts) g.say('two crowds, three lines between them. three cuts.'); }); }
+      if (st.told === 1 && st.pure > .93) { st.told = 2; g.say('one song is left. who moves together belongs together.'); g.after(3.4, () => { if (!st.done && !st.cuts && st.told === 2) g.say('three lines go from gold to violet. cut them.'); }); }
       if (st.told >= 2 && st.loud < .16 && (st.wait += dt) > 2 && !st.done) { st.wait = -9; g.say('gone quiet. strike again.'); }
       st.snips = st.snips.filter(s => (s.t += dt) < .5); },
     under(c, t) { scene(c, t); },
@@ -62,7 +60,7 @@ export function tide(g) {
     const f = ease.inOut(st.part); g.film('egg', 7, (c, t) => { c.save(); if (f < 1) egg(c, f); if (f > 0) heavens(c, t, f); c.restore(); });
     const by = new Map(), add = (col, a, b, w) => cutline(by.get(col) ?? by.set(col, new Path2D()).get(col), a, b, w), P = N.map((_, i) => at(i)), L = N.map((_, i) => level(i));
     if (st.done) { const K = new Path2D(), Z = new Path2D(); for (const e of E) if (e.on) { cutline(Z, P[e.a], P[e.b], 9); cutline(K, P[e.a], P[e.b], 5); } c.fillStyle = BONE; c.fill(Z); c.fillStyle = COAL; c.fill(K); }
-    else { for (const e of E) { if (!e.on || e === st.aim) continue; const A = P[e.a], C = P[e.b], b = e.grow < 1 ? { x: lerp(A.x, C.x, e.grow), y: lerp(A.y, C.y, e.grow) } : C, u = L[e.a], w = L[e.b]; if (st.loud < .12) { add('#7566a8', A, b, 6); continue; } if (u * w >= 0) { const z = Math.abs(u) > Math.abs(w) ? u : w; add(Math.abs(z) < .06 ? '#6a5c9c' : tint(z * .8), A, b, 6); } else { const k = Math.abs(u) / (Math.abs(u) + Math.abs(w)), M = { x: lerp(A.x, b.x, k), y: lerp(A.y, b.y, k) }; add(tint(Math.sign(u)), A, M, 7); add(tint(Math.sign(w)), b, M, 7); } } for (const [col, Q] of by) { c.fillStyle = col; c.fill(Q); } }
+    else { const alone = st.told > 1 && st.pure > .9; /* now the lines inside a crowd step back */ for (const e of E) { if (!e.on || e === st.aim) continue; const A = P[e.a], C = P[e.b], b = e.grow < 1 ? { x: lerp(A.x, C.x, e.grow), y: lerp(A.y, C.y, e.grow) } : C, u = L[e.a], w = L[e.b]; if (st.loud < .12) { add('#7566a8', A, b, 6); continue; } if (u * w >= 0) { const z = Math.abs(u) > Math.abs(w) ? u : w; add(Math.abs(z) < .06 ? '#6a5c9c' : tint(z * (alone ? .5 : .8)), A, b, alone ? 4 : 6); } else { const k = Math.abs(u) / (Math.abs(u) + Math.abs(w)), M = { x: lerp(A.x, b.x, k), y: lerp(A.y, b.y, k) }; add(tint(Math.sign(u)), A, M, alone ? 11 : 7); add(tint(Math.sign(w)), b, M, alone ? 11 : 7); } } for (const [col, Q] of by) { c.fillStyle = col; c.fill(Q); } }
     if (st.aim) string(c, [P[st.aim.a], P[st.aim.b]], { w: 9, edge: 3.5, color: BLOOD, seed: st.aim.i });
     for (const s of st.snips) { const k = s.t / .5, m = { x: (s.A.x + s.C.x) / 2, y: (s.A.y + s.C.y) / 2 }; for (const [i, o] of [s.A, s.C].entries()) string(c, [o, { x: lerp(m.x, o.x, k), y: lerp(m.y, o.y, k) + 60 * k * k }], { w: 7 * (1 - k), edge: 2.5 * (1 - k), color: s.c[i], amp: 6 }); }
     for (let i = 0; i < n; i++) { const o = P[i], h = N[i].hit > 0 ? N[i].hit : 0; if (h) { c.strokeStyle = BONE; c.lineWidth = 6 * h; c.beginPath(); c.arc(o.x, o.y, r() * (1.3 + (1 - h) * 1.6), 0, TAU); c.stroke(); } voice(c, o.x, o.y, r() * (1 + .2 * h), L[i], { seed: i + 1, t, still: !st.done && st.loud < .12, lw: 3 }); }
