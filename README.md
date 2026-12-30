@@ -43,6 +43,10 @@ paper under the map, another voice. **Stickers** are for things worth having don
 There is also a **page of the day**: one small puzzle, the same one for everybody, new at midnight. The hard part is
 knowing when to stop, so you ring the bell when you think nobody can do better.
 
+**Take it with you.** Press the bottle, then the suitcase. Everything the dot remembers (rooms, drops, words, bells, stickers, clothes)
+fits in a link or in a small JSON file. Open it on another phone or laptop and carry on. Where somebody has been playing already, the two are
+laid on top of each other and nothing is lost.
+
 And after the ending there is a hole in the map.
 
 <details><summary>what is down there (you may prefer to fall in yourself)</summary>
@@ -75,6 +79,7 @@ To look without playing everything first: press the key on the map (*every door 
 | `js/worlds/<id>.js` | one file per world, with helpers beside it |
 | `js/score.js`, `stickers.js`, `looks.js` | what counts, what can be earned, what can be worn: plain lists, no drawing |
 | `js/feats.js`, `wardrobe.js`, `album-art.js`, `album.js` | news that travels to the stickers, the pictures, and the book they are kept in |
+| `js/luggage.js`, `suitcase.js` | the memory, packed for a journey: how it is folded and laid on top of another one, and the page where that is done |
 | `js/day.js`, `day-maths.js` | the page of the day |
 | `js/deep/plane.js`, `map.js`, `fall.js`, `waken.js` | the second map: its geometry, itself, the way in, the end of it |
 | `js/deep/<id>.js`, `cut.js` | the worlds down there, and the knife they are cut with |
