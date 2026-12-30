@@ -40,7 +40,7 @@ button:focus-visible, #c:focus-visible { outline: 4px dashed var(--ink); outline
 #foot #b-next.door { right: calc(50% - 56px); bottom: max(18px, 7vh); width: 112px; height: 112px; padding: 20px; background: var(--paper); box-shadow: 6px 6px 0 var(--ink); }
 /* The pointing hand waits until somebody has tried. Three dots under it fill up, one for every try. */
 #b-hint { position: relative; } #b-hint i { position: absolute; bottom: -7px; left: calc(50% - 5.5px); width: 11px; height: 11px; box-sizing: border-box; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--paper); transition: background .15s; } #b-hint i:nth-of-type(1) { margin-left: -13px; } #b-hint i:nth-of-type(3) { margin-left: 13px; }
-#b-hint[data-wait="0"] i { display: none; } #b-hint:not([data-wait="0"]) svg { opacity: .3; } #b-hint[data-wait="2"] i:nth-of-type(1), #b-hint[data-wait="1"] i:nth-of-type(-n+2) { background: var(--ink); }
+#b-hint[data-wait="0"] i { background: var(--ink); opacity: 0; transition: background .15s, opacity .3s .6s; } #b-hint:not([data-wait="0"]) svg { opacity: .3; } #b-hint[data-wait="2"] i:nth-of-type(1), #b-hint[data-wait="1"] i:nth-of-type(-n+2) { background: var(--ink); }
 #b-hint.shut { animation: shut .35s; } @keyframes shut { 20%, 60% { transform: translateX(-5px) rotate(-5deg); } 40%, 80% { transform: translateX(5px) rotate(5deg); } }
 @keyframes come { 50% { transform: translateX(7px) rotate(4deg); } }
 #b-nope { background: var(--paper) !important; padding: 5px 12px 0 !important; transform-origin: 50% 0; }

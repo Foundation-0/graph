@@ -27,6 +27,7 @@ export class Stage {
   }
   // What a hand is doing. While a hand moves, `press` is what that hand holds; at any other time it is what anybody holds, and nothing held means nobody.
   get press() { const [a, b] = this.hands; return this.by === null ? a.press ?? b.press : this.hands[this.by].press; }
+  // by: whose event this is (js/two.js), null outside of one, as in update() or when the bell rings. Letting go then means everybody lets go: that is for when the room is locked or begins again.
   set press(v) { if (this.by !== null) this.hands[this.by].press = v; else { this.hands[0].press = v; if (!v) this.hands[1].press = null; } }
   get lastP() { return this.hands[this.by ?? 0].lastP; } set lastP(v) { this.hands[this.by ?? 0].lastP = v; }
   get swipe() { return this.hands[this.by ?? 0].swipe; } set swipe(v) { this.hands[this.by ?? 0].swipe = v; }
