@@ -34,7 +34,7 @@ export default {
 ```
 
 `hooks`, all optional: `update(dt)`, `under(ctx,t)` (below the graph), `over(ctx,t)` (above), `down/move/up(p)` (return `true` to swallow the event), `key(k)`, `resize()`,
-`hint()` → ghost moves `[{from, to?}]` of nodes / points / functions returning points, showing *the next good move from the current state* (please do this well, it is the only help there is),
+`hint()` → ghost moves `[{from, to?}]` of nodes / points / functions returning points, showing *the next good move from the current state* (please do this well, it is the only help there is; the button waits for three tries, and after every hint for three more),
 `nope: { truth, async proof(g) {}, after: {say, words}, tease }`.
 
 Call `g.win({ say, words: ['id', ...] })` when solved. The board stays playable afterwards; the player presses the arrow to go on.

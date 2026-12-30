@@ -43,6 +43,9 @@ paper under the map, another voice. **Stickers** are for things worth having don
 There is also a **page of the day**: one small puzzle, the same one for everybody, new at midnight. The hard part is
 knowing when to stop, so you ring the bell when you think nobody can do better.
 
+The **pointing hand** shows a next move, but not at once. It waits for three tries of your own, and after every time it has
+helped, for three more. The three dots under it fill up as you try.
+
 And after the ending there is a hole in the map.
 
 <details><summary>what is down there (you may prefer to fall in yourself)</summary>
