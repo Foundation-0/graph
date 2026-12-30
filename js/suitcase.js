@@ -22,7 +22,7 @@ async function tale(s) { if (s.fell || Object.keys(s.done).length) await dig().c
 const UNDER = ['maphud', 'album', 'c', 'hud', 'foot'];
 let A = null; // while it is open: {el, came, from, raf, was}
 export const isOpen = () => !!A;
-export function close(focus = true) { if (!A?.el) return; const { from, raf, was } = A; cancelAnimationFrame(raf); A = null; if (stay()) stop(); /* it was on its way, but not any more */ $('suitcase').hidden = true; $('suitcase').classList.remove('over'); $('suitcase').replaceChildren(); UNDER.forEach((id, i) => { $(id).inert = !!was?.[i]; }); /* the album may still be open, and the map asleep under it */ if (focus) { sound.whoosh(.2); (from?.isConnected ? from : $('c')).focus({ preventScroll: true }); } }
+export function close(focus = true) { if (!A?.el) return; const { from, raf, was } = A; cancelAnimationFrame(raf); A = null; if (stay()) window.stop(); /* the browser's own stop button: the page was on its way, but not any more */ $('suitcase').hidden = true; $('suitcase').classList.remove('over'); $('suitcase').replaceChildren(); UNDER.forEach((id, i) => { $(id).inert = !!was?.[i]; }); /* the album may still be open, and the map asleep under it */ if (focus) { sound.whoosh(.2); (from?.isConnected ? from : $('c')).focus({ preventScroll: true }); } }
 
 // came: a memory from elsewhere that would like to come in. Without one, this is where ours is packed.
 export async function open({ came = null, from = document.activeElement, oops = '' } = {}) {
