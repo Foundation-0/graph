@@ -1,5 +1,5 @@
 // The table for two. This is where two people decide what to play: anything on the map, or something nobody can play alone.
-import { TAU, clamp, dist, lerp } from '../util.js';
+import { TAU, clamp, dist } from '../util.js';
 import { INK, PAPER, blob, print, rope, text } from '../ink.js';
 import { critter } from '../critter.js';
 import { g } from '../game.js';
@@ -10,8 +10,9 @@ import { COLORS } from '../two.js';
 import { tell } from '../feats.js';
 import { person } from './walkers.js';
 import together from './together.js';
+import against from './against.js';
 
-export const DUETS = { together }; // guests: they are on no map, and make no ink
+export const DUETS = { together, against }; // guests: they are on no map, and make no ink
 const pal = { ground: '#00b8a9', shade: ['#00a99b', '#14c7b8', '#00a093'], hues: ['#ffd400', '#ff5fa2', '#fffdf6', '#ff7a3d', '#2f3bd6'], line: PAPER };
 for (const w of Object.values(DUETS)) { w.home = () => g.iris(0, 0, pal.ground, () => { history.replaceState(null, '', '#table'); g.go(table, w.id); }); w.won = () => tell('duet', { id: w.id, done: w.rooms.every((_, i) => roomDone(w.id, i)) }); }
 export const play = (id, i = 0, o) => g.go(world, DUETS[id], Math.min(i, DUETS[id].rooms.length - 1), o);
@@ -21,6 +22,7 @@ const next = id => { const w = DUETS[id], i = w.rooms.findIndex((_, k) => !roomD
 const PLATES = [
   { id: 'map', name: 'the map', say: 'everything on the map, by the two of you.', color: '#ffd400', face(c, t) { const P = [[-46, 22], [-10, -34], [40, -14], [18, 38]].map(([x, y]) => ({ x, y })); for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 0], [1, 3]]) rope(c, [P[a], P[b]], { w: 7, seed: a + b }); P.forEach((p, i) => critter(c, { ...p, r: 15, color: ['#ff5136', '#3f6bff', '#fffdf6', '#86d63f'][i], seed: i + 3 }, t)); }, go() { g.toMap(save.at); } },
   { id: 'together', name: 'together', say: 'seven rooms that need two.', color: '#ffe3b8', face(c, t) { const y = Math.sin(t * 2) * 5; rope(c, [{ x: -44, y }, { x: 0, y: 16 + y * .4 }, { x: 44, y: -y }], { w: 9 }); critter(c, { x: -46, y, r: 25, color: COLORS[0], seed: 4, mood: 'happy' }, t); critter(c, { x: 46, y: -y, r: 25, color: COLORS[1], seed: 9, mood: 'happy' }, t); } },
+  { id: 'against', name: 'against', say: 'four games. somebody wins, and then again.', color: '#1f8f6a', face(c, t) { const p = Math.sin(t * 2.6), x = p * 34, y = -Math.abs(Math.cos(t * 2.6)) * 26 + 8; c.strokeStyle = PAPER; c.lineWidth = 5; c.beginPath(); c.moveTo(0, -60); c.lineTo(0, 60); c.stroke(); critter(c, { x: -50, y: 8, r: 21, color: COLORS[0], seed: 4, mood: p < -.6 ? 'wow' : 'grr' }, t); critter(c, { x: 50, y: 8, r: 21, color: COLORS[1], seed: 9, mood: p > .6 ? 'wow' : 'grr' }, t); c.fillStyle = PAPER; c.strokeStyle = INK; c.lineWidth = 3.5; c.beginPath(); c.arc(x, y, 9, 0, TAU); c.fill(); c.stroke(); } },
 ];
 export const table = {
   ground: pal.ground, live: true, // live: a sticker may come and sit here

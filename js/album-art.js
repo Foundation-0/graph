@@ -66,6 +66,9 @@ export const ART = {
   table(c, t) { // from above: a cloth, two plates, two who sat down
     c.save(); c.rotate(-.08); shape(c, 'M-34-27H34V27H-34Z', PAPER, 4); c.fillStyle = PINK; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2) c.fillRect(-32 + i * 16, -25 + j * 16.7, 16, 16.7); for (const [s, col] of [[-1, PINK], [1, SKY]]) { disc(c, s * 15, 0, 11, PAPER, 3); disc(c, s * 15, 0, 5 + Math.sin(t * 3 + s) * 1.5, YEL); disc(c, s * (47 + Math.sin(t * 3 + s) * 2), 0, 12, col, 4); } c.restore();
   },
+  rematch(c, t) { // the ball goes to and fro
+    const p = Math.sin(t * 3); for (const [s, col] of [[-1, PINK], [1, SKY]]) at(c, s * 40, 6, 1, s * (.25 - Math.max(0, s * p - .7) * 1.2), () => { shape(c, 'M-5 14H5V40H-5Z', PAPER, 4); disc(c, 0, 0, 19, col, 4); }); disc(c, p * 19, -14 - Math.cos(t * 3) ** 2 * 22, 7.5, PAPER, 3.5);
+  },
   wardrobe(c, t) { const all = FIT.map(id => worlds[id]?.gift).filter(Boolean); hero(c, 1, 3, 22.5, t, { gifts: all, mood: 'happy', walking: true, step: t * 6 }); },
   dictionary(c, t) { // somebody left it open
     shape(c, 'M-52 40V-6Q-28-18 0-4Q28-18 52-6V40Q28 28 0 42Q-28 28-52 40Z', '#8a2a1c', 4); shape(c, 'M-46 34V-10Q-24-20 0-6Q24-20 46-10V34Q24 24 0 36Q-24 24-46 34Z', PAPER, 3.5, 0); line(c, 'M0-6V36', 3); line(c, 'M-38 4Q-22-2-8 4M-38 13Q-22 7-8 13M-38 22Q-22 16-8 22M8 13Q22 7 38 13M8 22Q22 16 38 22', 2.4, '#cabfa8');
@@ -211,7 +214,7 @@ const SHAPE = {
   house: kept('house', () => ({ path: rough([[-46, 50], [-46, -12], [-54, -14], [0, -66], [54, -14], [46, -12], [46, 50]], 7), k: .94, y: 0 })), stamp: kept('stamp', () => ({ outer: perforated(50, 54), path: rough([[-43, -47], [43, -47], [43, 47], [-43, 47]], 8), k: .84 })), wide: kept('wide', () => ({ outer: perforated(60, 43), path: rough([[-53, -36], [53, -36], [53, 36], [-53, 36]], 9), k: .78 })), tag: kept('tag', () => ({ path: rough([[-42, 52], [-44, -34], [-24, -56], [24, -56], [44, -34], [42, 52]], 9), k: .9, hole: [0, -47] })),
 };
 export const CUT = {
-  line: ['circle', YEL], nope: ['shield', BLUE], chorus: ['wide', TEAL], barehand: ['circle', ORG], feather: ['egg', SKY], spotless: ['circle', MINT], mule: ['shield', YEL], blink: ['sun', PINK], pair: ['circle', BLUE], table: ['circle', GRN], wardrobe: ['circle', '#ffc8e0'], dictionary: ['stamp', LIL], eye: ['circle', YEL], miles: ['circle', GRN], morning: ['stamp', SKY], week: ['seven', BLUE], perfect: ['cookie', TEAL], crowd: ['cookie', '#5b3bd1'],
+  line: ['circle', YEL], nope: ['shield', BLUE], chorus: ['wide', TEAL], barehand: ['circle', ORG], feather: ['egg', SKY], spotless: ['circle', MINT], mule: ['shield', YEL], blink: ['sun', PINK], pair: ['circle', BLUE], table: ['circle', GRN], rematch: ['circle', TEAL], wardrobe: ['circle', '#ffc8e0'], dictionary: ['stamp', LIL], eye: ['circle', YEL], miles: ['circle', GRN], morning: ['stamp', SKY], week: ['seven', BLUE], perfect: ['cookie', TEAL], crowd: ['cookie', '#5b3bd1'],
   postman: ['wide', YEL], surveyor: ['circle', MINT], tickle: ['blob', '#ff8fc0'], owl: ['egg', '#232c6b'], wolf: ['shield', SKY], nap: ['cloud', LIL], strings: ['stamp', RED], leonhard: ['stamp', '#ffe9b8'], console: ['arch', '#15110d'], fish: ['circle', BLUE], house: ['house', YEL], peter: ['star', '#7a45e0'], culprits: ['circle', '#ffc7a0'], cube: ['hexagon', TEAL], mapmap: ['wide', PINK], naked: ['circle', '#ffc9a0'],
   fell: ['circle'], crumbs: ['egg'], cabinet: ['tag', '#4a2416'], coil: ['circle'], silence: ['shield'], deepbells: ['arch'], zoo: ['seven'], lexicon: ['stamp', '#17110f'], inside: ['sun'],
 };
