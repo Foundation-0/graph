@@ -1,6 +1,7 @@
 // The scene that plays a world: room after room, then a present.
 import { g, drift } from './game.js';
 import { sound } from './sound.js';
+import { together } from './two.js';
 import { hero } from './critter.js';
 import { finish, add, mark, count, roomDone, worldDone, save, keep, url } from './save.js';
 import { ease, clamp, lerp, dist } from './util.js';
@@ -22,6 +23,9 @@ export const wear = () => { g.gifts = outfit(worldDone); sound.voice = save.look
 
 const TRIES = 3, FIRST = ['', 'one more try of your own first.', 'two more tries of your own first.', 'three tries of your own first.']; // the pointing hand waits for this many touches, and after it has helped, for as many again
 export const world = {
+  hands: true, // with two people here, the arrow keys are somebody's hand (js/two.js)
+  // Can both of them hold something at once? Yes, where the Stage does all the touching. A room that listens to fingers itself says `both: true` if it remembers nothing between one touch and the next.
+  get both() { const L = this.level, S = g.stage; return !!L && !!S && (L.both ?? S.both ?? !(L.down || L.move || L.up || S.on.move)); },
   enter(w, i = 0, { hello = i === 0 } = {}) { this.w = w; this.help = false; if (!w.guest) { save.at = w.id; keep(); } $('hud').hidden = false; wear(); this.room(i, hello); },
   leave() { tally(null); this.i = -1; this.due = this.ringing = g.rush = false; sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; this.level = null; },
   room(i, hello) {
@@ -35,7 +39,7 @@ export const world = {
   win({ say, words = [], quiet = false } = {}) {
     if (this.won) return; this.won = true; this.lock(); const more = words.filter(id => add('words', id)), { w, i } = this, last = i === w.rooms.length - 1, was = worldDone(w); finish(w.id, i); g.ghost(null);
     const { n: used, par, of } = this.level.count?.() ?? { n: this.touches, par: this.par }, bits = FOUND | (this.help ? 0 : OWN) | (used <= par ? NEAT : 0), fresh = mark(w.id, i, bits, used), news = { id: w.id, room: i, bits, touches: used, // a room may count something else than touches: count: () => ({ n, par, of })
-      secs: g.t - this.since, stayed: g.t - this.came, fresh }; this.pips(); w.won?.(marksOf(save, w.id, i));
+      secs: g.t - this.since, stayed: g.t - this.came, fresh, pair: together() }; this.pips(); w.won?.(marksOf(save, w.id, i));
     if (w.guest); else if (this.help) { save.tally.streak = 0; keep(); } else if (fresh & OWN) count('streak');
     if (!was && worldDone(w)) { this.due = true; if (w.pet) { save.look.pet = w.id; keep(); } } // a present is due: also to those who press again first
     g.after(quiet ? .4 : 1, () => !g.layer && this.next && tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i] })); if (!w.guest) tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment

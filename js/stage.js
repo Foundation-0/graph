@@ -19,11 +19,17 @@ let nextId = 1;
 
 export class Stage {
   constructor(g, opts = {}) {
-    this.g = g; this.nodes = []; this.edges = []; this.on = {}; this.fx = []; this.walker = null; this.press = null; this.sel = null; this.cursor = null; this.swipe = [];
+    this.g = g; this.nodes = []; this.edges = []; this.on = {}; this.fx = []; this.walker = null; this.sel = null; this.cursor = null;
+    this.hands = [0, 1].map(() => ({ press: null, lastP: null, swipe: [] })); this.by = null; // two people can each hold something. by: whose hand is moving at this moment (js/two.js), null when nobody's is
     this.opts = { move: true, link: false, birth: false, cut: false, walk: false, unlink: true, multi: false, r: 34, ...opts };
     this.phys = typeof opts.physics === 'object' ? { ...PHYS.free, ...opts.physics } : { ...PHYS[opts.physics ?? 'jelly'] };
     this.locked = false; this.edgeStyle = opts.edge ?? {};
   }
+  // What a hand is doing. While a hand moves, `press` is what that hand holds; at any other time it is what anybody holds, and nothing held means nobody.
+  get press() { const [a, b] = this.hands; return this.by === null ? a.press ?? b.press : this.hands[this.by].press; }
+  set press(v) { if (this.by !== null) this.hands[this.by].press = v; else { this.hands[0].press = v; if (!v) this.hands[1].press = null; } }
+  get lastP() { return this.hands[this.by ?? 0].lastP; } set lastP(v) { this.hands[this.by ?? 0].lastP = v; }
+  get swipe() { return this.hands[this.by ?? 0].swipe; } set swipe(v) { this.hands[this.by ?? 0].swipe = v; }
   // ── building
   // Place by u, v in -1..1 of the play area (survives resizing), or x, y in units.
   node(o = {}) {
@@ -56,7 +62,7 @@ export class Stage {
   degree(n) { let d = 0; for (const e of this.edges) { if (e.a === n) d++; if (e.b === n) d++; } return d; }
   other(e, n) { return e.a === n ? e.b : e.a; }
   drop(e) { const i = this.edges.indexOf(e); if (i >= 0) { this.edges.splice(i, 1); this.fan(e.a, e.b); } }
-  remove(n) { for (const e of this.around(n)) this.drop(e); const i = this.nodes.indexOf(n); if (i >= 0) this.nodes.splice(i, 1); for (const k of ['sel', 'carry', 'cursor']) if (this[k] === n) this[k] = null; if (this.press?.n === n) this.press = null; }
+  remove(n) { for (const e of this.around(n)) this.drop(e); const i = this.nodes.indexOf(n); if (i >= 0) this.nodes.splice(i, 1); for (const k of ['sel', 'carry', 'cursor']) if (this[k] === n) this[k] = null; for (const h of this.hands) if (h.press?.n === n) h.press = null; }
   // Plain {n, edges} for graph.js. Indices follow this.nodes / this.edges (after the filter).
   graph(filter = () => true) { const ix = new Map(this.nodes.map((n, i) => [n, i])); return { n: this.nodes.length, edges: this.edges.filter(filter).map(e => [ix.get(e.a), ix.get(e.b), e.weight ?? 1]) }; }
   // ── geometry
@@ -111,13 +117,13 @@ export class Stage {
   // ── input, in units
   down(p) {
     if (this.locked) return;
-    const n = this.hitNode(p), o = this.opts, e = n ? null : this.hitEdge(p);
+    let n = this.hitNode(p); const o = this.opts, e = n ? null : this.hitEdge(p); if (n?.held && this.hands.some(h => h.press?.n === n)) n = null; // somebody else is carrying it
     this.lastP = p; /* or a quick swipe would begin where the last one ended */ this.press = { n, e, s: p, p, moved: false, trail: [p], ox: n ? n.x - p.x : 0, oy: n ? n.y - p.y : 0 };
     if (n) { this.boop(n, .7); if (!(o.walk && this.walker)) sound.note((n.note ?? this.nodes.indexOf(n)) % 12, .16, 0, .35); if (o.move && !o.link && !n.fixed) n.held = true; }
     this.swipe = [];
   }
   // Where a held dot belongs: touched off-centre it does not jump, but slides under the finger as it is carried.
-  grip(p) { const P = this.press, k = P.s ? clamp(1 - dist(P.s, p) / 90) : 0; return this.g.inside({ x: p.x + (P.ox ?? 0) * k, y: p.y + (P.oy ?? 0) * k }); }
+  grip(p, P = this.press) { const k = P.s ? clamp(1 - dist(P.s, p) / 90) : 0; return this.g.inside({ x: p.x + (P.ox ?? 0) * k, y: p.y + (P.oy ?? 0) * k }); }
   // The finger was taken away, not lifted: a carried dot is put down as usual, anything else is forgotten.
   cancel() { const P = this.press; if (P && !(P.moved && P.n?.held)) { if (P.n) P.n.held = false; this.press = null; this.swipe = []; } }
   move(p) {
@@ -180,10 +186,10 @@ export class Stage {
     for (const n of N) { n.ax = n.ay = 0; if (F.home) { n.ax += (n.hx - n.x) * F.home; n.ay += (n.hy - n.y) * F.home; } if (F.centre) { n.ax -= n.x * F.centre; n.ay -= n.y * F.centre; } n.ay += F.fall; }
     if (F.spring) for (const e of this.edges) { if (e.slack) continue; const { a, b } = e, L = dist(a, b) || 1, k = (L - (F.len ?? e.rest)) * F.spring / L, x = (b.x - a.x) * k, y = (b.y - a.y) * k; a.ax += x; a.ay += y; b.ax -= x; b.ay -= y; }
     if (F.repel) for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) { const a = N[i], b = N[j], dx = a.x - b.x || .1, dy = a.y - b.y || .1, q = Math.max(900, dx * dx + dy * dy), k = F.repel / q / Math.sqrt(q); a.ax += dx * k; a.ay += dy * k; b.ax -= dx * k; b.ay -= dy * k; }
-    const damp = Math.exp(-F.damp * dt), grip = 1 - Math.exp(-dt * 90); if (this.locked && this.press?.n?.held) { this.press.n.held = false; this.press = null; }
+    const damp = Math.exp(-F.damp * dt), grip = 1 - Math.exp(-dt * 90); if (this.locked) for (const h of this.hands) if (h.press?.n?.held) { h.press.n.held = false; h.press = null; }
     for (const n of N) {
-      if (n.held && this.press?.n !== n) n.held = false;
-      if (n.held) { const q = this.grip(this.press.p); n.vx = (q.x - n.x) / Math.max(dt, .008) * .3; n.vy = (q.y - n.y) / Math.max(dt, .008) * .3; n.x += (q.x - n.x) * grip; n.y += (q.y - n.y) * grip; }
+      const P = n.held && this.hands.find(h => h.press?.n === n)?.press; if (!P) n.held = false;
+      if (P) { const q = this.grip(P.p, P); n.vx = (q.x - n.x) / Math.max(dt, .008) * .3; n.vy = (q.y - n.y) / Math.max(dt, .008) * .3; n.x += (q.x - n.x) * grip; n.y += (q.y - n.y) * grip; }
       else if (!n.fixed && n !== this.carry && (F.home || F.spring || F.repel || F.centre || F.fall || n.vx || n.vy)) { n.vx = clamp((n.vx + n.ax * dt) * damp, -2500, 2500); n.vy = clamp((n.vy + n.ay * dt) * damp, -2500, 2500); n.x += n.vx * dt; n.y += n.vy * dt; if (!F.unbound) { const q = g.inside(n); if (q.x !== n.x) n.vx *= -.4; if (q.y !== n.y) n.vy *= -.4; n.x = q.x; n.y = q.y; } }
       n.sv += -n.squash * 420 * dt; n.sv *= Math.exp(-8 * dt); n.squash = clamp(n.squash + n.sv * dt, -.4, .4);
       if (n.hop > 0 || n.hv > 0) { n.hop += n.hv * dt; n.hv -= 1500 * dt; if (n.hop <= 0) { n.hop = 0; if (n.hv < -120) n.sv += 2; n.hv = 0; } }
@@ -191,7 +197,7 @@ export class Stage {
       if (n.pop !== undefined && n.pop < 1) n.pop = Math.min(1, n.pop + dt * 3);
     }
     for (const e of this.edges) { e.ph += dt * 46; e.amp *= Math.exp(-5 * dt); if (e.amp < .3) e.amp = 0; }
-    for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life); this.swipe = this.swipe.filter(p => g.t - p.t < .16);
+    for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life); for (const h of this.hands) h.swipe = h.swipe.filter(p => g.t - p.t < .16);
     const w = this.walker;
     if (w) {
       if (!w.leg && w.queue.length) { w.leg = w.queue.shift(); w.leg.P = this.pts(w.leg.e); if (w.leg.from === w.leg.e.b && w.leg.e.a !== w.leg.e.b) w.leg.P.reverse(); w.leg.len = w.leg.P.reduce((s, p, i) => i ? s + dist(p, w.leg.P[i - 1]) : 0, 0); this.pluck(w.leg.e, .7); }
@@ -206,12 +212,11 @@ export class Stage {
   draw(ctx) {
     const { g } = this;
     for (const e of this.edges) if (!e.hidden) this.drawEdge(ctx, e);
-    const P = this.press;
-    if (this.opts.link && P?.n && P.moved && !this.locked) { const t = this.hitNode(P.p), q = t && t !== P.n ? t : P.p; rope(ctx, [P.n, { x: (P.n.x + q.x) / 2, y: (P.n.y + q.y) / 2 + 12 }, q], { color: t && t !== P.n && this.linked(P.n, t) ? g.pal.hues[0] : g.pal.line ?? PAPER, w: 7, line: g.pal.ink, amp: 3 }); if (!t) print(ctx, blob(q.x, q.y, this.opts.birth ? 16 : 8, { n: 10 }), { fill: PAPER, line: g.pal.ink, lw: 3.5, off: 2 }); }
+    for (const { press: P } of this.hands) if (this.opts.link && P?.n && P.moved && !this.locked) { const t = this.hitNode(P.p), q = t && t !== P.n ? t : P.p; rope(ctx, [P.n, { x: (P.n.x + q.x) / 2, y: (P.n.y + q.y) / 2 + 12 }, q], { color: t && t !== P.n && this.linked(P.n, t) ? g.pal.hues[0] : g.pal.line ?? PAPER, w: 7, line: g.pal.ink, amp: 3 }); if (!t) print(ctx, blob(q.x, q.y, this.opts.birth ? 16 : 8, { n: 10 }), { fill: PAPER, line: g.pal.ink, lw: 3.5, off: 2 }); }
     for (const n of this.nodes) if (!n.held) this.drawNode(ctx, n); for (const n of this.nodes) if (n.held) this.drawNode(ctx, n);
     if (this.walker) { const w = this.walker; hero(ctx, w.x, w.y - (w.lift ?? w.node.r * .9 + w.r * .6) * (w.leg ? 1 - Math.sin(w.leg.f * Math.PI) * .55 : 1), w.r, g.t, { step: w.step, walking: !!w.leg, face: w.face, mood: w.mood, look: w.leg ? null : g.pointer, gifts: g.gifts }); }
     for (const f of this.fx) { ctx.save(); f.draw(ctx, f.t / f.life); ctx.restore(); }
-    if (this.swipe.length > 1) { ctx.strokeStyle = g.pal.ink; ctx.lineCap = 'round'; for (let i = 1; i < this.swipe.length; i++) { ctx.lineWidth = 9 * i / this.swipe.length; ctx.beginPath(); ctx.moveTo(this.swipe[i - 1].x, this.swipe[i - 1].y); ctx.lineTo(this.swipe[i].x, this.swipe[i].y); ctx.stroke(); } }
+    for (const { swipe: W } of this.hands) if (W.length > 1) { ctx.strokeStyle = g.pal.ink; ctx.lineCap = 'round'; for (let i = 1; i < W.length; i++) { ctx.lineWidth = 9 * i / W.length; ctx.beginPath(); ctx.moveTo(W[i - 1].x, W[i - 1].y); ctx.lineTo(W[i].x, W[i].y); ctx.stroke(); } }
     const c = this.cursor; if (c) { const q = c.a ? this.at(c, .5) : c; ctx.strokeStyle = g.pal.ink; ctx.lineWidth = 4; ctx.setLineDash([9, 9]); ctx.lineDashOffset = -g.t * 30; ctx.beginPath(); ctx.arc(q.x, q.y, (c.a ? 22 : c.r + 14) + (this.carry ? 6 : 0), 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
   }
   drawEdge(ctx, e) {

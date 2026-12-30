@@ -22,7 +22,7 @@ button:focus-visible, #c:focus-visible { outline: 4px dashed var(--ink); outline
 #b-end { position: fixed; right: 14px; bottom: 14px; width: 64px; height: 64px; background: var(--hot); animation: come 2.2s ease-in-out infinite; }
 #maphud { position: fixed; left: 12px; top: 10px; display: flex; gap: 10px; }
 #list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-#b-key[aria-pressed=true], #b-words:hover { background: var(--hot); }
+#b-key[aria-pressed=true], #b-two[aria-pressed=true], #b-words:hover { background: var(--hot); }
 #pips { flex: 1; display: flex; justify-content: center; align-items: center; min-width: 0; }
 #pips button { position: relative; flex: 0 1 44px; height: 44px; min-width: 22px; border: 0; padding: 0; background: none; cursor: pointer; }
 #pips button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 15px; height: 15px; margin: -8.5px 0 0 -8.5px; border: 3px solid var(--pip, var(--ink)); border-radius: 50%; background: var(--ground, #fff); z-index: 1; box-sizing: border-box; width: 17px; height: 17px; transition: transform .25s; }

@@ -62,6 +62,7 @@ Joy: `g.sparks(x,y,n,colors?)`, `g.shout('word')`, `S.pluck(e)`, `S.boop(n)`, `S
 - Accept *every* correct solution, not just the one you had in mind.
 - Smooth at 60fps on a phone: for more than ~60 dots draw plain shapes yourself in `under`, not critters; build paths once per frame, no per-dot shadows or filters.
 - Works by touch, mouse and keyboard (the Stage gives you keyboard for free if you use its nodes and callbacks).
+- Works for two people at one screen (`js/two.js`). If the room leaves the touching to the Stage and has no `S.on.move`, both can hold something at once: remember who is held in `n.held`, not in a variable of your own. Any other room gets one hand at a time and needs nothing. If your own `down`, `move`, `up` or `S.on.move` remember nothing between one touch and the next, return `both: true`. `g.hand` is 0 or 1 while a touch is being handled. `HANDS=2 node tests/play/<id>.js` plays your rooms with two people taking turns.
 - Terse, readable modern JS like the reference worlds. Comments say why.
 
 ## Checking it

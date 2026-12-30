@@ -32,6 +32,7 @@ function trail(g, S, { start = null, loop = false, onStuck, onDone, onTurn } = {
   S.on.tap = n => { if (!S.walker) begin(n); };
   // Drawing it in one stroke works too: the finger may start on a dot, and may let go anywhere along a line.
   st.touch = {
+    both: true,
     down: p => { const n = !S.locked && !S.walker && S.hitNode(p); if (n) begin(n); },
     up: p => { const P = S.press, at = S.walker && !S.locked && P?.moved && (P.n || P.e) && !S.hitNode(p, 1.1) && S.walkerAt, e = at && S.hitEdge(p, 40); if (e && !st.spent.has(e) && dist(p, at) > dist(at, S.other(e, at)) * .3) S.stepAlong(e, at, S.other(e, at)); },
   };

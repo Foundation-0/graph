@@ -19,8 +19,8 @@ export async function open(hash = '', { width = 1280, height = 800, touch = fals
     page, errors,
     // expr: a function (as source) run in the page that returns a point {x, y} in game units, or a node
     async px(fn, arg) { const p = await page.evaluate(([f, a]) => { const q = (0, eval)(`(${f})`)(a, dot.g.stage, dot.g); if (!q) throw Error('no point from ' + f); return dot.g.pixel(q); }, [String(fn), arg]); if (!Number.isFinite(p.x)) throw Error('bad point from ' + fn); return p; },
-    async tap(fn, arg) { const p = await me.px(fn, arg); await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.waitForTimeout(25); await page.mouse.up(); await page.waitForTimeout(30); },
-    async drag(from, to, arg, steps = 9) { const a = await me.px(from, arg); await page.mouse.move(a.x, a.y); await page.mouse.down(); const b = await me.px(to, arg); await page.mouse.move(b.x, b.y, { steps }); await page.waitForTimeout(40); const c = await me.px(to, arg); await page.mouse.move(c.x, c.y); await page.mouse.up(); await page.waitForTimeout(40); },
+    async tap(fn, arg) { const p = await me.px(fn, arg); if (second()) return finger([p]); await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.waitForTimeout(25); await page.mouse.up(); await page.waitForTimeout(30); },
+    async drag(from, to, arg, steps = 9) { const a = await me.px(from, arg); if (second()) return finger([a, ...Array.from({ length: steps }, () => [to, arg])], steps, a); await page.mouse.move(a.x, a.y); await page.mouse.down(); const b = await me.px(to, arg); await page.mouse.move(b.x, b.y, { steps }); await page.waitForTimeout(40); const c = await me.px(to, arg); await page.mouse.move(c.x, c.y); await page.mouse.up(); await page.waitForTimeout(40); },
     eval: (fn, arg) => page.evaluate(fn, arg),
     wait: ms => page.waitForTimeout(ms),
     until: (fn, arg, timeout = 15000) => page.waitForFunction(fn, arg, { timeout }),
@@ -30,6 +30,10 @@ export async function open(hash = '', { width = 1280, height = 800, touch = fals
     async shot(name) { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); },
     async close() { await context.close(); },
   };
+  // HANDS=2: two people play, turn and turn about. The second one is a finger (js/two.js)
+  let n = 0; const pair = process.env.HANDS === '2', second = () => pair && n++ % 2 === 1; if (pair) await page.evaluate(async () => (await import('/js/two.js')).start(true));
+  const send = (type, p) => page.evaluate(([type, p]) => { document.getElementById('c').dispatchEvent(new PointerEvent(type, { pointerId: 77, pointerType: 'touch', isPrimary: false, bubbles: true, cancelable: true, clientX: p.x, clientY: p.y, button: type === 'pointermove' ? -1 : 0, buttons: 1 })); }, [type, p]);
+  const finger = async ([p, ...way], steps = 0, a) => { await send('pointerdown', p); await page.waitForTimeout(25); if (way.length) { const b = await me.px(...way[0]); for (let i = 1; i <= steps; i++) await send('pointermove', { x: a.x + (b.x - a.x) * i / steps, y: a.y + (b.y - a.y) * i / steps }); await page.waitForTimeout(40); p = await me.px(...way[0]); await send('pointermove', p); } await send('pointerup', p); await page.waitForTimeout(way.length ? 40 : 30); };
   return me;
 }
 // Run {roomNumber: async play => {...}} for a world, each room fresh, on a laptop and a phone. Exits non-zero on failure.

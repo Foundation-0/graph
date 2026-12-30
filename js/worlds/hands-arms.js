@@ -23,11 +23,11 @@ export function clasp(c, x, y, a, s = 1) {
 // Everybody's hands. n.want = how many a creature has; `open` = they grow a hand whenever they need one.
 export class Arms {
   constructor(g, S, { open = false, len = 34 } = {}) {
-    Object.assign(this, { g, S, open, len, all: [], calm: false });
+    Object.assign(this, { g, S, open, len, all: [], calm: false, grabs: [null, null] }); // grabs: the glove each of two people is pulling (js/two.js)
     S.opts.link = true; S.opts.move = false; S.on.drawEdge = () => true;
     const hitNode = S.hitNode, hitEdge = S.hitEdge, draw = S.draw;
     S.hitNode = (p, slop) => { // a glove counts as its owner
-      const n = hitNode.call(S, p, slop); if (n && dist(p, n) < n.r * 1.05) return n; let best = n, d = n ? dist(p, n) : Math.max(24, 21 / g.s); for (const h of this.all) { const q = dist(p, h); if (!h.e && !h.gone && h !== this.grabbed && h.n !== S.press?.n && q < d) { d = q; best = h.n; } } return best; };
+      const n = hitNode.call(S, p, slop); if (n && dist(p, n) < n.r * 1.05) return n; let best = n, d = n ? dist(p, n) : Math.max(24, 21 / g.s); for (const h of this.all) { const q = dist(p, h); if (!h.e && !h.gone && !this.grabs.includes(h) && !S.hands.some(x => x.press?.n === h.n) && q < d) { d = q; best = h.n; } } return best; };
     S.hitEdge = (p, slop) => { let best = null, d = Math.max(28, 24 / g.s); for (const h of this.all) if (h.e) { const q = dist(p, h); if (q < d) { d = q; best = h.e; } } return best ?? hitEdge.call(S, p, slop); };
     S.draw = c => { S.opts.link = false; draw.call(S, c); S.opts.link = true; }; // the stage's own string stays in its box: we have arms
     S.on.link = (a, b) => (open || (this.free(a).length > 0 && this.free(b).length > 0)) && !this.shut;
@@ -39,10 +39,10 @@ export class Arms {
   get idle() { return this.all.filter(h => !h.e && !h.gone).length; }
   grow(n, k = 1, late = 0) { for (let i = 0; i < k; i++) { const a = -TAU / 4 + (this.of(n).length % 2 ? 1 : -1) * (.4 + this.of(n).length * .5) + n.seed; const h = { n, a, av: 0, x: n.x, y: n.y, vx: 0, vy: 0, size: 0, ph: n.seed * 1.7 + i * 2.1, wait: late + i * .12, flip: i % 2 ? 1 : -1 }; this.all.push(h); } n.want = this.of(n).length; }
   shrink(h) { h.gone = true; }
-  near(n, p) { return this.free(n).sort((a, b) => dist(a, p) - dist(b, p))[0]; }
+  near(n, p) { const F = this.free(n).sort((a, b) => dist(a, p) - dist(b, p)); return F.find(h => !this.grabs.includes(h)) ?? F[0]; } // rather one that nobody is pulling
   hold(e) {
-    for (const [n, m] of [[e.a, e.b], [e.b, e.a]]) { let h = this.grabbed?.n === n ? this.grabbed : this.near(n, m); if (!h || h.e) { this.grow(n); h = this.all[this.all.length - 1]; h.wait = 0; h.a = Math.atan2(m.y - n.y, m.x - n.x); } h.e = e; h.wait = 0; const L = dist(n, m) || 1; n.vx += (m.x - n.x) / L * 330; n.vy += (m.y - n.y) / L * 330; }
-    this.grabbed = null; e.curve = this.around(e); this.g.sound.noise(.05, 1100, .3);
+    for (const [n, m] of [[e.a, e.b], [e.b, e.a]]) { let h = this.grabs.find(x => x?.n === n && !x.e) ?? this.near(n, m); if (!h || h.e) { this.grow(n); h = this.all[this.all.length - 1]; h.wait = 0; h.a = Math.atan2(m.y - n.y, m.x - n.x); } h.e = e; h.wait = 0; const L = dist(n, m) || 1; n.vx += (m.x - n.x) / L * 330; n.vy += (m.y - n.y) / L * 330; }
+    this.grabs = this.grabs.map(h => h?.e ? null : h); e.curve = this.around(e); this.g.sound.noise(.05, 1100, .3);
   }
   around(e) { // bow out if somebody is standing in the way
     const { a, b } = e, L = Math.hypot(b.hx - a.hx, b.hy - a.hy) || 1, nx = -(b.hy - a.hy) / L, ny = (b.hx - a.hx) / L; let c = 0;
@@ -52,23 +52,28 @@ export class Arms {
     this.S.drop(e); this.S.boop(e.a, .8); this.S.boop(e.b, .8); if (!quiet) { this.g.sound.boing(); this.S.on.change?.(); }
   }
   update(dt) {
-    const { g, S } = this, t = g.t, P = S.press, p = P?.p ?? g.pointer, pull = P?.n && P.moved && !S.locked ? P.n : null;
-    if (pull && !this.grabbed) { if (this.open && !this.free(pull).length) { this.grow(pull); this.all[this.all.length - 1].wait = 0; } this.grabbed = this.near(pull, P.s) ?? null; if (this.grabbed) g.sound.sweep(180, 330, .08, .12, 'triangle'); else if (!P.tired) { P.tired = true; S.shake(pull); g.sound.no(); } }
-    if (!pull && this.grabbed) { const h = this.grabbed; this.grabbed = null; if (!h.e) { if (this.open) this.shrink(h); else g.sound.boing(); } }
-    const meet = pull && this.grabbed ? S.hitNode(p) : null, eager = pull && this.grabbed ? pull : S.sel, len = this.len;
+    const { g, S } = this, t = g.t, p = S.press?.p ?? g.pointer, len = this.len, pulls = [];
+    S.hands.forEach(({ press: P }, k) => {
+      const pull = P?.n && P.moved && !S.locked ? P.n : null, spare = () => { const h = this.near(pull, P.s); return this.grabs.includes(h) ? null : h ?? null; };
+      if (pull && !this.grabs[k]) { let h = spare(); if (!h && this.open) { this.grow(pull); this.all[this.all.length - 1].wait = 0; h = spare(); } this.grabs[k] = h; if (h) g.sound.sweep(180, 330, .08, .12, 'triangle'); else if (!P.tired) { P.tired = true; S.shake(pull); g.sound.no(); } }
+      if (!pull && this.grabs[k]) { const h = this.grabs[k]; this.grabs[k] = null; if (!h.e) { if (this.open) this.shrink(h); else g.sound.boing(); } }
+      if (pull && this.grabs[k]) pulls.push({ n: pull, p: P.p, h: this.grabs[k], meet: S.hitNode(P.p) });
+    });
+    const eager = pulls.length ? pulls : S.sel ? [{ n: S.sel, p }] : [];
     for (const n of S.nodes) {
       const H = this.of(n), up = Math.hypot(n.hx, n.hy) > 60 ? Math.atan2(n.y, n.x) : -TAU / 4;
-      for (const h of H) if (!h.e && h !== this.grabbed) { let f = Math.sin(up - h.a) * 1.2; if (eager && eager !== n && p) f += Math.sin(Math.atan2(p.y - n.y, p.x - n.x) - h.a) * 9; for (const o of H) if (o !== h) { let d = h.a - o.a; d -= Math.round(d / TAU) * TAU; f += (d >= 0 ? 1 : -1) * 6 / (Math.abs(d) + .25); } h.av = (h.av + f * 5 * dt) * Math.exp(-6 * dt); h.a += h.av * dt; }
+      for (const h of H) if (!h.e && !this.grabs.includes(h)) { let f = Math.sin(up - h.a) * 1.2; for (const x of eager) if (x.n !== n && x.p) f += Math.sin(Math.atan2(x.p.y - n.y, x.p.x - n.x) - h.a) * 9; for (const o of H) if (o !== h) { let d = h.a - o.a; d -= Math.round(d / TAU) * TAU; f += (d >= 0 ? 1 : -1) * 6 / (Math.abs(d) + .25); } h.av = (h.av + f * 5 * dt) * Math.exp(-6 * dt); h.a += h.av * dt; }
     }
     for (const h of this.all) {
       const n = h.n; if (h.wait > 0) { h.wait -= dt; h.x = n.x; h.y = n.y; if (h.wait <= 0) g.sound.pop(h.ph % 7 | 0); continue; }
       h.size += ((h.gone ? 0 : 1) - h.size) * Math.min(1, dt * (h.gone ? 9 : 12)); let q, k = 260, z = 15;
       if (h.at) { q = h.at; k = 150; z = 17; } // on loan to somebody's proof
       else if (h.e) { q = S.at(h.e, .5); k = 520; z = 26; h.a = Math.atan2(h.y - n.y, h.x - n.x); }
-      else if (h === this.grabbed) { q = p; k = 900; z = 40; h.a = Math.atan2(h.y - n.y, h.x - n.x); }
+      else if (this.grabs.includes(h)) { q = pulls.find(x => x.h === h).p; k = 900; z = 40; h.a = Math.atan2(h.y - n.y, h.x - n.x); }
       else {
-        const joy = this.calm ? .06 : .2, a = h.a + Math.sin(t * (h.lone ? 9 : 2.6) + h.ph) * (h.lone ? .4 : joy); let R = h.gone ? 0 : n.r + (len + Math.sin(t * 2 + h.ph) * 4) * h.size; if (eager && eager !== n) R += 12; q = { x: n.x + Math.cos(a) * R, y: n.y - (n.hop ?? 0) + Math.sin(a) * R };
-        if (meet === n && this.near(n, p) === h) { const d = dist(n, p) || 1, f = Math.min(1, (n.r + 60) / d); q = { x: lerp(n.x, p.x, Math.min(f, .9)), y: lerp(n.y, p.y, Math.min(f, .9)) }; if (dist(n, p) < n.r) q = this.mouthward(n, this.grabbed.n); }
+        const joy = this.calm ? .06 : .2, a = h.a + Math.sin(t * (h.lone ? 9 : 2.6) + h.ph) * (h.lone ? .4 : joy); let R = h.gone ? 0 : n.r + (len + Math.sin(t * 2 + h.ph) * 4) * h.size; if (eager.some(x => x.n !== n)) R += 12; q = { x: n.x + Math.cos(a) * R, y: n.y - (n.hop ?? 0) + Math.sin(a) * R };
+        const met = pulls.find(x => x.meet === n && this.near(n, x.p) === h);
+        if (met) { const { p } = met, d = dist(n, p) || 1, f = Math.min(1, (n.r + 60) / d); q = { x: lerp(n.x, p.x, Math.min(f, .9)), y: lerp(n.y, p.y, Math.min(f, .9)) }; if (dist(n, p) < n.r) q = this.mouthward(n, met.n); }
         else if (p && !this.calm && !S.locked) { const d = dist(h, p); if (d < 230 && d > 1) { const f = (1 - d / 230) * 34; q.x += (p.x - h.x) / d * f; q.y += (p.y - h.y) / d * f; } }
       }
       h.vx = (h.vx + (q.x - h.x) * k * dt) * Math.exp(-z * dt); h.vy = (h.vy + (q.y - h.y) * k * dt) * Math.exp(-z * dt); h.x += h.vx * dt; h.y += h.vy * dt;

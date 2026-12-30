@@ -110,7 +110,7 @@ export function weakRoom(g) {
 
   function hint() { if (busy || act > 3) return null; if (act > 1) return plan(); const e = S.edges[G.bridges(S.graph())[0]]; return [{ from: over(e), to: () => { const p = over(e)(), m = S.at(e, .5); return { x: 2 * m.x - p.x, y: 2 * m.y - p.y }; } }]; }
   return {
-    up() { const P = S.press; if (act === 1 && !busy && P?.e && P.moved) { S.press = null; first(P.e); return true; } }, // the village sways: a swipe that began on a line means that line
+    both: true, up() { const P = S.press; if (act === 1 && !busy && P?.e && P.moved) { S.press = null; first(P.e); return true; } }, // the village sways: a swipe that began on a line means that line
     hint,
     nope: { truth: false, get tease() { return act === 1 ? 'one snip does it. promise.' : `${ropes === 2 ? 'two' : 'three'} lines are enough. promise.`; } },
     update(dt) {

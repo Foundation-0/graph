@@ -6,6 +6,7 @@ import { finale } from './finale.js';
 import { world, wear } from './world.js';
 import { openWords, close } from './words.js';
 import { sound } from './sound.js';
+import { start as sit } from './two.js';
 import { save, keep, url } from './save.js';
 import { dig, isDeep } from './deep/index.js';
 import { below, plane } from './deep/map.js';
@@ -36,6 +37,8 @@ $('b-ink').onclick = () => { sound.unlock(); openAlbum(); };
 $('b-day').onclick = () => { sound.unlock(); g.iris(0, 0, day.ground, () => { url('#day-1', true); g.go(day); }); };
 $('b-up').onclick = () => { sound.unlock(); g.climb(); };
 $('b-end').onclick = () => { sound.unlock(); g.scene === below ? g.waken() : g.finale(); };
+// Two people? A finger each, or the mouse for one and the arrow keys for the other.
+$('b-two').onclick = () => { sound.unlock(); sit(!g.two); $('b-two').setAttribute('aria-pressed', g.two); g.two ? sound.chord([0, 4], .12) : sound.tick(); g.say(!g.two ? 'one is fine, too.' : matchMedia('(any-pointer: coarse)').matches ? 'two now. a finger each.' : 'two now. mouse for one, arrows and enter for the other.'); };
 const key = () => $('b-key').setAttribute('aria-pressed', save.open);
 $('b-key').onclick = () => { sound.unlock(); save.open = !save.open; keep(); key(); save.open ? sound.win() : sound.no(); g.say(save.open ? 'every door is open.' : 'doors open as you go.'); map.list(); map.pry(); }; key();
 
