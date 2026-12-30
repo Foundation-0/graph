@@ -18,7 +18,7 @@ export function tidy(old) {
   best: Object.fromEntries(Object.entries(old.best ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(x => x > 0 ? x : null)])), // fewest touches
   stickers: list(old.stickers), seen: list(old.seen), trod: list(old.trod), far: list(old.far), days: list(old.days), // seen: presents already unwrapped. trod: lines of the map the dot has walked. far: odd things met under the paper. days: 'yyyy-mm-dd:drops'
   tally: Object.fromEntries(Object.entries(old.tally ?? {}).filter(([, v]) => Number.isFinite(v))), // small counts: steps, owls, ...
-  look: { who: 'dot', trail: 'none', paper: 'plain', voice: 'wood', pet: null, ...(old.look && typeof old.look === 'object' ? old.look : {}), off: list(old.look?.off) }, // what the dot looks like. off: presents left at home
+  look: { who: 'dot', trail: 'none', paper: 'plain', voice: 'wood', pen: 'ink', pet: null, ...(old.look && typeof old.look === 'object' ? old.look : {}), off: list(old.look?.off) }, // what the dot looks like. off: presents left at home
   day: typeof old.day === 'string' ? old.day : null, fell: old.fell === true, woken: old.woken === true, // has been under the paper; has seen the end of it
   words: list(old.words), bells: list(old.bells), woke: list(old.woke), muted: old.muted === true, open: old.open === true, met: old.met === true, at: typeof old.at === 'string' ? old.at : 'dot',
   };

@@ -8,6 +8,7 @@ import { blob, print } from './ink.js';
 import { Letters } from './letters.js';
 import { worlds } from './worlds/index.js';
 import { WHO } from './wardrobe.js';
+import { take } from './pens.js';
 import { PAR } from './par.js';
 import { FOUND, OWN, NEAT, marksOf } from './score.js';
 import { tell } from './feats.js';
@@ -17,7 +18,7 @@ const WORN = ['sixes', 'tangle', 'crowds', 'pairs', 'paint', 'ripples', 'trees',
 const worn = keep => WORN.map(id => worlds[id]).filter(w => w?.gift && keep(w)).map(w => w.gift);
 // Everything the dot has on. Who it is today and who comes along travel with the clothes, so that whoever draws the hero draws the whole of it.
 const outfit = keep => Object.assign(worn(w => keep(w) && !save.look.off.includes(w.id)), { who: WHO[save.look.who], pet: worlds[save.look.pet]?.pet });
-export const wear = () => { g.gifts = outfit(worldDone); sound.voice = save.look.voice; };
+export const wear = () => { g.gifts = outfit(worldDone); sound.voice = save.look.voice; take(save.look.pen); };
 
 export const world = {
   enter(w, i = 0, { hello = i === 0 } = {}) { this.w = w; this.help = false; if (!w.guest) { save.at = w.id; keep(); } $('hud').hidden = false; wear(); this.room(i, hello); },

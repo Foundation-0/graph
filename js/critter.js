@@ -1,6 +1,6 @@
 // The dots. A dot is somebody. Traits come from the seed, feelings from the mood.
 import { TAU, clamp, hash, rng } from './util.js';
-import { INK, PAPER, blob, boil, eye, print, text } from './ink.js';
+import { INK, PAPER, blob, boil, eye, pen, print, text } from './ink.js';
 
 const cache = new Map();
 export function traits(seed) {
@@ -27,8 +27,8 @@ export function critter(ctx, n, t, { look, line = INK } = {}) {
   ctx.scale(sx, sy);
   const lw = clamp(r * .11, 1.6, 5), shape = n.shape ?? T.shape, detail = r > 13;
   if (detail && n.face !== false) top(ctx, T.top, r, t + T.phase, n.color, line, lw);
-  const body = blob(0, 0, r, { shape, seed: n.seed ?? 1, n: r < 12 ? 10 : 20 });
-  print(ctx, body, { fill: n.color ?? PAPER, line, lw, off: clamp(r * .09, 0, 4) });
+  const body = blob(0, 0, r, { shape, seed: n.seed ?? 1, n: r < 12 ? 10 : 20, amp: pen.still ? 0 : .022 });
+  if (pen.dot && r > 7 && n.color?.[0] === '#') pen.dot(ctx, body, { r, color: n.color, line, lw, seed: n.seed ?? 1, shape }); else print(ctx, body, { fill: n.color ?? PAPER, line, lw, off: clamp(r * .09, 0, 4) });
   if (n.face !== false && r > 7) {
     if (detail) mark(ctx, T.mark, r, body, line);
     face(ctx, n, T, r, t, mood, look, lw);

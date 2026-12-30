@@ -1,6 +1,7 @@
 // Pictures for the stickers and for everything in the wardrobe. All of them live inside a circle of radius 75 round 0,0, and none of them holds still.
 import { TAU, clamp, ease, hash, lerp } from './util.js';
-import { INK, PAPER, blob, boil, eye, print, rope, smooth, text } from './ink.js';
+import { INK, PAPER, blob, boil, eye, plainly, print, rope, smooth, text } from './ink.js';
+import { PENS } from './pens.js';
 import { critter, hero } from './critter.js';
 import * as G from './graph.js';
 import { ATLAS, LINKS, worlds } from './worlds/index.js';
@@ -220,7 +221,8 @@ function shade(ctx, key, col, draw) {
   ctx.drawImage(S, -80, -80, 160, 160);
 }
 // One sticker. have: false shows the place where it will go. ink: what the empty place is drawn with (on a dark page, say BONE).
-export function sticker(ctx, s, t = 0, { have = true, ink = INK } = {}) {
+export const sticker = (...a) => plainly(() => stick(...a)); // whatever the player draws with, these were printed long ago
+function stick(ctx, s, t = 0, { have = true, ink = INK } = {}) {
   const [name, ground = COAL] = CUT[s.id] ?? ['circle', PAPER], { path: P, outer, k = 1, y = 0, hole } = (SHAPE[name] ?? SHAPE.circle)(), art = c => { c.translate(0, y); c.scale(k, k); (have ? ART[s.id] : HINT[s.id] ?? ART[s.id])?.(c, have ? t : 1.6); }; ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
   if (!have) {
     ctx.save(); ctx.globalAlpha *= .5; ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.setLineDash([7, 9]); if (s.secret) ctx.lineDashOffset = -t * 5; ctx.stroke(P); ctx.restore(); // the outline of somebody who is not there
@@ -262,6 +264,10 @@ const PICTURE = {
   paper(c, l, t) { // a corner of the map, turned up at the edge
     const p = PAPERS[l.id] ?? PAPERS.plain, S = path(SHEET); c.save(); c.translate(3, 4); c.fillStyle = INK; c.fill(S); c.restore(); c.fillStyle = p.ground; c.fill(S); c.save(); c.clip(S); c.save(); c.scale(.42, .42); c.beginPath(); p.back?.(c, { x: -132, y: -132, w: 264, h: 264 }, t); c.restore(); const A = { x: -27, y: 15 }, B = { x: 6, y: -24 }, C = { x: 33, y: 14 }; c.strokeStyle = p.faint + '66'; c.lineWidth = 3; c.lineCap = 'round'; c.setLineDash([1, 7]); c.beginPath(); c.moveTo(B.x, B.y); c.lineTo(C.x, C.y); c.moveTo(A.x, A.y); c.lineTo(C.x, C.y); c.stroke(); c.setLineDash([]); c.strokeStyle = p.faint + '3a'; c.stroke(blob(-34, -30, 9, { shape: 'flower', seed: 2 })); c.stroke(blob(10, 38, 7, { shape: 'star', seed: 2 })); rope(c, [A, { x: -10, y: -2 }, B], { color: PAPER, w: 4.4, edge: 2.6, amp: .5 }); for (const [q, col] of [[A, YEL], [B, TEAL]]) disc(c, q.x, q.y, 17.5, PAPER); dot(c, A.x, A.y, 14, YEL, t, { seed: 9 }); dot(c, B.x, B.y, 14, TEAL, t, { seed: 4 }); dot(c, C.x, C.y, 11, '#e2d8c4', t, { seed: 4, mood: 'sleep' }); c.restore(); shape(c, 'M54 34L34 54L32 33Z', p.dark ? '#d9cdb4' : '#fffdf6', 3.4, 0); line(c, S, 4);
   },
+  pen(c, l, t) { // three friends, drawn with it
+    const s = Math.sin(t * 1.3) * 3, A = { x: -35, y: 24 }, B = { x: 2, y: -31 + s }, C = { x: 36, y: 26 }, bow = (a, b, k) => ({ x: (a.x + b.x) / 2 + (b.y - a.y) * k, y: (a.y + b.y) / 2 - (b.x - a.x) * k });
+    plainly(() => { for (const [a, b, col, i] of [[A, C, PAPER, 1], [A, B, YEL, 2], [B, C, SKY, 3]]) rope(c, [a, bow(a, b, i === 1 ? -.1 : .1), b], { color: col, w: 9, seed: i }); [[A, 17, PINK, 9], [B, 19, GRN, 4], [C, 15, ORG, 8]].forEach(([q, r, col, seed]) => dot(c, q.x, q.y, r, col, t, { seed, mood: 'happy' })); }, PENS[l.id]);
+  },
   voice(c, l, t) { at(c, 0, 0, .93, 0, () => (VOICE[l.id] ?? VOICE.wood)(c, t)); },
   pet(c, l, t) { at(c, 0, 4, 1, 0, () => { if (beastie(c, l, 40, t, { face: Math.sin(t * .5) > 0 ? 1 : -1, mood: Math.sin(t * .7) > .3 ? 'happy' : 'calm', walking: Math.sin(t * .35) > 0 })) return; disc(c, 0, 0, 46, COAL, 7, BONE); for (const s of [-1, 1]) eye(c, s * 16, -6, 12, { x: Math.sin(t), y: 0 }, (t * .7) % 3 < .12 ? 1 : 0); }); }, // not born yet: two eyes in the dark
   wear(c, l, t) { const g = worlds[l.id]?.gift; hero(c, 0, -8, 26, t, { mood: 'happy', gifts: g ? [g] : [] }); },
@@ -269,6 +275,7 @@ const PICTURE = {
 const SHEET = 'M-54-50L50-54L54 34L34 54L-52 50Z';
 // A sheet of paper has no silhouette to speak of. So: the same paper with the light off.
 function unlit(c, l) { const p = PAPERS[l.id] ?? PAPERS.plain, S = path(SHEET); c.save(); c.clip(S); c.fillStyle = p.ground; c.fillRect(-80, -80, 160, 160); c.save(); c.scale(.42, .42); p.back?.(c, { x: -132, y: -132, w: 264, h: 264 }, 0); c.restore(); c.globalCompositeOperation = 'multiply'; c.fillStyle = p.dark ? '#8a7f74' : '#4b4238'; c.fillRect(-80, -80, 160, 160); c.restore(); line(c, S, 4, '#2a241e'); c.fillStyle = '#6d6256'; c.fill(path('M54 34L34 54L32 33Z')); line(c, 'M54 34L34 54L32 33Z', 3, '#2a241e'); }
-export function look(ctx, l, t = 0, { have = true, ink = INK } = {}) {
+export const look = (...a) => plainly(() => show(...a));
+function show(ctx, l, t = 0, { have = true, ink = INK } = {}) {
   const P = PICTURE[l.kind]; if (!P) return; ctx.save(); if (have) P(ctx, l, t); else if (l.kind === 'paper') shade(ctx, `paper:${l.id}`, '', c => unlit(c, l)); else { ctx.globalAlpha *= .8; shade(ctx, `${l.kind}:${l.id}:${!!worlds[l.id]?.[l.kind === 'pet' ? 'pet' : 'gift']}`, ink, c => P(c, l, 1.6)); } ctx.restore();
 }
