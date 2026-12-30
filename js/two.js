@@ -36,7 +36,7 @@ export function leave() { const h = H[0]; if (h.id !== null || h.kind !== 'mouse
 const steers = () => !!g.scene?.hands && !g.layer && !g.veil, mine = () => { const h = H[1]; if (h.id !== null) return null; if (h.kind !== 'keys') { h.kind = 'keys'; h.at ??= { x: g.hw * .5, y: g.hh * .5 }; } return h; };
 export function key(e) {
   if (!steers()) return false; const tap = e.key === 'Enter' || e.key === ' '; if (!ARROW[e.key] && !tap) return false; if (e.key === 'Enter' && g.scene.next) return false; // on to the next room
-  const h = mine(); if (!h) return false; if (!tap) held.add(e.key); else if (!e.repeat && !h.on) { thumb = e.key; press(h, h.at); } return true;
+  const h = mine(); if (!h) return true; /* a finger has that hand just now. The key does nothing, rather than what it does for one person */ if (!tap) held.add(e.key); else if (!e.repeat && !h.on) { thumb = e.key; press(h, h.at); } return true;
 }
 export function keyup(e) { held.delete(e.key); if (e.key === thumb) { thumb = null; if (H[1].kind === 'keys') lift(H[1], H[1].at); } }
 export function drop() { held.clear(); thumb = null; for (const h of H) { if (h.on) lift(h, h.at, true); h.id = null; } } // nobody is at the screen any more
