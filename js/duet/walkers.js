@@ -1,5 +1,5 @@
 // Two walkers on one graph, each following its own person: pink the first hand, blue the second. (The Stage has a walker too, but only one.)
-import { clamp, dist, ease, lerp } from '../util.js';
+import { dist, ease, lerp } from '../util.js';
 import { INK, PAPER, blob } from '../ink.js';
 import { hero, heroFace } from '../critter.js';
 import { COLORS, H } from '../two.js';

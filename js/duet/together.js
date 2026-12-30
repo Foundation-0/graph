@@ -1,6 +1,6 @@
 // With each other. Rooms that one person cannot play: every rule needs a hand from each side.
-import { TAU, clamp, dist, ease, lerp, ring } from '../util.js';
-import { INK, PAPER, blob, checker, print, rope, text } from '../ink.js';
+import { TAU, ease, lerp } from '../util.js';
+import { INK, PAPER, blob, print, rope } from '../ink.js';
 import { COLORS, H } from '../two.js';
 import { Walkers, bound, person } from './walkers.js';
 import * as M from './maths.js';
