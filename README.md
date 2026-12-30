@@ -35,6 +35,10 @@ The map is itself a graph. Finishing rooms wakes up the worlds next door and flo
 | crowds | small worlds, and why your friends have more friends |
 | your turn | an empty page where any graph you draw can be asked questions |
 
+**What is this about?** Every room has a question mark on its speech line. It opens a card that says what to do, and
+once the room is solved, why it is so. Whoever is new in a room is told what to do after a few seconds anyway, and again
+after a while without a touch.
+
 **Two people, one screen.** Press the two dots at the top of the map, sit down next to each other, and play anything in
 here together: a finger each on a phone or tablet, or the mouse for one and the arrow keys (with enter or space to
 touch) for the other. Where a room allows it you can both hold something at the same time. In the others one hand moves

@@ -35,7 +35,7 @@ button:focus-visible, #c:focus-visible { outline: 4px dashed var(--ink); outline
 #say:empty { visibility: hidden; }
 #say.in { animation: say .35s cubic-bezier(.2, 1.7, .5, 1); }
 @keyframes say { from { transform: rotate(3deg) scale(.7) translateY(20px); opacity: 0; } }
-#foot button { position: absolute; right: 14px; bottom: 14px; width: 78px; height: 78px; border: 3.5px solid var(--ink); border-radius: 46% 54% 50% 50% / 54% 48% 52% 46%; background: var(--hot); box-shadow: 4px 4px 0 var(--ink); cursor: pointer; padding: 12px; font: inherit; }
+#foot > button { position: absolute; right: 14px; bottom: 14px; width: 78px; height: 78px; border: 3.5px solid var(--ink); border-radius: 46% 54% 50% 50% / 54% 48% 52% 46%; background: var(--hot); box-shadow: 4px 4px 0 var(--ink); cursor: pointer; padding: 12px; font: inherit; }
 #b-next { animation: come 1.1s ease-in-out infinite; }
 #foot #b-next.door { right: calc(50% - 56px); bottom: max(18px, 7vh); width: 112px; height: 112px; padding: 20px; background: var(--paper); box-shadow: 6px 6px 0 var(--ink); }
 /* The pointing hand waits until somebody has tried. Three dots under it fill up, one for every try. */
@@ -76,9 +76,9 @@ button:focus-visible, #c:focus-visible { outline: 4px dashed var(--ink); outline
 @media (max-width: 640px) {
   #toast { top: 66px; } #tally { bottom: 86px; font-size: 13px; gap: 4px; } #tally span { padding: 3px 8px 3px 5px; } #maphud { gap: 6px; }
   body { font-size: 18px; } #hud { gap: 5px; padding: 8px 60px 0 8px; } .b { width: 44px; height: 44px; } #b-mute { top: 8px; right: 8px; }
-  #foot { padding: 0 88px 12px 12px; min-height: 96px; } #foot:not(:has(button:not([hidden]))) { padding-right: 12px; } #maphud:not([hidden]):has(#b-end:not([hidden])) ~ #foot { padding-right: 88px; } #foot button { width: 68px; height: 68px; right: 10px; bottom: 12px; } #say { padding: 7px 13px 8px; font-size: 18px; }
+  #foot { padding: 0 88px 12px 12px; min-height: 96px; } #foot:not(:has(> button:not([hidden]))) { padding-right: 12px; } #maphud:not([hidden]):has(#b-end:not([hidden])) ~ #foot { padding-right: 88px; } #foot > button { width: 68px; height: 68px; right: 10px; bottom: 12px; } #say { padding: 7px 13px 8px; font-size: 18px; }
   #b-nope svg { height: 31px !important; } #b-nope span { font-size: 14px; } #pips button { flex-basis: 30px; }
 }
 @media (max-height: 639px) { #foot #b-next.door { width: 88px; height: 88px; right: calc(50% - 44px); padding: 15px; } }
-@media (max-height: 500px) { #foot { min-height: 60px; padding-bottom: 6px; } #foot #b-next.door { width: 76px; height: 76px; right: calc(50% - 38px); bottom: 12px; } #b-end { width: 48px; height: 48px; } #foot button { width: 60px; height: 60px; bottom: 6px; } #b-nope svg { height: 27px !important; } #b-nope span { font-size: 13px; } #hud { padding-top: 5px; } #b-mute { top: 5px; } #maphud { top: 5px; gap: 6px; } #maphud .b { width: 44px; height: 44px; } }
+@media (max-height: 500px) { #foot { min-height: 60px; padding-bottom: 6px; } #foot #b-next.door { width: 76px; height: 76px; right: calc(50% - 38px); bottom: 12px; } #b-end { width: 48px; height: 48px; } #foot > button { width: 60px; height: 60px; bottom: 6px; } #b-nope svg { height: 27px !important; } #b-nope span { font-size: 13px; } #hud { padding-top: 5px; } #b-mute { top: 5px; } #maphud { top: 5px; gap: 6px; } #maphud .b { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }

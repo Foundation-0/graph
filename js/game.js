@@ -29,7 +29,7 @@ export const g = {
   wait(sec) { return this.tween({}, {}, sec); },
   after(sec, fn) { this.wait(sec).then(fn); },
   // ── voice. One short line at a time. '' hides it.
-  say(str = '') { const el = $('say'); if (el.textContent === str) return; el.textContent = str; el.classList.remove('in'); if (str) { void el.offsetWidth; el.classList.add('in'); } },
+  say(str = '') { const el = $('say'); this.spoke = this.t; if (el.textContent === str) return; el.textContent = str; el.classList.remove('in'); if (str) { void el.offsetWidth; el.classList.add('in'); } },
   // ── a hand that shows the move, looping until touched. steps: [{from, to?}] of nodes or points
   ghost(steps) { this.ghostly = steps?.length ? { steps, i: 0, t: 0 } : null; },
   // ── bits of paper
