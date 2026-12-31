@@ -6,17 +6,28 @@ import { save, add, mark, roomDone } from '../save.js';
 import { NEAT } from '../score.js';
 
 export const BEDS = [
+  { id: 'corners', name: 'corners', ground: '#12a594' },
   { id: 'stars', name: 'stars', ground: '#3b49df' },
   { id: 'seeds', name: 'seeds', ground: '#ffc861' },
 ];
 // Where things grow. x: 0 left … 1 right. up: how tall the flower is. down: how deep it lies, 0 grass … 1 the bottom. A room is `world-number`, as in the address.
 export const PLOT = {
+  'corners-1': { x: .1, up: .5 }, 'corners-2': { x: .03, down: .42 }, 'corners-3': { x: .17, down: .28 }, 'corners-4': { x: .12, down: .6 },
   'stars-1': { x: .36, up: .74 }, 'stars-2': { x: .3, down: .3 }, 'stars-3': { x: .42, down: .5 },
-  'seeds-1': { x: .5, down: .86 }, 'seeds-2': { x: .22, down: .84 },
+  'seeds-1': { x: .5, down: .86 }, 'seeds-2': { x: .25, down: .84 }, 'seeds-3': { x: .06, down: .9 },
 };
 // The questions. ask: what somebody might wonder now. because: the same thing said on the way back up, from the seed to the flower; read one after the other they are an explanation.
 // A question may also lead to a room on the paper map, which has the same root.
 export const ASKS = [
+  { from: 'corners-1', to: 'corners-4', ask: 'why do exactly six triangles fit?', because: 'three corners are half a turn, so six fit round a dot.' },
+  { from: 'corners-1', to: 'corners-2', ask: 'what can i do with a gap?', because: 'with a gap it folds, without one it is a floor.' },
+  { from: 'corners-1', to: 'corners-3', ask: 'what if i squeeze in one more?', because: 'so with too much it goes wavy.' },
+  { from: 'corners-2', to: 'corners-4', ask: 'why are there only five?', because: 'big corners leave no gap, so only five can fold.' },
+  { from: 'corners-2', to: 'corners-3', ask: 'and what if there is too much?' },
+  { from: 'corners-3', to: 'corners-4', ask: 'how big is one corner?', because: 'seven corners are more than one turn has room for.' },
+  { from: 'corners-3', to: 'corners-2', ask: 'and what if there is too little?' },
+  { from: 'corners-4', to: 'seeds-3', ask: 'why is it always half a turn?', because: 'the turns outside take one, so half a turn stays inside.' },
+  { from: 'corners-4', to: 'corners-1', ask: 'which corners fit round a dot?' },
   { from: 'stars-1', to: 'stars-2', ask: 'what about other numbers?', because: 'so every star of seven is one single thread.' },
   { from: 'stars-1', to: 'seeds-2', ask: 'why does the thread always come home?', because: 'so a thread can only close where it began.' },
   { from: 'stars-2', to: 'stars-3', ask: 'why do some stars fall into pieces?', because: 'no fair shares, no pieces.' },
@@ -27,6 +38,8 @@ export const ASKS = [
   { from: 'seeds-1', to: 'stars-2', ask: 'which rings never fall to pieces?' },
   { from: 'seeds-2', to: 'walk-5', ask: 'is that how the walk got home?' },
   { from: 'seeds-2', to: 'stars-1', ask: 'where are the hands in a star?' },
+  { from: 'seeds-3', to: 'corners-1', ask: 'how much fits round a dot?' },
+  { from: 'seeds-3', to: 'stars-1', ask: 'how many times does the needle turn in a star?' },
 ];
 export const isGarden = id => BEDS.some(b => b.id === id);
 export const part = id => { const k = id.lastIndexOf('-'); return [id.slice(0, k), id.slice(k + 1) - 1]; }; // 'stars-2' → world, room

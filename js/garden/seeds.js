@@ -1,8 +1,9 @@
 // Seeds. What is left when nobody can ask "but why?" any more. Every room here is small, and many flowers grow from it.
-import { TAU, clamp, dist, ease, lerp } from '../util.js';
+import { TAU, clamp, cross, dist, ease, lerp, toSegment } from '../util.js';
 import { INK, PAPER, blob, print, rope, text } from '../ink.js';
-import { critter } from '../critter.js';
+import { critter, hero } from '../critter.js';
 import { NUMBER, widths } from './stars-maths.js';
+import { turns } from './shapes.js';
 
 const pal = { ground: '#ffc861', shade: ['#ffbd45', '#ffd37f', '#ffb52e'], hues: ['#e8443a', '#3b49df', '#00a38f', '#ff5fa2', '#fffdf6'] };
 
@@ -65,19 +66,55 @@ const ringed = g => {
   function len(n) { let k = 0, q = n; while ((q = next(q)) && k < 9) k++; return k; }
 };
 
+// ── 3. once round. Every corner is a piece of a turn, and the pieces always make one whole
+const once = g => {
+  const S = g.newStage({ r: 24 }), Z = () => g.tall ? { x: 0, y: -g.hh * .34, w: g.hw * .8, h: g.hh * .52 } : { x: -g.hw * .36, y: 0, w: g.hw * .54, h: g.hh * .8 }, D = () => g.tall ? { x: 0, y: g.hh * .56, r: g.hh * .25 } : { x: g.hw * .62, y: -g.hh * .05, r: g.hh * .5 }, st = { w: null, pie: [], k: 1, laps: 0, rest: .8, quick: 1, shapes: new Set(), back: false };
+  [[-.8, .5], [-.62, -.55], [.12, -.85], [.85, -.2], [.4, .78]].forEach(([u, v], i) => { const q = S.node({ x: 0, y: 0, color: pal.hues[i], seed: i * 3 + 2, note: i }); q.uv = [u, v]; q.spot = () => { const z = Z(); return { x: z.x + q.uv[0] * z.w * st.k, y: z.y + q.uv[1] * z.h * st.k }; }; const p = q.spot(); q.x = q.hx = q.sx = p.x; q.y = q.hy = q.sy = p.y; });
+  const N = S.nodes, n = N.length, sign = () => Math.sign(N.reduce((s, p, i) => s + p.x * N[(i + 1) % n].y - p.y * N[(i + 1) % n].x, 0)), way = () => sign() > 0 ? N : [...N].reverse(); // always clockwise
+  const good = () => { const z = Z(); for (let i = 0; i < n; i++) { const a = N[i], b = N[(i + 1) % n]; if (Math.abs(a.x - z.x) > z.w * 1.15 || Math.abs(a.y - z.y) > z.h * 1.15) return false; for (let j = 0; j < n; j++) { if (j === i || j === (i + 1) % n) continue; if (toSegment(N[j], a, b).d < 40) return false; if (cross(a, b, N[j], N[(j + 1) % n])) return false; } } return true; };
+  S.on.drop = q => { if (good()) { const z = Z(); q.uv = [(q.x - z.x) / z.w, (q.y - z.y) / z.h]; q.hx = q.sx = q.x; q.hy = q.sy = q.y; } else { g.sound.no(); if (!g.scene.won) g.say('the fence may not cross itself.'); } go(.3); };
+  // Off we go. The first corner one comes to is one after which there is always something on the plate, whatever is taken off again later.
+  function go(rest = 1.3) { const W = way(), T = turns(W); let low = 0, at = 0, s = 0; T.forEach((a, i) => { s += a; if (s < low - 1e-9) { low = s; at = i + 1; } }); st.W = W; st.T = T; st.pie = []; st.rest = rest; st.back = T.some(a => a < -.004); at = (at + n - 1) % n; st.w = { i: at, f: 0, left: n, spin: 0, head: 0 }; const a = W[at], b = W[(at + 1) % n]; st.w.head = st.from = Math.atan2(b.y - a.y, b.x - a.x); }
+  const eat = (a, c) => { if (a >= 0) { const L = st.pie.at(-1); L?.c === c ? L.a += a : st.pie.push({ a, c }); return; } a = -a; while (a > 0 && st.pie.length) { const L = st.pie.at(-1), d = Math.min(a, L.a); L.a -= d; a -= d; if (L.a < 1e-9) st.pie.pop(); } };
+  function walk(dt) {
+    const w = st.w; if (!w || N.some(q => q.held)) { if (w && N.some(q => q.held)) go(.3); return; } if ((st.rest -= dt) > 0) return; const W = st.W, a = W[w.i], b = W[(w.i + 1) % n], L = dist(a, b);
+    if (w.f < 1) { w.f = Math.min(1, w.f + dt * 430 * st.quick / Math.max(1, L)); w.step = (w.step ?? 0) + dt * 14; if (w.f === 1) { w.spin = 0; g.sound.tick(); } return; }
+    const j = (w.i + 1) % n, T = st.T[j], d = Math.min(Math.abs(T) - Math.abs(w.spin), dt * .3 * st.quick) * Math.sign(T); w.spin += d; w.head += d * TAU; eat(d, W[j].color); if (Math.abs(T) - Math.abs(w.spin) > 1e-6) return;
+    g.sound.note(n - w.left + 2, .22); w.i = j; w.f = 0; if (--w.left) return; st.laps++; const m = D(); g.sound.chord([0, 2, 4], .07); g.sparks(m.x, m.y, 14); st.rest = 1e9; st.full = g.t; if (st.proof || g.scene.won) { st.home?.(); if (g.scene.won) g.after(1.6, () => go(0)); return; }
+    st.shapes.add(st.T.map(a => a.toFixed(2)).join()); const k = st.shapes.size; g.say(k === 1 ? st.laps === 1 ? 'home. that was one whole turn.' : 'one whole turn. now pull the fence about.' : st.back ? 'turning back is taken off again. one whole turn.' : k === 2 ? 'another fence, and one whole turn.' : 'one whole turn. not more, not less.'); g.after(2.2, () => { if (!st.proof && st.rest > 1e8) go(.2); });
+  }
+  go(1); g.say('once round the fence. every corner is a piece of a turn.');
+  return {
+    st, update: walk, resize() { if (st.w && !st.proof) go(.3); },
+    under(c, t) {
+      const z = Z(), P = new Path2D(); N.forEach((p, i) => i ? P.lineTo(p.x, p.y) : P.moveTo(p.x, p.y)); P.closePath(); c.fillStyle = N.some(q => q.held) && !good() ? '#f3a55e' : '#c8dd7c'; c.fill(P); for (let i = 0; i < n; i++) rope(c, [N[i], N[(i + 1) % n]], { color: PAPER, w: 8 * lerp(.6, 1, st.k), seed: i });
+      const { x, y, r } = D(), w = st.w; print(c, blob(x, y, r + 14, { seed: 4, n: 40, amp: .006 }), { fill: '#ffdc94', lw: 5, off: 0 }); let a = st.from ?? 0; for (const q of st.pie) { c.fillStyle = q.c; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, a, a + q.a * TAU); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 3.5; c.lineJoin = 'round'; c.stroke(); a += q.a * TAU; } c.strokeStyle = INK; c.lineWidth = 3.5; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
+      if (w) { const h = w.head, f = 1 + .06 * Math.max(0, 1 - (t - (st.full ?? -9)) * 2); c.save(); c.translate(x, y); c.rotate(h); c.scale(f, f); print(c, (() => { const q = new Path2D(); q.moveTo(-r * .2, -8); q.lineTo(r * .62, -8); q.lineTo(r * .62, -22); q.lineTo(r * .92, 0); q.lineTo(r * .62, 22); q.lineTo(r * .62, 8); q.lineTo(-r * .2, 8); q.closePath(); return q; })(), { fill: INK, line: PAPER, lw: 4, off: 0 }); c.restore(); }
+    },
+    over(c, t) { const w = st.w; if (!w) return; const a = st.W[w.i], b = st.W[(w.i + 1) % n], x = lerp(a.x, b.x, w.f), y = lerp(a.y, b.y, w.f), h = w.head; hero(c, x, y - 26, 21, t, { walking: st.rest <= 0 && w.f < 1, step: w.step ?? 0, face: Math.cos(h) < 0 ? -1 : 1, gifts: g.gifts, look: { x: x + Math.cos(h) * 200, y: y + Math.sin(h) * 200 } }); c.save(); c.translate(x, y - 26); c.rotate(h); c.fillStyle = INK; c.strokeStyle = PAPER; c.lineWidth = 3; c.beginPath(); c.moveTo(52, 0); c.lineTo(34, -11); c.lineTo(34, 11); c.closePath(); c.stroke(); c.fill(); c.restore(); }, // which way it looks
+    hint() { if (st.shapes.size > 2) { g.say('every fence so far was one whole turn. is there any other?'); return []; } const z = Z(), k = st.shapes.size, tries = k % 2 ? [[2, .05, .1], [3, .1, .1], [0, -.1, 0]] : [[2, .75, -.85], [3, .9, .45], [1, -.9, -.9]], was = N.map(p => [p.x, p.y]); for (const [i, u, v] of tries) { const q = N[i], to = { x: z.x + u * z.w, y: z.y + v * z.h }; q.x = to.x; q.y = to.y; const ok = good(); [q.x, q.y] = was[i]; if (ok && dist(to, q) > 60) return [{ from: q, to }]; } return []; },
+    nope: { truth: true, async proof() {
+      st.proof = true; const lap = q => new Promise(ok => { st.quick = q; st.home = ok; go(.1); }), small = k => g.tween(st, { k }, 1.1, ease.inOut, () => N.forEach(q => { const p = q.spot(); q.x = q.hx = q.sx = p.x; q.y = q.hy = q.sy = p.y; q.r = 24 * lerp(.3, 1, k); })); st.w = null;
+      g.say('make the fence smaller. every corner stays as it is.'); await small(.5); await lap(3); await g.wait(.3); st.w = null; g.say('smaller. the same corners, and hardly any way to go.'); await small(.16); await lap(2.6); await g.wait(.3); st.w = null; g.say('now there is no way left. only the turning.'); await small(.004); await lap(1.5); await g.wait(.8);
+    }, after: { say: 'once round yourself. every way round is that, only longer.', words: ['turn'] } },
+  };
+};
+
 export default {
-  pal, scale: [0, 2, 4, 7, 9], root: 48, bells: 2,
+  pal, scale: [0, 2, 4, 7, 9], root: 48, bells: 3,
   backdrop(c, F, t) { c.save(); for (let i = 0; i < 9; i++) { const x = F.x + F.w * (((i * .37 + .1) % 1)), y = F.y + F.h * ((i * .61 + .15) % 1), r = Math.min(F.w, F.h) * (.1 + (i % 3) * .05); c.fillStyle = pal.shade[i % 3]; c.fill(blob(x, y, r, { shape: 'egg', seed: i, rot: i * 1.3 + Math.sin(t * .2 + i) * .1, sx: .66, amp: 0, n: 40 })); } c.restore(); },
   face(c, t) { print(c, blob(0, 6, 60, { shape: 'egg', seed: 2, sx: .8 }), { fill: '#a4551c', lw: 5 }); critter(c, { x: 0, y: 6, r: 30, color: '#ffd37f', seed: 5, mood: 'sleep' }, t); },
   signs: [
     (c, t) => { const w = [4, 3, 6, 2][Math.floor(t / 1.7) % 4]; for (let i = 0; i < 12; i++) { const h = 12 / w; print(c, blob((i % w - (w - 1) / 2) * 27, (Math.floor(i / w) - (h - 1) / 2) * 27, 11, { n: 9, seed: i }), { fill: pal.hues[Math.floor(i / w) % 5], lw: 4, off: 0 }); } },
     (c, t) => { const P = Array.from({ length: 5 }, (_, i) => { const a = i / 5 * TAU + t * .4; return { x: Math.cos(a) * 54, y: Math.sin(a) * 54 }; }); P.forEach((p, i) => rope(c, [p, P[(i + 1) % 5]], { w: 9, seed: i })); P.forEach((p, i) => critter(c, { ...p, r: 20, color: pal.hues[i % 5], seed: i + 4, mood: 'happy' }, t)); },
+    (c, t) => { const a0 = -TAU / 4, f = (t * .3) % 1.3, H = [.3, .16, .24, .3]; let a = 0; H.forEach((h, i) => { const q = clamp(f - a, 0, h); if (q > 0) { c.fillStyle = pal.hues[i]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 66, a0 + a * TAU, a0 + (a + q) * TAU); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); } a += h; }); c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, 66, 0, TAU); c.stroke(); const h = a0 + Math.min(1, f) * TAU; rope(c, [{ x: 0, y: 0 }, { x: Math.cos(h) * 50, y: Math.sin(h) * 50 }], { w: 10, seed: 3 }); },
   ],
   // What they say when somebody digs one up. The answers on the way back to the flower begin with this.
-  truths: ['seven dots never make full rows.', 'one way in, one way out.'],
+  truths: ['seven dots never make full rows.', 'one way in, one way out.', 'once round anything is one whole turn.'],
   words: [
     { id: 'prime', say: 'so many dots only ever make a line. 2, 3, 5, 7, 11, …', ground: '#ff7a3d', mini(c, t) { const L = [2, 3, 5, 7], n = L[Math.floor(t / 1.8) % 4], f = clamp(t % 1.8 * 2.4); for (let i = 0; i < n; i++) critter(c, { x: (i - (n - 1) / 2) * 20, y: Math.sin(t * 3 + i * .7) * 5, r: 8.8 * ease.back(clamp(f * 2 - i * .12)) + .1, color: pal.hues[i % 5], seed: i + 3, shape: 'dot' }, t); } },
     { id: 'orbit', say: 'follow it, and you are where you began.', ground: '#00b8a9', mini(c, t) { c.strokeStyle = INK; c.lineWidth = 3; c.setLineDash([2, 9]); c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 50, 0, TAU); c.stroke(); c.setLineDash([]); for (let i = 0; i < 4; i++) { const a = t * 1.1 + i * TAU / 4; critter(c, { x: Math.cos(a) * 50, y: Math.sin(a) * 50, r: 13, color: pal.hues[i], seed: i + 2, mood: 'happy' }, t); } } },
+    { id: 'turn', say: 'all the way round, until you look where you looked before.', ground: '#c8dd7c', mini(c, t) { const h = -TAU / 4 + ease.inOut(clamp(t % 3 / 2.4)) * TAU; c.fillStyle = '#ffd400'; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 56, -TAU / 4, h); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 56, 0, TAU); c.stroke(); critter(c, { x: Math.cos(h) * 56, y: Math.sin(h) * 56, r: 14, color: '#e8443a', seed: 4, mood: 'happy' }, t); } },
   ],
-  rooms: [inrows, ringed],
+  rooms: [inrows, ringed, once],
 };

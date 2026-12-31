@@ -151,7 +151,7 @@ export const garden = {
   up() {}, move(p) { if (this.slide < 1) return; const id = this.hit(p); if (id !== this.hov) { this.hov = id; if (id && known(id)) sound.note(this.N[id].seed, .08, 0, .3); } $('c').style.cursor = id && known(id) ? 'pointer' : ''; },
   key(k) {
     const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; this.still = this.idle = 0; if (this.slide < 1) return true; if (this.tale && (k === 'Enter' || k === ' ')) { this.tale = null; this.lean(this.at); return true; }
-    if (D) { const c = this.N[this.cur], was = this.key1; this.key1 = true; let b = null, s = Infinity; for (const n of Object.values(this.N)) { if (n.id === this.cur || !known(n.id)) continue; const dx = n.x - c.x, dy = n.y - c.y, al = dx * D[0] + dy * D[1], off = Math.abs(dx * D[1]) + Math.abs(dy * D[0]); if (al > 4 && al + off * 2 < s) { s = al + off * 2; b = n.id; } } if (b ?? !was) { this.cur = b ?? this.cur; sound.tick(); } return true; }
+    if (D) { const c = this.N[this.cur], was = this.key1; this.key1 = true; let b = null, s = Infinity; for (const n of Object.values(this.N)) { if (n.id === this.cur || !known(n.id)) continue; const dx = n.x - c.x, dy = n.y - c.y, al = dx * D[0] + dy * D[1], off = Math.abs(dx * D[1]) + Math.abs(dy * D[0]); const v = al + off * 2 + (off > al ? 1e4 : 0); /* first whatever really lies that way */ if (al > 4 && v < s) { s = v; b = n.id; } } if (b ?? !was) { this.cur = b ?? this.cur; sound.tick(); } return true; }
     if (k === 'Enter' || k === ' ') { this.key1 = true; this.visit(this.cur); return true; } if (k === 'Escape') { this.near ? this.away() : this.out(); return true; }
   },
 };
