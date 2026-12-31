@@ -1,7 +1,8 @@
 // A sheet of paper for tests, as strict as a real canvas, and stricter: only what a canvas can do, only numbers that are numbers, no circle smaller than nothing. And it knows ink from no ink: a call that leaves nothing to be seen does not count.
+import { any } from './nopage.js';
 import assert from 'node:assert/strict';
 
-const no = why => assert.fail(why), { abs, cos, sin, hypot, min, max, PI } = Math, TAU = 2 * PI, THIN = .01; // THIN: what is thinner than that, in pixels, nobody sees
+const no = why => assert.fail(why), { abs, cos, sin, hypot, min, max, PI } = Math, TAU = 2 * PI, THIN = .01, PALE = .5 / 255; // what is thinner than that, in pixels, or paler, nobody sees
 const LINES = ['moveTo', 'lineTo', 'quadraticCurveTo', 'bezierCurveTo', 'arc', 'arcTo', 'ellipse', 'rect', 'roundRect', 'closePath'];
 const real = (what, a) => { for (const x of a) if (typeof x === 'number' ? !Number.isFinite(x) : x === undefined || x === null) no(`${what}(${a})`); };
 const large = (what, a) => { if (what === 'arc' && a[2] < 0 || what === 'ellipse' && (a[2] < 0 || a[3] < 0) || what === 'arcTo' && a[4] < 0) no(`${what} smaller than nothing: ${a}`); };
@@ -44,7 +45,9 @@ function* filled(way, rule) {
   for (const k of [.5, .3, .7, .1, .9, .2, .8, .4, .6, .03, .97]) { const y = lo + high * k, X = edges(way, y).sort((a, b) => a[0] - b[0]); let n = 0; for (let i = 0; i < X.length - 1; i++) { n += X[i][1]; const x = X[i][0], w = X[i + 1][0] - x; if (full(n, rule) && w > THIN) for (const q of [.5, .1, .9]) yield [x + w * q, y]; } }
 }
 function* drawn(way) { for (const P of way) for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]]; if (hypot(b[0] - a[0], b[1] - a[1]) > THIN) for (const q of [.5, .1, .9]) yield [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; } }
-const CLEAR = /^transparent$|^#(...0|.{6}00)$|^\w+\(([^,/]+,){3}\s*0*\.?0*%?\s*\)$|\/\s*0*\.?0*%?\s*\)$/;
+const solid = colour => { // how much of what is behind it a colour hides
+  if (colour === 'transparent') return 0; const [, a, b, c, d] = /^#...(.)$|^#.{6}(..)$|^\w+\((?:[^,/]+,){3}([^,]+)\)$|\/([^/]+)\)$/.exec(colour) ?? [], q = c ?? d; return a ? parseInt(a, 16) / 15 : b ? parseInt(b, 16) / 255 : q ? parseFloat(q) / (q.includes('%') ? 100 : 1) : 1;
+};
 
 class Turn { // the part of a DOMMatrix that is needed
   constructor(...m) { [this.a, this.b, this.c, this.d, this.e, this.f] = m.length ? m : [1, 0, 0, 1, 0, 0]; }
@@ -53,14 +56,27 @@ class Turn { // the part of a DOMMatrix that is needed
   inverse() { const { a, b, c, d, e, f } = this, k = a * d - b * c; assert(abs(k) > 1e-12, 'squeezed flat'); return new Turn(d / k, -b / k, -c / k, a / k, (c * f - d * e) / k, (b * e - a * f) / k); }
   transformPoint({ x, y }) { return { x: this.a * x + this.c * y + this.e, y: this.b * x + this.d * y + this.f }; }
 }
-// ink: how many calls have left something to be seen. deep: how often the sheet was saved and not put back
-export function sheet() {
-  let way = [], s = { m: new Turn(), dash: [], clips: [], globalAlpha: 1, globalCompositeOperation: 'source-over', fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, lineCap: 'butt', lineJoin: 'miter', miterLimit: 10, lineDashOffset: 0, font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic', direction: 'inherit', filter: 'none', shadowBlur: 0, shadowColor: 'transparent', shadowOffsetX: 0, shadowOffsetY: 0, imageSmoothingEnabled: true }, ink = 0; const kept = [];
+// A picture drawn beforehand: a sheet with edges, to be laid on another one. It knows where on it there is something to be seen. A new size wipes it clean, as it does in a browser.
+export class Picture {
+  #size = { width: 300, height: 150 }; #sheet; spots = [];
+  get width() { return this.#size.width; } set width(v) { this.#cut('width', v); } get height() { return this.#size.height; } set height(v) { this.#cut('height', v); }
+  #cut(k, v) { assert(Number.isInteger(v) && v > 0, `a picture with a ${k} of ${v}`); this.#size[k] = v; this.spots = []; this.wipe?.(); }
+  getContext(kind) { assert.equal(kind, '2d'); return this.#sheet ??= sheet(this); }
+}
+globalThis.document = new Proxy({}, { get: (_, k) => k === 'createElement' ? kind => kind === 'canvas' ? new Picture() : any : any });
+const ONLY = { globalCompositeOperation: 'source-over', filter: 'none' }; // with anything else nobody here could tell what is still to be seen
+// ink: how many calls have left something to be seen. deep: how often the sheet was saved and not put back. on: the picture this is the sheet of, if it is one
+export function sheet(on) {
+  const fresh = () => ({ m: new Turn(), dash: [], clips: [], globalAlpha: 1, ...ONLY, fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, lineCap: 'butt', lineJoin: 'miter', miterLimit: 10, lineDashOffset: 0, font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic', direction: 'inherit', shadowBlur: 0, shadowColor: 'transparent', shadowOffsetX: 0, shadowOffsetY: 0, imageSmoothingEnabled: true }); let way = [], s = fresh(), ink = 0; const kept = []; if (on) on.wipe = () => { way = []; s = fresh(); ink = kept.length = 0; };
   const at = ([x, y]) => { const p = s.m.transformPoint({ x, y }); return [p.x, p.y]; }, turn = (...m) => { real('turn', m); s.m = s.m.multiply(new Turn(...m)); }, which = a => { const p = a[0] === undefined || typeof a[0] === 'string' ? null : a.shift(); assert(!p || p instanceof Path2D); return [p ? p.way.map(P => P.map(at)) : way, a[0]]; };
-  const see = (spots, colour) => { if (s.globalAlpha > 0 && s.m.size > 0 && !CLEAR.test(colour)) for (const p of spots) if (s.clips.every(c => within(p, c))) { ink++; return; } }, fill = (w, rule) => see(filled(w, rule), s.fillStyle), stroke = w => { if (s.lineWidth * s.m.size ** .5 > THIN) see(drawn(w), s.strokeStyle); }, square = (...a) => [box(...a).map(at)], word = (t, x, y) => String(t).trim() ? square(x, y - 10, 10 * String(t).length, 10) : [];
+  const see = (spots, colour) => { if (!(s.globalAlpha * solid(colour) > PALE && s.m.size > 0)) return; let n = 0; for (const p of spots) if (s.clips.every(c => within(p, c)) && (!on || p[0] > 0 && p[0] < on.width && p[1] > 0 && p[1] < on.height)) { n++; if (!on) break; on.spots.push(p); } if (n) ink++; }, fill = (w, rule) => see(filled(w, rule), s.fillStyle), stroke = w => { if (s.lineWidth * s.m.size ** .5 > THIN) see(drawn(w), s.strokeStyle); }, square = (...a) => [box(...a).map(at)], word = (t, x, y) => String(t).trim() ? square(x, y - 10, 10 * String(t).length, 10) : [];
+  const lay = (what, u, v, a, b, x, y, w, h) => { // of a picture, what is on the part that was asked for
+    const spots = what.spots.filter(p => p[0] > u && p[0] < u + a && p[1] > v && p[1] < v + b); assert(spots.length, 'a picture with nothing to be seen on it'); if (!filled(square(x, y, w, h)).next().done) see(spots.map(p => at([x + (p[0] - u) / a * w, y + (p[1] - v) / b * h])), '#000');
+  };
   const can = { save() { kept.push({ ...s }); }, restore() { assert(kept.length, 'put back more often than taken'); s = kept.pop(); }, translate: (x, y) => turn(1, 0, 0, 1, x, y), scale: (x, y) => turn(x, 0, 0, y, 0, 0), rotate: a => turn(cos(a), sin(a), -sin(a), cos(a), 0, 0), transform: turn, getTransform: () => s.m, setLineDash(d) { real('dash', d); s.dash = d; },
     beginPath() { way = []; }, clip(...a) { const [w, rule] = which(a); s.clips = [...s.clips, [w.map(P => [...P]), rule]]; }, fill: (...a) => fill(...which(a)), stroke: (...a) => stroke(which(a)[0]), fillRect(...a) { real('fillRect', a); fill(square(...a)); }, strokeRect(...a) { real('strokeRect', a); stroke(square(...a)); },
-    fillText(t, ...a) { real('fillText', a); fill(word(t, ...a)); }, strokeText(t, ...a) { real('strokeText', a); stroke(word(t, ...a)); }, measureText: t => ({ width: 10 * String(t).length }), drawImage(what, ...a) { real('drawImage', a); const [x, y, w = what.width, h = what.height] = a.length === 8 ? a.slice(4) : a; see(filled(square(x, y, w, h))); } };
+    fillText(t, ...a) { real('fillText', a); fill(word(t, ...a)); }, strokeText(t, ...a) { real('strokeText', a); stroke(word(t, ...a)); }, measureText: t => ({ width: 10 * String(t).length }), drawImage(what, ...a) { real('drawImage', a); assert(what instanceof Picture && [2, 4, 8].includes(a.length), 'drawImage'); lay(what, ...a.length === 8 ? a : [0, 0, what.width, what.height, a[0], a[1], a[2] ?? what.width, a[3] ?? what.height]); } };
+  if (on) can.setTransform = (...m) => { real('setTransform', m); s.m = new Turn(...m); }; // on a sheet of its own. On everybody's it would lose the place
   for (const k of LINES) can[k] = (...a) => { real(k, a); large(k, a); go(way, k, a, at); };
-  return new Proxy({}, { get: (_, k) => { if (k in can) return can[k]; if (k === 'ink') return ink; if (k === 'deep') return kept.length; if (!(k in s)) no(`a canvas has no ${String(k)}`); return s[k]; }, set: (_, k, v) => { if (!(k in s)) no(`a canvas has no ${String(k)}`); if (typeof s[k] === 'number' && !(Number.isFinite(v) && (k !== 'lineWidth' || v >= 0)) || (k === 'fillStyle' || k === 'strokeStyle') && !(typeof v === 'string' && !/NaN|undefined/.test(v))) no(`${k} ${v}`); s[k] = v; return true; } });
+  return new Proxy({}, { get: (_, k) => { if (k in can) return can[k]; if (k === 'ink') return ink; if (k === 'deep') return kept.length; if (!(k in s)) no(`a canvas has no ${String(k)}`); return s[k]; }, set: (_, k, v) => { if (!(k in s)) no(`a canvas has no ${String(k)}`); if (k in ONLY && v !== ONLY[k]) no(`${k} ${v}: this sheet cannot tell what that leaves`); if (typeof s[k] === 'number' && !(Number.isFinite(v) && (k !== 'lineWidth' || v >= 0)) || (k === 'fillStyle' || k === 'strokeStyle') && !(typeof v === 'string' && !/NaN|undefined/.test(v))) no(`${k} ${v}`); s[k] = v; return true; } });
 }
