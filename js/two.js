@@ -12,14 +12,14 @@ const now = () => performance.now(), other = h => H[1 - h.k], who = () => g.laye
 export const together = () => g.two && H.every(h => h.turn === g.turn); // both of them have touched something in this room
 const holds = h => h.on && !!h.to && h.to === room() && h.turn === g.turn; // whatever was picked up in one room is not put down in the next. While somebody reads (js/why.js) it is still the same room
 
-function act(h, what, p) { const S = g.stage; g.pointer = p; g.hand = h.k; if (S) S.by = h.k; try { who()?.[what]?.(p); } finally { if (S) S.by = null; g.hand = 0; } }
+function act(h, what, p, lost) { const S = g.stage; g.pointer = p; g.hand = h.k; if (S) S.by = h.k; try { who()?.[what]?.(p, lost); } finally { if (S) S.by = null; g.hand = 0; } }
 function land(h, p) { h.wait = null; h.to = who(); h.turn = g.turn; g.ghostly = null; act(h, 'down', p); }
 function press(h, p) { h.on = true; h.at = p; h.to = h.wait = null; if (g.veil) return; if (holds(other(h)) && !free()) h.wait = { p, t: now(), turn: g.turn, up: false }; else land(h, p); }
 function slide(h, p) { h.at = p; if (h.wait || g.veil) return; if (h.on ? holds(h) : free() || !holds(other(h))) act(h, 'move', p); }
 // lost: the finger was taken away, not lifted.
 function lift(h, p, lost) {
   if (!h.on) return; const w = h.wait, had = holds(h); h.on = false; if (w) { if (lost || now() - w.t > 350) h.wait = null; else w.up = true; return; }
-  if (had) { const S = g.stage; if (lost && S) { S.by = h.k; S.cancel(); S.by = null; } if (!lost || !g.layer || g.layer.still) act(h, 'up', p); }
+  if (had) { const S = g.stage; if (lost && S) { S.by = h.k; S.cancel(); S.by = null; } if (!lost || !g.layer || g.layer.still) act(h, 'up', p, lost); }
   h.to = null; if (h.kind === 'touch') g.pointer = other(h).on ? other(h).at : null; turn(other(h));
 }
 // The other one has let go. A short touch that came too early still counts, but not if it was long ago.
