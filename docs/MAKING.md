@@ -40,6 +40,10 @@ export default {
 Call `g.win({ say, words: ['id', ...] })` when solved. The board stays playable afterwards; the player presses the arrow to go on.
 Words are caught by listing them in some room's win (or `nope.after`). Every word must be catchable.
 
+Every room also has a note in `js/notes.js`: `[what to do, why it is so, a few words that only this room says]`. The first is one plain sentence and is said aloud to whoever is new, a few seconds after the room's own opening line (`js/why.js`). It must not give away that something is impossible. The second is two to four short sentences that are true, and can be read once the room is solved. While somebody reads, the room's clock stands still: `g.after`, `g.wait` and tweens go on when the card is shut. The third part ties the note to its room, so that nothing gets mixed up when rooms are moved: it stands in the source of that room and of no other in its world. For the rooms for two (`js/duet`) it is part of what the room says in its first seconds. `tests/notes.test.js` looks after all of that, and counts words.
+
+A hint must be enough to get through: try the room by doing only what the hand shows, also after a mess. A hint that says "wait" costs the player three more tries.
+
 ## The board
 
 `const S = g.newStage({...options})`, `S.node({u, v, ...})`, `S.edge(a, b, {...})`, `S.load(G.make.petersen(), {fit:'square', scale, node: i => ({}), edge: i => ({})})`.

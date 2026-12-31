@@ -29,7 +29,7 @@ export const g = {
   wait(sec) { return this.tween({}, {}, sec); },
   after(sec, fn) { this.wait(sec).then(fn); },
   // ── voice. One short line at a time. '' hides it.
-  say(str = '') { const el = $('say'); if (el.textContent === str) return; el.textContent = str; el.classList.remove('in'); if (str) { void el.offsetWidth; el.classList.add('in'); } },
+  say(str = '') { const el = $('say'); this.spoke = this.t; if (el.textContent === str) return; el.textContent = str; el.classList.remove('in'); if (str) { void el.offsetWidth; el.classList.add('in'); } },
   // ── a hand that shows the move, looping until touched. steps: [{from, to?}] of nodes or points
   ghost(steps) { this.ghostly = steps?.length ? { steps, i: 0, t: 0 } : null; },
   // ── bits of paper
@@ -96,10 +96,11 @@ function pace(raw) {
 let last = 0, id = null; // id: the one finger we listen to
 function frame(now) {
   requestAnimationFrame(frame); if (document.hidden) { last = now; return; }
-  const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, 1 / 24) * g.speed * (g.rush && (id !== null || (g.two && two.busy())) ? 3 : 1); // hold to hurry a proof along
-  if (raw < .5) pace(raw); if (g.veil) curtain(g.veil, dt);
+  const raw = (now - last) / 1000; last = now; const go = Math.min(raw, 1 / 24) * g.speed * (g.rush && (id !== null || (g.two && two.busy())) ? 3 : 1); // hold to hurry a proof along
+  if (raw < .5) pace(raw); if (g.veil) curtain(g.veil, go);
+  const dt = g.layer?.still ? 0 : go; // somebody is reading: everything in the room waits, also what was meant to happen in a second
   if (g.two) two.update(Math.min(raw, 1 / 24)); g.t += dt; boil.f = Math.floor(g.t * (g.calm ? 1.5 : 7)) % 997; boil.amp = g.calm ? .35 : 1;
-  const sub = Math.max(1, Math.ceil(dt / (1 / 50)));
+  const sub = Math.ceil(dt / (1 / 50)); // none at all while the clock stands
   for (let i = 0; i < sub; i++) { for (const j of [...g.jobs]) if (g.jobs.has(j)) j.run(dt / sub); g.stage?.update(dt / sub); }
   g.scene?.update?.(dt);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.setLineDash([]); ctx.fillStyle = g.pal.ground; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -118,7 +119,7 @@ export function start(first) {
   canvas.addEventListener('pointerdown', e => { if (e.button > 0 || (id !== null && !g.two)) return; e.preventDefault(); canvas.focus({ preventScroll: true }); if (g.two) { try { canvas.setPointerCapture(e.pointerId); } catch { /* fine */ } return two.down(e); } id = e.pointerId; try { canvas.setPointerCapture(id); } catch { /* fine */ } g.pointer = g.unit(e); if (g.veil) return; g.ghostly = null; who()?.down?.(g.pointer); });
   canvas.addEventListener('pointermove', e => { const pair = g.two && e.pointerId !== id; if (id !== null && e.pointerId !== id && !pair) return; const L = e.getCoalescedEvents?.().slice(-6); for (const q of L?.length ? L : [e]) { if (pair) { two.move(e, g.unit(q)); continue; } g.pointer = g.unit(q); who()?.move?.(g.pointer); } });
   // lost: the phone took the finger away (a call, a system swipe, a palm). Put things down where they were last seen, but do not count it as a touch.
-  const up = (e, lost) => { if (e.pointerId !== id) { if (g.two) return two.up(e, lost); if (id === null && e.pointerType !== 'mouse') g.pointer = null; return; } id = null; const p = lost ? g.pointer : g.unit(e); if (lost) g.stage?.cancel(); if (p && !(lost && g.layer)) who()?.up?.(p); if (e.pointerType !== 'mouse') g.pointer = null; };
+  const up = (e, lost) => { if (e.pointerId !== id) { if (g.two) return two.up(e, lost); if (id === null && e.pointerType !== 'mouse') g.pointer = null; return; } id = null; const p = lost ? g.pointer : g.unit(e); if (lost) g.stage?.cancel(); if (p && (!lost || !g.layer || g.layer.still)) who()?.up?.(p); if (e.pointerType !== 'mouse') g.pointer = null; };
   canvas.addEventListener('pointerup', e => up(e)); for (const k of ['pointercancel', 'lostpointercapture']) canvas.addEventListener(k, e => up(e, true)); canvas.addEventListener('pointerleave', () => { if (g.two) return two.leave(); if (id !== null) return; g.pointer = null; if (g.stage) g.stage.lastP = null; });
   // This is a toy, not a page: no menus, magnifying glasses, double-tap zoom or pull-to-refresh under the finger.
   canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault()); Object.assign(document.documentElement.style, { touchAction: 'manipulation', overscrollBehavior: 'none' });

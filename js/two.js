@@ -8,9 +8,9 @@ export const COLORS = ['#ff4f9a', '#45b4ff'];
 const fresh = k => ({ k, id: null, kind: null, at: null, on: false, wait: null, to: null, turn: -1 }); // kind: mouse, touch or keys. on: pressed. to: who felt it land, null if nobody did
 export const H = [fresh(0), fresh(1)];
 const held = new Set(), ARROW = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }; let run = 0, thumb = null; // thumb: the key it presses with
-const now = () => performance.now(), other = h => H[1 - h.k], who = () => g.layer ?? g.scene, free = () => !g.layer && !!g.scene?.both;
+const now = () => performance.now(), other = h => H[1 - h.k], who = () => g.layer ?? g.scene, room = () => g.layer?.still ? g.scene : who(), free = () => !g.layer && !!g.scene?.both;
 export const together = () => g.two && H.every(h => h.turn === g.turn); // both of them have touched something in this room
-const holds = h => h.on && !!h.to && h.to === who() && h.turn === g.turn; // whatever was picked up in one room is not put down in the next
+const holds = h => h.on && !!h.to && h.to === room() && h.turn === g.turn; // whatever was picked up in one room is not put down in the next. While somebody reads (js/why.js) it is still the same room
 
 function act(h, what, p) { const S = g.stage; g.pointer = p; g.hand = h.k; if (S) S.by = h.k; try { who()?.[what]?.(p); } finally { if (S) S.by = null; g.hand = 0; } }
 function land(h, p) { h.wait = null; h.to = who(); h.turn = g.turn; g.ghostly = null; act(h, 'down', p); }
@@ -19,11 +19,11 @@ function slide(h, p) { h.at = p; if (h.wait || g.veil) return; if (h.on ? holds(
 // lost: the finger was taken away, not lifted.
 function lift(h, p, lost) {
   if (!h.on) return; const w = h.wait, had = holds(h); h.on = false; if (w) { if (lost || now() - w.t > 350) h.wait = null; else w.up = true; return; }
-  if (had) { const S = g.stage; if (lost && S) { S.by = h.k; S.cancel(); S.by = null; } if (!(lost && g.layer)) act(h, 'up', p); }
+  if (had) { const S = g.stage; if (lost && S) { S.by = h.k; S.cancel(); S.by = null; } if (!lost || !g.layer || g.layer.still) act(h, 'up', p); }
   h.to = null; if (h.kind === 'touch') g.pointer = other(h).on ? other(h).at : null; turn(other(h));
 }
 // The other one has let go. A short touch that came too early still counts, but not if it was long ago.
-function turn(h) { const w = h.wait; h.wait = null; if (!w || g.veil || w.turn !== g.turn) return; if (!w.up) land(h, h.at); else if (now() - w.t < 900) { land(h, w.p); h.on = true; if (holds(h)) act(h, 'up', w.p); h.on = false; h.to = null; } }
+function turn(h) { const w = h.wait; h.wait = null; if (!w || g.veil || g.layer?.still || w.turn !== g.turn) return; /* and it does not shut the card somebody is reading */ if (!w.up) land(h, h.at); else if (now() - w.t < 900) { land(h, w.p); h.on = true; if (holds(h)) act(h, 'up', w.p); h.on = false; h.to = null; } }
 
 // ── fingers and the mouse. Everybody touches their own half first, along the long side of the screen.
 const half = p => +((g.tall ? p.y : p.x) > 0), owner = p => who()?.whose?.(p) ?? half(p); // a room may know better: what is touched there can belong to somebody

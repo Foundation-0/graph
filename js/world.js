@@ -14,6 +14,7 @@ import { take } from './pens.js';
 import { PAR } from './par.js';
 import { FOUND, OWN, NEAT, marksOf } from './score.js';
 import { tell } from './feats.js';
+import * as why from './why.js';
 
 const $ = id => document.getElementById(id);
 const WORN = ['sixes', 'tangle', 'crowds', 'pairs', 'paint', 'ripples', 'trees', 'hands', 'arrows', 'visits', 'rivers', 'disguises', 'walk', 'dot']; // who goes over whom, back to front
@@ -30,11 +31,11 @@ export const world = {
   // Can both of them hold something at once? Yes, where the Stage does all the touching. A room that listens to fingers itself says `both: true` if it remembers nothing between one touch and the next.
   get both() { const L = this.level, S = g.stage; return !!L && !!S && (L.both ?? S.both ?? !(L.down || L.move || L.up || S.on.move)); },
   enter(w, i = 0, { hello = i === 0 } = {}) { this.w = w; this.help = false; if (!w.guest) { save.at = w.id; keep(); } $('hud').hidden = false; wear(); this.room(i, hello); },
-  leave() { tally(null); this.i = -1; this.due = this.ringing = g.rush = false; sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; this.level = null; },
+  leave() { tally(null); why.leave(); this.i = -1; this.due = this.ringing = g.rush = false; sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; this.level = null; },
   room(i, hello) {
     const { w } = this; g.clear(); if (i !== this.i || this.won) { this.help = false; this.came = g.t; this.tries = 0; this.last = null; } /* beginning again is not a way to forget the hand, unless it is solved already */ this.i = i; this.touches = 0; this.since = g.t; tally(null); this.won = this.ringing = g.rush = false; this.next = null; g.setPal(w.pal); sound.scale = w.scale ?? [0, 2, 4, 7, 9]; sound.root = w.root ?? 50; g.seed = i * 31 + w.id.length * 7;
     $('b-next').hidden = $('b-nope').hidden = true; g.say(''); g.stage = null; this.level = null;
-    const L = w.rooms[i](g) ?? {}; this.level = L; $('b-nope').hidden = !L.nope; $('b-hint').hidden = !L.hint; this.lock(); this.pips(); url(`#${w.id}-${i + 1}`);
+    const L = w.rooms[i](g) ?? {}; this.level = L; $('b-nope').hidden = !L.nope; $('b-hint').hidden = !L.hint; this.lock(); this.pips(); why.enter(w, i, { solved: roomDone(w.id, i), bell: !!L.nope }); url(`#${w.id}-${i + 1}`);
     if (hello) g.shout(w.name, { sec: 1 });
   },
   pips() { const { w, i } = this; $('pips').replaceChildren(...w.rooms.map((_, k) => { const b = document.createElement('button'), done = roomDone(w.id, k); b.className = done ? marksOf(save, w.id, k) === 7 ? 'done full' : 'done' : ''; if (k === i) b.setAttribute('aria-current', 'step'); b.disabled = !(done || k === i || w.free || save.open || (k && roomDone(w.id, k - 1))); b.setAttribute('aria-label', `Room ${k + 1}${done ? ', solved' : ''}`); b.onclick = () => g.iris(0, 0, w.pal.ground, () => this.room(k)); return b; })); },
@@ -46,7 +47,7 @@ export const world = {
     if (w.guest); else if (this.help) { save.tally.streak = 0; keep(); } else if (fresh & OWN) count('streak');
     if (!was && worldDone(w)) { this.due = true; if (w.pet) { save.look.pet = w.id; keep(); } } // a present is due: also to those who press again first
     g.after(quiet ? .4 : 1, () => !g.layer && this.next && !w.home && tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i] })); if (!w.guest) tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment
-    if (say) g.say(say); $('b-nope').hidden = true; if (!quiet) { sound.win(); g.stage?.cheer(); g.party(); }
+    if (say) g.say(say); why.solved(); $('b-nope').hidden = true; if (!quiet) { sound.win(); g.stage?.cheer(); g.party(); }
     this.next = () => {
       this.next = null; g.ghost(null); $('b-next').hidden = true; const list = words.map(id => w.words.find(x => x.id === id)).filter(Boolean);
       const go = () => { const x = list.shift(); tally(null); if (x) reveal(w, x, go); else if (this.due && (w.gift || w.pet)) { this.due = false; wear(); present(w, () => this.home()); } else if (last) this.home(); else g.iris(0, 0, w.pal.ground, () => { g.layer = null; this.room(i + 1); }); }; go();
@@ -70,9 +71,9 @@ export const world = {
     const b = $('b-hint'), el = $('say'), str = FIRST[this.wait]; if (!FIRST.includes(el.textContent)) this.line = el.textContent; const was = this.line; sound.no(); b.classList.remove('shut'); void b.offsetWidth; b.classList.add('shut'); g.say(str); const n = this.nags = (this.nags ?? 0) + 1; g.after(2.4, () => { if (n === this.nags && el.textContent === str) g.say(was); });
   },
   hint() { if (this.ringing || g.layer) return; if (this.wait) return this.notyet(); const h = this.level?.hint?.(); if (h?.length) { if (!this.won) { this.help = true; this.tries = 0; this.lock(); } g.ghost(h); } else g.stage?.nodes.forEach((n, i) => { if (i < 40) g.stage.boop(n, .6); }); /* nothing to show: at least a wobble */ },
-  update(dt) { if (!g.layer) this.level?.update?.(dt); },
+  update(dt) { if (g.layer) return; this.level?.update?.(dt); if (!this.ringing) why.update(dt); },
   draw(ctx, t) { const { w, level: L } = this; w.backdrop ? w.backdrop(ctx, g.full, t, w.pal) : drift(ctx, g.full, t, w.pal, w.id.length); L?.under?.(ctx, t); g.stage?.draw(ctx); L?.over?.(ctx, t); },
-  touch() { if (!this.won && !this.ringing) this.touches++; },
+  touch() { why.touched(); if (!this.won && !this.ringing) this.touches++; },
   // One more try. Drumming on one spot is a single try, however long it goes on.
   tried(p) { if (this.won || this.ringing) return; const l = this.last, t = performance.now(); this.last = { p, t }; /* real time: the game's own clock is slow where the machine is */ if (p && l?.p && t - l.t < 1e3 && dist(p, l.p) < 40) return; this.tries++; this.lock(); },
   // Was that touch an attempt at something? A finger on bare ground is not, unless bare ground does something here, or the room looks after its own touching and nobody can tell.
@@ -104,7 +105,7 @@ export function tally(o) {
 }
 
 // The drops sit on top of what is being said, however long that is, and however long the next thing is. (Not getBoundingClientRect: the bubble may be in the middle of its jump. The last bit: it is a little crooked.)
-const perch = () => { const el = $('say'); $('tally').style.bottom = `${innerHeight - $('foot').offsetTop - el.offsetTop + 5 + el.offsetWidth * .006}px`; };
+const perch = () => { const el = $('say'); $('tally').style.bottom = `${innerHeight - $('foot').offsetTop - $('line').offsetTop - el.offsetTop + 5 + el.offsetWidth * .006}px`; };
 new ResizeObserver(perch).observe($('say'));
 
 // A word is caught: big springy letters, a living picture, one line.
