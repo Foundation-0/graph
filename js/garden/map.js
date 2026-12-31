@@ -31,7 +31,7 @@ export const garden = {
   },
   leave() { this.hush(); $('maphud').hidden = true; $('b-out').hidden = true; $('b-key').hidden = false; $('c').style.cursor = ''; },
   fresh: () => !plots().some(solved),
-  out() { if (this.leaving || g.veil) return; this.leaving = true; this.hush(); g.ghost(null); g.say(''); this.near = null; this.goal = this.whole(); sound.whoosh(.4); if (!map.N) { this.leaving = false; return g.iris(0, 0, map.paper.ground, () => g.go(map, 'dot')); } map.repaper(); g.setPal(pal); g.tween(this, { slide: 0 }, g.calm ? .01 : 1.1).then(() => { this.leaving = false; g.go(map, null, { beside: true }); }); },
+  out() { if (this.leaving || g.veil) return; this.leaving = true; this.hush(); g.ghost(null); g.say(''); this.near = null; this.goal = this.whole(); sound.whoosh(.4); if (!map.N) { this.leaving = false; return g.iris(0, 0, map.paper.ground, () => g.go(map, 'dot')); } map.repaper(); g.setPal(pal); g.tween(this, { slide: 0 }, g.calm ? .01 : 1.1).then(() => { if (g.going) return; this.leaving = false; g.go(map, null, { beside: true }); }); },
   // ── where things are
   grass(x) { const F = g.full; return this.G + Math.sin((x - F.x) / F.w * 9) * this.R * .16 + Math.sin((x - F.x) / F.w * 23 + 2) * this.R * .06; },
   resize() {

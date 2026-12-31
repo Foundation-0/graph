@@ -15,7 +15,7 @@ import { take } from './pens.js';
 import { PAR } from './par.js';
 import { FOUND, OWN, NEAT, marksOf } from './score.js';
 import { parcels } from './home/things.js';
-import { TIERS, aim, known, medal, pace, smooth, swift, tier } from './mastery.js';
+import { TIERS, aim, known, least, medal, pace, smooth, swift, tier } from './mastery.js';
 import { tell } from './feats.js';
 import * as why from './why.js';
 
@@ -49,7 +49,7 @@ export const world = {
       secs: g.t - this.since, stayed: g.t - this.came, fresh, pair: together() }; this.pips(); w.won?.(marksOf(save, w.id, i)); const came = parcels(save).filter(x => !had.includes(x)); // something for the home
     if (w.guest); else if (this.help) { save.tally.streak = 0; keep(); } else if (fresh & OWN) count('streak');
     if (!was && worldDone(w)) { this.due = true; if (w.pet) { save.look.pet = w.id; keep(); } } // a present is due: also to those who press again first
-    g.after(quiet ? .4 : 1, () => !g.layer && this.next && !w.home && tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i], tier: w.guest ? 0 : pace(w.id, i, used), was: T, aim: aim(w.id, i, pace(w.id, i, used)), known: !knew && known(save, w.id) && w.name, third: w.garden && ['you asked', 'now ask'], came })); if (!w.guest) tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment
+    g.after(quiet ? .4 : 1, () => !g.layer && this.next && !w.home && tally({ bits, fresh, touches: used, par, of, best: least(save, w, i), tier: w.guest ? 0 : pace(w.id, i, used), was: T, aim: aim(w.id, i, pace(w.id, i, used)), known: !knew && known(save, w.id) && w.name, third: w.garden && ['you asked', 'now ask'], came })); if (!w.guest) tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment
     if (say) g.say(say); why.solved(); $('b-nope').hidden = true; if (!quiet) { sound.win(); g.stage?.cheer(); g.party(); }
     this.next = () => {
       this.next = null; g.ghost(null); $('b-next').hidden = true; const list = words.map(id => w.words.find(x => x.id === id)).filter(Boolean);
