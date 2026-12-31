@@ -75,7 +75,12 @@ export function rope(ctx, pts, { color = PAPER, w = 7, line = INK, edge = 3.5, s
   if (dash) ctx.setLineDash([]);
   return P;
 }
+// Whoever wears glasses has to know where the eyes went. Everybody's are somewhere else, so they are noted down while they are drawn: [x, y, r], as the hero sees it.
+let notes = null;
+export function saw(ctx, x, y, r) { if (!notes) return; const m = notes.back.multiply(ctx.getTransform()), p = m.transformPoint({ x, y }); notes.E.push([p.x, p.y, r * Math.hypot(m.a, m.b)]); }
+export function eyesOf(ctx, draw) { const was = notes, mine = notes = { back: ctx.getTransform().inverse(), E: [] }; try { draw(); } finally { notes = was; } return mine.E; }
 export function eye(ctx, x, y, r, look = { x: 0, y: 0 }, lid = 0, white = '#fff', ink = INK) {
+  saw(ctx, x, y, r);
   look ??= { x: 0, y: 0 }; // null: there is no finger to look at
   // lid: 0 open … 1 shut
   if (lid > .85) { ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.5, r * .3); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, y - r * .3, r * .8, .25 * Math.PI, .75 * Math.PI); ctx.stroke(); return; }

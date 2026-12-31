@@ -6,6 +6,7 @@ import { critter, hero } from './critter.js';
 import * as G from './graph.js';
 import { ATLAS, LINKS, worlds } from './worlds/index.js';
 import { PAPERS, TRAIL, WHO } from './wardrobe.js';
+import { accessories } from './closet.js';
 import { ASH, BLOOD, BONE, BRASS, COAL, LAPIS, LIME, ROSE, SMOKE, SOOT, VERDIGRIS, VIOLET, burst, gaze, gouge, hatch, relief, teeth } from './deep/cut.js';
 import { ODD } from './deep/odd.js';
 import { DEEP } from './deep/index.js';
@@ -244,7 +245,7 @@ function stick(ctx, s, t = 0, { have = true, ink = INK } = {}) {
 }
 
 // ── everything one can own. l: an entry of LOOKS, or { kind: 'pet' | 'wear', id }.
-const wearing = (id, list = []) => Object.assign(list, { who: WHO[id] });
+const wearing = (id, list = []) => Object.assign(list, { who: WHO[id] }), dressed = (c, l, t, x, y, r) => hero(c, x, y, r, t, { mood: Math.sin(t * .7) > .4 ? 'happy' : 'calm', gifts: Object.assign([], accessories({ [l.kind]: l.id })) });
 const VOICE = {
   wood(c, t) { // knock on it
     const h = [0, 2, 4, 2][Math.floor(t * 2.4) % 4], f = loop(t * 2.4, 1); at(c, 0, 12, 1, 0, () => { for (let i = 0; i < 5; i++) { const x = -42 + i * 21, l = 36 - i * 4.6, d = i === h ? bump(f * 2) * 4 : 0; shape(c, `M${x - 8.6} ${-l + d}H${x + 8.6}V${l + d}H${x - 8.6}Z`, [RED, ORG, YEL, GRN, TEAL][i], 3.5); disc(c, x, -l + 7 + d, 2, INK); disc(c, x, l - 7 + d, 2, INK); if (i === 1 || i === 3) eye(c, x, -7 + d, 6.2, { x: h * .5 - 1, y: -1 }, d > 2 ? 1 : 0); } line(c, 'M-6 12Q0 19 6 12', 3.4); }); const x = -42 + h * 21, m = h > 2 ? 'M-4-2L-24-24' : 'M4-2L24-24'; at(c, x, -32 - bump(f + .45) * 13, 1, h > 2 ? -.2 : .2, () => { line(c, m, 6.5); line(c, m, 2.6, '#d9a066'); disc(c, 0, 0, 9, PINK, 3.5); });
@@ -267,6 +268,9 @@ const VOICE = {
 };
 const PICTURE = {
   who(c, l, t) { hero(c, 0, -14, 34, t, { walking: true, step: t * 7, mood: Math.sin(t * .7) > .4 ? 'happy' : 'calm', gifts: wearing(l.id) }); },
+  hat(c, l, t) { dressed(c, l, t, 0, 8, 36); },
+  nose(c, l, t) { dressed(c, l, t, 0, -10, 34); },
+  hand(c, l, t) { dressed(c, l, t, -25, 6, 35); },
   trail(c, l, t) { // round and round a small hill
     const T = TRAIL[l.id], v = 1.15, gap = 13, L = 262, at = s => { const a = s / L * TAU; return [Math.cos(a) * 47, 14 + Math.sin(a) * 30]; }, s = t * v * 48 + L, k1 = Math.floor(s / gap), n = 17; c.strokeStyle = '#15110d1c'; c.lineWidth = 15; c.beginPath(); c.ellipse(0, 14, 47, 30, 0, 0, TAU); c.stroke(); const M = [], me = at(s), dir = Math.sin(s / L * TAU) > 0 ? -1 : 1; for (let k = k1 - n; k <= k1; k++) { const [x, y] = at(k * gap); M.push([x, y, k, clamp((s / gap - k) / n)]); }
     if (T) for (const [x, y, k, age] of M) { c.save(); T(c, x, y, 13, { k, age, t, dir: Math.sin(k * gap / L * TAU) > 0 ? -1 : 1, dark: false }); c.restore(); } hero(c, me[0], me[1] - 24, 15.5, t, { walking: true, step: s * .16, face: dir, mood: T ? 'happy' : 'calm' });
