@@ -126,7 +126,7 @@ export function start(first) {
   // Phones only let sound begin when a finger is lifted, others already when it lands. Ask every time.
   for (const k of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(k, () => sound.unlock(), { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => sound.rest(document.hidden));
-  addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || g.veil) return; if (e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' ')) return; if (g.two && two.key(e)) { e.preventDefault(); return; } if ((g.layer ?? g.scene)?.key?.(e.key)) { g.ghostly = null; e.preventDefault(); } });
+  addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || g.veil) return; if (e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' ')) return; if (g.two && !e.target.closest?.('input') /* a slider needs the arrows itself */ && two.key(e)) { e.preventDefault(); return; } if ((g.layer ?? g.scene)?.key?.(e.key)) { g.ghostly = null; e.preventDefault(); } });
   addEventListener('keyup', e => { if (g.two) two.keyup(e); }); addEventListener('blur', () => { if (g.two) two.drop(); });
   document.addEventListener('click', e => { if (e.detail && e.target.closest?.('#hud, #foot, #b-mute')) canvas.focus({ preventScroll: true }); }); // so the keyboard goes back to the game
   const mute = () => { sound.mute(save.muted); $('b-mute').setAttribute('aria-pressed', save.muted); }; mute();

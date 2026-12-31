@@ -14,8 +14,8 @@ const speed = 2;
 await playWorld('crowds', {
   async 1(p) { // hold the cloud until a giant wakes; then guess; then see the same moment again
     const W = p.page.viewportSize().width, hold = async run => {
-      const q = await p.px(() => ({ x: 30, y: -40 })); await p.page.mouse.move(q.x, q.y); await p.page.mouse.down(); for (const k of ['early', 'mid', 'late']) { await p.wait(1700); await p.shot(`crowds-1-${W}-${run}${k}`); }
-      await p.until(() => /then, at line|guessed|the same moment/.test(document.getElementById('say').textContent) || dot.world.won, null, 40000); await p.page.mouse.up(); await p.wait(400); await p.shot(`crowds-1-${W}-${run}done`);
+      const end = p.until(() => /then, at line|guessed|the same moment/.test(document.getElementById('say').textContent) || dot.world.won, null, 40000); end.catch(() => {}); /* it is said for a moment only, perhaps while a picture is taken */ const q = await p.px(() => ({ x: 30, y: -40 })); await p.page.mouse.move(q.x, q.y); await p.page.mouse.down(); for (const k of ['early', 'mid', 'late']) { await p.wait(1700); await p.shot(`crowds-1-${W}-${run}${k}`); }
+      await end; await p.page.mouse.up(); await p.wait(400); await p.shot(`crowds-1-${W}-${run}done`);
     };
     await hold(0); await p.until(() => /new night/.test(document.getElementById('say').textContent), null, 20000); await p.tap(() => ({ x: 0, y: 0 })); await p.wait(200); if (await p.eval(() => !/guess/.test(document.getElementById('say').textContent))) throw Error('he wants a guess first');
     await p.eval(() => { const h = dot.world.level.hint()[0]; dot.H = [h.from(), h.to()]; }); await p.drag(() => dot.H[0], () => dot.H[1]); await hold(1); await p.until(() => dot.world.won || /one more night/.test(document.getElementById('say').textContent), null, 20000); if (!await p.eval(() => dot.world.won)) await hold(2);

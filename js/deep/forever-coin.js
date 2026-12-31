@@ -66,7 +66,7 @@ export function coin(g) {
     over(c, t) { if (!st.cur) return; c.strokeStyle = BONE; c.lineWidth = 4; c.setLineDash([9, 9]); c.lineDashOffset = -t * 30; c.beginPath(); c.arc(st.cur.x, st.cur.y, st.cur.i < 0 ? lay().r * 1.1 : 46, 0, TAU); c.stroke(); c.setLineDash([]); },
     hint() {
       if (st.busy) return null; const L = lay(); if (st.step === 1) return [{ from: () => spot(here(A, st.n)[0], lay()) }]; if (st.step === 2) return [{ from: { x: L.cx, y: L.cy } }];
-      if (st.W.length >= MANY && st.found < 0) { g.say('press the coin, and do not let go.'); return [{ from: { x: L.cx, y: L.cy } }]; } const h = [...Array(HOST).keys()].find(h => !mark(h)); return h === undefined ? null : [{ from: host(h, L) }]; },
+      if (st.W.length >= MANY && st.found < 0) { g.say('press the coin, and do not let go.'); return [{ from: { x: L.cx, y: L.cy }, hold: true }]; /* one in 256: with single taps that takes all night */ } const h = [...Array(HOST).keys()].find(h => !mark(h)); return h === undefined ? null : [{ from: host(h, L) }]; },
     st, spot: x => spot(x, lay()), coin: () => ({ x: lay().cx, y: lay().cy }), answer: () => here(st.W, st.n)[0], HOST,
   };
   function touch(b) {
