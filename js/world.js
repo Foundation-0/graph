@@ -14,6 +14,7 @@ import { PETS } from './pets.js';
 import { take } from './pens.js';
 import { PAR } from './par.js';
 import { FOUND, OWN, NEAT, marksOf } from './score.js';
+import { parcels } from './home/things.js';
 import { TIERS, aim, known, medal, pace, smooth, swift, tier } from './mastery.js';
 import { tell } from './feats.js';
 import * as why from './why.js';
@@ -43,12 +44,12 @@ export const world = {
   pips() { const { w, i } = this; $('pips').replaceChildren(...w.rooms.map((_, k) => { const b = document.createElement('button'), done = roomDone(w.id, k), t = tier(save, w.id, k); b.className = done ? `done ${TIERS[t] || (marksOf(save, w.id, k) === 7 ? 'full' : '')}` : ''; if (k === i) b.setAttribute('aria-current', 'step'); b.disabled = !(done || k === i || w.free || save.open || (k && roomDone(w.id, k - 1))); b.setAttribute('aria-label', `Room ${k + 1}${done ? `, ${TIERS[t] || 'solved'}` : ''}`); b.onclick = () => g.iris(0, 0, w.pal.ground, () => this.room(k)); return b; })); },
   // A room calls g.win() when it is solved. say: closing line. words: ids to catch. quiet: skip the cheering.
   win({ say, words = [], quiet = false } = {}) {
-    if (this.won) return; this.won = true; this.lock(); const more = words.filter(id => add('words', id)), { w, i } = this, last = i === w.rooms.length - 1, was = worldDone(w), T = tier(save, w.id, i), knew = known(save, w.id); finish(w.id, i); this.pace(); g.ghost(null);
+    if (this.won) return; this.won = true; this.lock(); const more = words.filter(id => add('words', id)), { w, i } = this, last = i === w.rooms.length - 1, was = worldDone(w), T = tier(save, w.id, i), knew = known(save, w.id), had = parcels(save); finish(w.id, i); this.pace(); g.ghost(null);
     const { n: used, par, of } = this.level.count?.() ?? { n: this.touches, par: this.par }, bits = FOUND | (this.help ? 0 : OWN) | (used <= par ? NEAT : 0), fresh = mark(w.id, i, bits, used), news = { id: w.id, room: i, bits, touches: used, // a room may count something else than touches: count: () => ({ n, par, of })
-      secs: g.t - this.since, stayed: g.t - this.came, fresh, pair: together() }; this.pips(); w.won?.(marksOf(save, w.id, i));
+      secs: g.t - this.since, stayed: g.t - this.came, fresh, pair: together() }; this.pips(); w.won?.(marksOf(save, w.id, i)); const came = parcels(save).filter(x => !had.includes(x)); // something for the home
     if (w.guest); else if (this.help) { save.tally.streak = 0; keep(); } else if (fresh & OWN) count('streak');
     if (!was && worldDone(w)) { this.due = true; if (w.pet) { save.look.pet = w.id; keep(); } } // a present is due: also to those who press again first
-    g.after(quiet ? .4 : 1, () => !g.layer && this.next && !w.home && tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i], tier: w.guest ? 0 : pace(w.id, i, used), was: T, aim: aim(w.id, i, pace(w.id, i, used)), known: !knew && known(save, w.id) && w.name })); if (!w.guest) tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment
+    g.after(quiet ? .4 : 1, () => !g.layer && this.next && !w.home && tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i], tier: w.guest ? 0 : pace(w.id, i, used), was: T, aim: aim(w.id, i, pace(w.id, i, used)), known: !knew && known(save, w.id) && w.name, came })); if (!w.guest) tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment
     if (say) g.say(say); why.solved(); $('b-nope').hidden = true; if (!quiet) { sound.win(); g.stage?.cheer(); g.party(); }
     this.next = () => {
       this.next = null; g.ghost(null); $('b-next').hidden = true; const list = words.map(id => w.words.find(x => x.id === id)).filter(Boolean);
@@ -107,11 +108,12 @@ $('b-next').onclick = () => { sound.unlock(); $('c').focus({ preventScroll: true
 // A page of the day has no tiers. It has three drops of ink instead: found it, by yourself, in few touches.
 const DROP = '<svg viewBox="0 0 30 38"><path d="M15 3C19 11 27 17 27 25a12 11 0 0 1-24 0C3 17 11 11 15 3Z"/></svg>';
 const hear = s => { $('heard').textContent = s; };
+const HOUSE = '<svg viewBox="0 0 30 38"><path d="M3 19 15 7l12 12M6 17v16h18V17"/></svg>';
 export function tally(o) {
   const el = $('tally'); if (!o) { el.hidden = true; hear(''); return; }
-  const { bits, fresh, touches, par, best, of = 'touch', tier = 0, was = 0, aim = 0, known } = o, n = k => `${k} ${of}${k === 1 ? '' : of.endsWith('ch') ? 'es' : 's'}`, say = ['found it', bits & OWN ? 'by yourself' : 'with a hand', bits & NEAT ? n(touches) : `${n(touches)}. neat is ${par}`], more = tier ? Math.max(0, tier - was) : 0, up = more > 0;
-  if (tier) { say[0] = TIERS[tier] + (up ? ` +${more}` : tier < was ? ' this time' : ''); say[2] = tier < was && best < touches ? `${n(touches)}. your best is ${best}` : aim ? `${n(touches)}. ${TIERS[tier + 1]} is ${aim}` : n(touches); if (known) say.push(`you know ${known} by heart`); hear(say.join(', ')); }
-  el.replaceChildren(...say.map((str, k) => { const s = document.createElement('span'), i = document.createElement('i'), b = [FOUND, OWN, NEAT][k], lit = tier && k !== 1 ? k ? k > 2 : up : fresh & b; s.className = (bits & b ? 'got' : '') + (lit ? ' new' : ''); s.style.setProperty('--k', k); s.innerHTML = tier && k !== 1 ? k === 2 ? '' : medal(k ? 3 : tier) : DROP; i.textContent = str; s.append(i); return s; })); el.setAttribute('aria-label', say.join(', ')); el.title = best < touches ? `your best: ${n(best)}` : ''; perch(); el.hidden = false;
+  const { bits, fresh, touches, par, best, of = 'touch', tier = 0, was = 0, aim = 0, known, came = [] } = o, n = k => `${k} ${of}${k === 1 ? '' : of.endsWith('ch') ? 'es' : 's'}`, say = ['found it', bits & OWN ? 'by yourself' : 'with a hand', bits & NEAT ? n(touches) : `${n(touches)}. neat is ${par}`], more = tier ? Math.max(0, tier - was) : 0, up = more > 0;
+  if (tier) { say[0] = TIERS[tier] + (up ? ` +${more}` : tier < was ? ' this time' : ''); say[2] = tier < was && best < touches ? `${n(touches)}. your best is ${best}` : aim ? `${n(touches)}. ${TIERS[tier + 1]} is ${aim}` : n(touches); if (known) say.push(`you know ${known} by heart`); if (came.length) say.push(`${came.length === 1 ? 'a parcel' : `${came.length} parcels`} for your home`); hear(say.join(', ')); }
+  el.replaceChildren(...say.map((str, k) => { const s = document.createElement('span'), i = document.createElement('i'), b = [FOUND, OWN, NEAT][k], home = came.length && k === say.length - 1, lit = tier && k !== 1 ? k ? k > 2 : up : fresh & b; s.className = (bits & b ? 'got' : '') + (lit ? ' new' : ''); s.style.setProperty('--k', k); s.innerHTML = home ? HOUSE : tier && k !== 1 ? k === 2 ? '' : medal(k ? 3 : tier) : DROP; i.textContent = str; s.append(i); return s; })); el.setAttribute('aria-label', say.join(', ')); el.title = best < touches ? `your best: ${n(best)}` : ''; perch(); el.hidden = false;
   for (let k = 0; k < (tier ? more : 3); k++) if (tier || fresh & [FOUND, OWN, NEAT][k]) g.after(.25 + k * .22, () => sound.drop(k)); // one for every point, or for every drop
   if (known) g.after(1.1, () => sound.chord([0, 2, 4, 7], .1));
 }

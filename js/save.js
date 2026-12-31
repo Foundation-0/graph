@@ -7,6 +7,8 @@ export function older(o) {
   const done = Object.fromEntries(Object.entries(o.done ?? {}).map(([id, v]) => { if (!Array.isArray(v)) return [id, v]; const out = []; v.forEach((x, i) => { out[shift(id, i)] = x; }); return [id, [...out]]; }));
   return { ...o, done, bells: list(o.bells).map(b => { const [, id, k] = b.match(/^(\w+)-(\d+)$/) ?? []; return id ? `${id}-${shift(id, k - 1) + 1}` : b; }) };
 }
+// A home: {at: {stool: [x, y]}, wall, floor}. What nobody has here is kept all the same: it may be from a later game.
+function rooms(o) { const word = x => typeof x === 'string' && /^[a-z]{1,20}$/.test(x); return { at: Object.fromEntries(Object.entries(o?.at ?? {}).filter(([k, p]) => word(k) && Array.isArray(p) && p.length === 2 && p.every(x => Number.isFinite(x) && Math.abs(x) < 1e4)).slice(0, 120)), wall: word(o?.wall) ? o.wall : 'plain', floor: word(o?.floor) ? o.floor : 'boards' }; }
 // Anything may be in there: keep only what makes sense, in the shape it has today. Also for what somebody carried here from elsewhere (js/luggage.js).
 export function tidy(old) {
   old = old && typeof old === 'object' ? old : {}; if (!(Number(old.v) >= 2)) old = older(old); // a 2 is a 2, also when somebody wrote "2"
@@ -22,6 +24,7 @@ export function tidy(old) {
   tally: Object.fromEntries(Object.entries(old.tally ?? {}).filter(([, v]) => Number.isFinite(v))), // small counts: steps, owls, ...
   look: { who: 'dot', hat: 'none', nose: 'none', hand: 'none', trail: 'none', paper: 'plain', voice: 'wood', pen: 'ink', pet: null, ...(old.look && typeof old.look === 'object' ? old.look : {}), off: list(old.look?.off) }, // what the dot looks like. off: presents left at home
   day: typeof old.day === 'string' ? old.day : null, fell: old.fell === true, woken: old.woken === true, // has been under the paper; has seen the end of it
+  home: rooms(old.home), // where the things at home are, and what is on the wall and the floor (js/home/)
   words: list(old.words), bells: list(old.bells), woke: list(old.woke), muted: old.muted === true, open: old.open === true, met: old.met === true, at: typeof old.at === 'string' ? old.at : 'dot',
   };
 }

@@ -17,6 +17,7 @@ import { bottle, openAlbum, closeAlbum } from './album.js';
 import { day } from './day.js';
 import { earn, tell } from './feats.js';
 import * as suitcase from './suitcase.js';
+import { home } from './home/index.js';
 import './eggs.js';
 
 const $ = id => document.getElementById(id);
@@ -33,11 +34,12 @@ g.waken = () => g.iris(below.c.x, below.c.y, '#0b090d', () => g.go(waken));
 const seated = () => { const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if (id !== 'table' && !DUETS[id]) return false; pair(true); if (DUETS[id]) play(id, Math.max(0, (+n || 1) - 1), { hello: false }); else if (g.scene !== table) g.go(table); return true; };
 const front = () => seated() || g.go(title, () => { const fresh = !Object.keys(save.done).length; g.iris(0, 0, fresh ? worlds.dot.pal.ground : isDeep(save.at) ? '#0b090d' : map.paper.ground, () => { g.go(isDeep(save.at) ? below : map); if (fresh) g.open('dot', 0, { hello: false }); }); });
 // #walk-3, #map, #playground-…, or nothing. Whatever was going on is dropped, a half-closed iris included.
-const at = () => location.hash.match(/^#([a-z]+)/)?.[1], route = () => { if (at() === 'take') { const link = location.hash; g.veil = null; closeAlbum(false); g.go(map); return void suitcase.arrive(link); } suitcase.close(false); if (isDeep(at()) && !worlds[at()]?.rooms) return void dig().then(() => { if (isDeep(at())) worlds[at()] ? route() : front(); }); const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if ((id === 'map' && g.scene === map) || (id === 'deep' && g.scene === below) || (id === 'day' && g.scene === day)) return; g.veil = null; if (!$('words').hidden) close(false); closeAlbum(false); worlds[id]?.pal ? g.open(id, Math.max(0, (+n || 1) - 1), { hello: false }) : id === 'map' ? g.go(map) : id === 'deep' && (save.fell || save.open) ? g.go(below) : id === 'day' ? g.go(day) : front(); };
+const at = () => location.hash.match(/^#([a-z]+)/)?.[1], route = () => { if (at() === 'take') { const link = location.hash; g.veil = null; closeAlbum(false); g.go(map); return void suitcase.arrive(link); } suitcase.close(false); if (isDeep(at()) && !worlds[at()]?.rooms) return void dig().then(() => { if (isDeep(at())) worlds[at()] ? route() : front(); }); const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if ((id === 'map' && g.scene === map) || (id === 'deep' && g.scene === below) || (id === 'day' && g.scene === day) || (id === 'home' && g.scene === home)) return; g.veil = null; if (!$('words').hidden) close(false); closeAlbum(false); worlds[id]?.pal ? g.open(id, Math.max(0, (+n || 1) - 1), { hello: false }) : id === 'map' ? g.go(map) : id === 'deep' && (save.fell || save.open) ? g.go(below) : id === 'day' ? g.go(day) : id === 'home' ? g.go(home) : front(); };
 addEventListener('hashchange', route);
 $('b-words').onclick = () => { sound.unlock(); openWords(); };
 $('b-ink').onclick = () => { sound.unlock(); openAlbum(); };
 $('b-day').onclick = () => { sound.unlock(); g.iris(0, 0, day.ground, () => { url('#day-1', true); g.go(day); }); };
+$('b-home').onclick = () => { sound.unlock(); const b = $('b-home').getBoundingClientRect(), p = g.unit({ clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 }); g.iris(p.x, p.y, '#ffe3b8', () => { url('#home', true); g.go(home); }); };
 $('b-up').onclick = () => { sound.unlock(); g.climb(); };
 $('b-end').onclick = () => { sound.unlock(); g.scene === below ? g.waken() : g.finale(); };
 // Two people? A finger each, or the mouse for one and the arrow keys for the other.
@@ -50,4 +52,4 @@ $('b-key').onclick = () => { sound.unlock(); save.open = !save.open; keep(); key
 { const c = $('c').getContext('2d'); c.fillStyle = '#ffd400'; c.fillRect(0, 0, 9999, 9999); }
 // What is under the paper is only fetched first if somebody has been there, or is on the way.
 const soon = save.fell || isDeep(at()) || at() === 'deep' || Object.keys(save.done).some(isDeep); await Promise.all([load(), soon && dig()]); wear(); bottle(); start(route); if (!soon) setTimeout(dig, 1500);
-globalThis.dot = { g, worlds, world, map, finale, below, plane, fall, waken, day, suitcase, tell, earn }; // for tests, and for the curious who open the console
+globalThis.dot = { g, worlds, world, map, finale, below, plane, fall, waken, day, home, suitcase, tell, earn }; // for tests, and for the curious who open the console

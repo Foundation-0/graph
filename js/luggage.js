@@ -44,11 +44,12 @@ export function merge(here, came) {
   for (const s of [A, B]) if (s.day !== late) for (const k of ['done', 'marks', 'best']) delete s[k].day; // yesterday's page is no longer on the wall
   const each = (k, f) => Object.fromEntries([...new Set([...Object.keys(A[k]), ...Object.keys(B[k])])].map(id => { const a = A[k][id] ?? [], b = B[k][id] ?? []; return [id, Array.from({ length: Math.max(a.length, b.length) }, (_, i) => f(a[i], b[i]))]; }));
   const both = k => [...new Set([...A[k], ...B[k]])], days = new Map(); for (const d of both('days')) { const at = d.split(':')[0]; if (!days.has(at) || dayDrops(d) > dayDrops(days.get(at))) days.set(at, d); }
-  const plain = tidy({}).look, worn = Object.fromEntries(Object.entries(B.look).filter(([k, v]) => k !== 'off' && v !== plain[k])); // it comes as it was dressed when it left
+  const plain = tidy({}), worn = Object.fromEntries(Object.entries(B.look).filter(([k, v]) => k !== 'off' && v !== plain.look[k])); // it comes as it was dressed when it left
   return { ...A,
     done: each('done', (a, b) => !!(a || b)), marks: each('marks', (a, b) => (a ?? 0) | (b ?? 0)), best: each('best', (a, b) => a == null ? b ?? null : b == null ? a : Math.min(a, b)),
     ...Object.fromEntries(['stickers', 'seen', 'trod', 'far', 'words', 'bells', 'woke'].map(k => [k, both(k)])), days: [...days.values()].sort(),
     tally: Object.fromEntries([...Object.entries(A.tally), ...Object.entries(B.tally)].map(([k]) => [k, Math.max(A.tally[k] ?? 0, B.tally[k] ?? 0)])),
+    home: { at: { ...A.home.at, ...B.home.at }, wall: B.home.wall !== plain.home.wall ? B.home.wall : A.home.wall, floor: B.home.floor !== plain.home.floor ? B.home.floor : A.home.floor }, // what stood in both homes stands where the one that came along had it
     look: { ...A.look, ...worn, off: B.look.off.length ? B.look.off : A.look.off }, day: late, fell: A.fell || B.fell, woken: A.woken || B.woken, met: A.met || B.met, at: Object.keys(B.done).length ? B.at : A.at };
 }
 export const instead = (here, came) => ({ ...tidy(came), muted: here.muted, open: here.open });

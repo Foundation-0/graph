@@ -8,6 +8,7 @@ import { blob, text } from '../ink.js';
 import { TAU, clamp, dist, lerp } from '../util.js';
 import { save, keep, url, add, count, worldDone, roomDone } from '../save.js';
 import { HUE, known, most, points, tier } from '../mastery.js';
+import { badge as parcels } from '../home/badge.js';
 import { sound } from '../sound.js';
 import { wear } from '../world.js';
 import { tell } from '../feats.js';
@@ -38,7 +39,7 @@ export const below = {
   awake: new Set(), waking: new Map(), flood: {}, all: 0,
   seat: id => P.follow(weave(), DEEP.find(a => a.id === id)?.way ?? []),
   enter(id, { fell = false } = {}) {
-    weave(); g.setPal(pal); sound.scale = [0, 1, 5, 7, 8]; sound.root = 45; wear(); $('maphud').hidden = false; $('b-up').hidden = false; $('b-key').hidden = $('b-day').hidden = true; $('b-end').hidden = !save.woken;
+    weave(); g.setPal(pal); sound.scale = [0, 1, 5, 7, 8]; sound.root = 45; wear(); $('maphud').hidden = false; parcels(); $('b-up').hidden = false; $('b-key').hidden = $('b-day').hidden = true; $('b-end').hidden = !save.woken;
     const w = DEEP.find(a => a.id === (id ?? save.at)); this.at = this.seat(w?.id ?? 'lamps'); this.cur = this.at; this.key1 = false; this.path = []; this.leg = null; this.target = null; this.past = [this.at]; this.idle = 0; this.step = 0; this.prints = []; this.spin = null; this.way = null; this.pokes = 0;
     this.M = P.from(V[this.at].p); this.p = V[this.at].p; this.follow = true; this.drift = null; this.pause = fell ? 2.2 : .8;
     this.awake = new Set(DEEP.map(a => a.id).filter(k => deepOpen(k) && (save.woke.includes(k) || progress(k) || k === 'lamps'))); this.waking.clear(); this.resize(); this.list(); url('#deep'); tell('map', { map: 'below', hour: new Date().getHours() });

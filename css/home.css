@@ -1,0 +1,16 @@
+/* At home: a way back, how many points there are, and the shelf */
+#home { position: fixed; inset: 0; pointer-events: none; } #home > * { pointer-events: auto; }
+#home-map { position: absolute; left: 12px; top: 10px; }
+#home .sum { position: absolute; left: 50%; top: 16px; margin: 0; padding: 5px 16px 7px; transform: translateX(-50%) rotate(-.6deg); background: var(--paper); border: 3px solid var(--ink); border-radius: 22px 18px 24px 16px / 18px 24px 16px 22px; font-size: 17px; font-weight: 700; line-height: 1.1; white-space: nowrap; pointer-events: none; }
+#home .bar { position: absolute; left: 0; right: 0; bottom: 0; height: var(--bar, 92px); box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 14px; overflow: auto hidden; background: #c98a4b; border-top: 5px solid var(--ink); box-shadow: inset 0 7px 0 #e0a566; scrollbar-width: thin; scrollbar-color: #7a4a2a transparent; overscroll-behavior: contain; }
+#home .bar.open { background: #86d63f; box-shadow: inset 0 7px 0 #c4e84f; }
+#home .it { position: relative; flex: none; width: calc(var(--bar, 92px) - 20px); aspect-ratio: 1; padding: 3px; border: 3px solid var(--ink); border-radius: 22px 18px 24px 18px / 18px 24px 16px 22px; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; touch-action: pan-x; user-select: none; -webkit-user-select: none; }
+#home .it canvas { display: block; width: 100%; height: 100%; pointer-events: none; transition: transform .15s; } #home .it:hover canvas { transform: scale(1.08) rotate(-3deg); }
+#home .it[aria-pressed=true] { background: var(--hot); } #home .it.new { background: #fff; animation: come 1.2s ease-in-out infinite; }
+#home .it.not { background: #e6b57c; border-style: dashed; } #home .it.not canvas { filter: brightness(0); opacity: .42; } #home .it small { position: absolute; left: 50%; bottom: 3px; padding: 0 6px 1px; transform: translateX(-50%); background: var(--paper); border: 2px solid var(--ink); border-radius: 9px; font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+body.home #foot { bottom: var(--bar, 92px); min-height: 0; padding-bottom: 10px; pointer-events: none; } body.home #foot > * { pointer-events: none; }
+#b-home { position: relative; } #home-new { position: absolute; right: -7px; top: -7px; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border: 2.5px solid var(--ink); border-radius: 11px; background: #ff4f9a; font-size: 13px; line-height: 16px; font-weight: 800; text-align: center; }
+#b-home:has(#home-new:not([hidden])) { animation: come 1.3s ease-in-out infinite; background: var(--hot); }
+@media (max-width: 560px) { #home .sum { font-size: 15px; padding: 5px 12px 6px; } #maphud { gap: 5px; left: 10px; } #maphud > .b:not(#b-end) { width: 44px; height: 44px; padding: 6px; } }
+@media (max-width: 350px) { #maphud { gap: 3px; left: 8px; } #maphud > .b:not(#b-end) { width: 38px; height: 38px; padding: 5px; } }
+@media (max-height: 500px) { #home .sum { top: 8px; font-size: 14px; } #home-map { top: 5px; } }
