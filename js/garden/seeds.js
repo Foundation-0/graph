@@ -23,9 +23,10 @@ const inrows = g => {
   deal(8); g.say('eight dots, in rows.');
   const side = () => { const { c, x, y } = G(), h = Math.ceil(st.n / st.w); return { x: x + c * st.w + c * .1, y: y + c * h / 2 }; };
   return {
-    down(p) { if (st.busy) return true; st.hold = { d: p.x - side().x, on: dist(p, side()) < 90 || Math.abs(p.x - side().x) < 50 }; if (!st.hold.on) st.hold.d = 0; st.hold.x = p.x; return true; },
+    down(p) { if (st.busy) return true; st.hold = { d: p.x - side().x, on: dist(p, side()) < 90 || Math.abs(p.x - side().x) < 50 }; if (!st.hold.on) st.hold.d = 0; st.hold.x = p.x; st.hold.w = st.w; return true; },
     move(p) { const H = st.hold; if (!H) return true; if (!H.on && Math.abs(p.x - H.x) < 14) return true; H.on = true; const { c, x } = G(); width(Math.round((p.x - H.d - x) / c)); return true; }, // anywhere will do, the side comes along
     up() { if (st.hold) { st.hold = null; check(); } return true; },
+    lost() { const H = st.hold; st.hold = null; if (H) { width(H.w); st.still = 9; } return true; }, // as wide as before, and nobody has asked whether that is full
     key(k) { const d = { ArrowLeft: -1, ArrowRight: 1 }[k]; if (!d || st.busy) return false; width(st.w + d); g.sound.tick(); return true; },
     update(dt) { const was = st.still; st.still += dt; if (!st.hold && was < .8 && st.still >= .8 && !st.proof) check(); },
     under(c) {
@@ -74,8 +75,8 @@ const once = g => {
   const N = S.nodes, n = N.length, sign = () => Math.sign(N.reduce((s, p, i) => s + p.x * N[(i + 1) % n].y - p.y * N[(i + 1) % n].x, 0)), way = () => sign() > 0 ? N : [...N].reverse(); // always clockwise
   const good = () => { const z = Z(); for (let i = 0; i < n; i++) { const a = N[i], b = N[(i + 1) % n]; if (Math.abs(a.x - z.x) > z.w * 1.15 || Math.abs(a.y - z.y) > z.h * 1.15) return false; for (let j = 0; j < n; j++) { if (j === i || j === (i + 1) % n) continue; if (toSegment(N[j], a, b).d < 40) return false; if (cross(a, b, N[j], N[(j + 1) % n])) return false; } } return true; };
   S.on.drop = q => { if (good()) { const z = Z(); q.uv = [(q.x - z.x) / z.w, (q.y - z.y) / z.h]; q.hx = q.sx = q.x; q.hy = q.sy = q.y; } else { g.sound.no(); if (!g.scene.won) g.say('the fence may not cross itself.'); } go(.3); };
-  // Off we go, from a corner after which there is always something on the plate.
-  function go(rest = 1.3) { const W = way(), T = turns(W); let low = 0, at = 0, s = 0; T.forEach((a, i) => { s += a; if (s < low - 1e-9) { low = s; at = i + 1; } }); st.W = W; st.T = T; st.pie = []; st.rest = rest; st.back = T.some(a => a < -.004); st.w = { i: at % n, f: 0, left: n, spin: 0, head: 0 }; const a = W[at % n], b = W[(at + 1) % n]; st.w.head = st.from = Math.atan2(b.y - a.y, b.x - a.x); }
+  // Off we go. The first corner one comes to is one after which there is always something on the plate, whatever is taken off again later.
+  function go(rest = 1.3) { const W = way(), T = turns(W); let low = 0, at = 0, s = 0; T.forEach((a, i) => { s += a; if (s < low - 1e-9) { low = s; at = i + 1; } }); st.W = W; st.T = T; st.pie = []; st.rest = rest; st.back = T.some(a => a < -.004); at = (at + n - 1) % n; st.w = { i: at, f: 0, left: n, spin: 0, head: 0 }; const a = W[at], b = W[(at + 1) % n]; st.w.head = st.from = Math.atan2(b.y - a.y, b.x - a.x); }
   const eat = (a, c) => { if (a >= 0) { const L = st.pie.at(-1); L?.c === c ? L.a += a : st.pie.push({ a, c }); return; } a = -a; while (a > 0 && st.pie.length) { const L = st.pie.at(-1), d = Math.min(a, L.a); L.a -= d; a -= d; if (L.a < 1e-9) st.pie.pop(); } };
   function walk(dt) {
     const w = st.w; if (!w || N.some(q => q.held)) { if (w && N.some(q => q.held)) go(.3); return; } if ((st.rest -= dt) > 0) return; const W = st.W, a = W[w.i], b = W[(w.i + 1) % n], L = dist(a, b);
@@ -86,7 +87,7 @@ const once = g => {
   }
   go(1); g.say('once round the fence. every corner is a piece of a turn.');
   return {
-    update: walk,
+    st, update: walk, resize() { if (st.w && !st.proof) go(.3); },
     under(c, t) {
       const z = Z(), P = new Path2D(); N.forEach((p, i) => i ? P.lineTo(p.x, p.y) : P.moveTo(p.x, p.y)); P.closePath(); c.fillStyle = N.some(q => q.held) && !good() ? '#f3a55e' : '#c8dd7c'; c.fill(P); for (let i = 0; i < n; i++) rope(c, [N[i], N[(i + 1) % n]], { color: PAPER, w: 8 * lerp(.6, 1, st.k), seed: i });
       const { x, y, r } = D(), w = st.w; print(c, blob(x, y, r + 14, { seed: 4, n: 40, amp: .006 }), { fill: '#ffdc94', lw: 5, off: 0 }); let a = st.from ?? 0; for (const q of st.pie) { c.fillStyle = q.c; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, a, a + q.a * TAU); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 3.5; c.lineJoin = 'round'; c.stroke(); a += q.a * TAU; } c.strokeStyle = INK; c.lineWidth = 3.5; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
