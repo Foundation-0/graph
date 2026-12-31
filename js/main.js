@@ -13,6 +13,8 @@ import { dig, isDeep } from './deep/index.js';
 import { below, plane } from './deep/map.js';
 import { fall } from './deep/fall.js';
 import { waken } from './deep/waken.js';
+import { isGarden, planted, sow } from './garden/index.js';
+import { garden } from './garden/map.js';
 import { bottle, openAlbum, closeAlbum } from './album.js';
 import { day } from './day.js';
 import { earn, tell } from './feats.js';
@@ -21,24 +23,29 @@ import './eggs.js';
 
 const $ = id => document.getElementById(id);
 // Two maps. A world under the paper leads back to the one down there.
-g.toMap = (at, guest) => { if (guest) at = ATLAS[map.at]?.id ?? (isDeep(at) ? 'dot' : at); /* a guest is always met on paper */ if (isDeep(at)) { const p = below.M && g.scene !== below ? { x: below.c.x, y: below.c.y } : { x: 0, y: 0 }; g.iris(p.x, p.y, '#0b090d', () => g.go(below, at)); return; } const n = at ? map.N?.[ATLAS.findIndex(a => a.id === at)] : null; g.iris(n?.x ?? 0, n?.y ?? 0, map.paper.ground, () => g.go(map, at)); };
+g.toMap = (at, guest) => { if (guest) at = ATLAS[map.at]?.id ?? (isDeep(at) || isGarden(at) ? 'dot' : at); /* a guest is always met on paper */ if (isGarden(at)) { const id = plot(), { won } = world; return g.iris(0, 0, '#d9f0ea', () => g.go(garden, id, { won })); } if (isDeep(at)) { const p = below.M && g.scene !== below ? { x: below.c.x, y: below.c.y } : { x: 0, y: 0 }; const left = g.scene === world && !world.won && world.touches > 7; g.iris(p.x, p.y, '#0b090d', () => g.go(below, at, { left })); return; } /* left: somebody tried, and it was too much for today */ const n = at ? map.N?.[ATLAS.findIndex(a => a.id === at)] : null; g.iris(n?.x ?? 0, n?.y ?? 0, map.paper.ground, () => g.go(map, at)); };
 // A world is either rooms, or a scene of its own (like the playground).
-g.open = (id, room = 0, o) => { const w = worlds[id]; if (!w) return g.go(map); save.at = id; keep(); wear(); if ((g.scene === map || g.scene === below) && !location.hash.startsWith('#' + id)) url(w.scene ? '#' + id : `#${id}-${room + 1}`, true); w.scene ? g.go(w.scene, w) : g.go(world, w, Math.min(room, w.rooms.length - 1), o); };
+g.open = (id, room = 0, o) => { const w = worlds[id]; if (!w) return g.go(map); save.at = id; keep(); wear(); if ((g.scene === map || g.scene === below || g.scene === garden) && !location.hash.startsWith('#' + id)) url(w.scene ? '#' + id : `#${id}-${room + 1}`, true); w.scene ? g.go(w.scene, w) : g.go(world, w, Math.min(room, w.rooms.length - 1), o); };
 g.finale = () => g.iris(0, 0, '#fbf6ea', () => g.go(finale));
 // Down through the hole (the first time there is something to see on the way), up the ladder, and what happens when every lamp is lit.
 g.fall = (x = 0, y = 0) => save.fell ? g.iris(x, y, '#0b090d', () => g.go(below, isDeep(save.at) ? save.at : 'lamps')) : g.go(fall, { x, y });
 g.climb = () => { save.fell = true; keep(); /* whichever way one got there */ const h = map.N && map.hole; g.iris(h?.x ?? 0, h?.y ?? 0, map.paper.ground, () => g.go(map, null, { up: true })); };
+// Next door. The paper goes on to the side, so nothing closes and opens: it slides.
+g.beside = () => sow().then(() => { if (g.scene === map) g.go(garden, null, { side: true }); });
 g.waken = () => g.iris(below.c.x, below.c.y, '#0b090d', () => g.go(waken));
 // #table, #together-3: only for two, so whoever comes this way is two.
 const seated = () => { const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if (id !== 'table' && !DUETS[id]) return false; pair(true); if (DUETS[id]) play(id, Math.max(0, (+n || 1) - 1), { hello: false }); else if (g.scene !== table) g.go(table); return true; };
-const front = () => seated() || g.go(title, () => { const fresh = !Object.keys(save.done).length; g.iris(0, 0, fresh ? worlds.dot.pal.ground : isDeep(save.at) ? '#0b090d' : map.paper.ground, () => { g.go(isDeep(save.at) ? below : map); if (fresh) g.open('dot', 0, { hello: false }); }); });
+const front = () => seated() || g.go(title, () => { const fresh = !Object.keys(save.done).length; g.iris(0, 0, fresh ? worlds.dot.pal.ground : isDeep(save.at) ? '#0b090d' : isGarden(save.at) ? '#d9f0ea' : map.paper.ground, () => { g.go(isDeep(save.at) ? below : isGarden(save.at) ? garden : map); if (fresh) g.open('dot', 0, { hello: false }); }); });
 let made = null; // the shelf of one's own levels. It comes with the playground
+// Which plant in the garden belongs to the room we are in.
+const plot = () => world.w?.garden && world.i >= 0 ? `${world.w.id}-${world.i + 1}` : null, beside = () => at() === 'garden' || isGarden(at());
 // #walk-3, #mine, #map, #playground-…, or nothing. Whatever was going on is dropped, a half-closed iris included.
-const at = () => location.hash.match(/^#([a-z]+)/)?.[1], route = () => { if (at() === 'take') { const link = location.hash; g.veil = null; closeAlbum(false); g.go(map); return void suitcase.arrive(link); } suitcase.close(false); if (at() === 'mine') { const which = location.hash.match(/^#mine-([\w-]+)$/)?.[1]; closeAlbum(false); if (!$('words').hidden) close(false); return void made?.route(which); } made?.close(false); if (at() === 'level') { const link = location.hash; g.veil = null; closeAlbum(false); return void made?.arrive(link); } if (isDeep(at()) && !worlds[at()]?.rooms) return void dig().then(() => { if (isDeep(at())) worlds[at()] ? route() : front(); }); const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if ((id === 'map' && g.scene === map) || (id === 'deep' && g.scene === below) || (id === 'day' && g.scene === day)) return; g.veil = null; if (!$('words').hidden) close(false); closeAlbum(false); worlds[id]?.pal ? g.open(id, Math.max(0, (+n || 1) - 1), { hello: false }) : id === 'map' ? g.go(map) : id === 'deep' && (save.fell || save.open) ? g.go(below) : id === 'day' ? g.go(day) : front(); };
+const at = () => location.hash.match(/^#([a-z]+)/)?.[1], route = () => { if (at() === 'take') { const link = location.hash; g.veil = null; closeAlbum(false); g.go(map); return void suitcase.arrive(link); } suitcase.close(false); if (at() === 'mine') { const which = location.hash.match(/^#mine-([\w-]+)$/)?.[1]; closeAlbum(false); if (!$('words').hidden) close(false); return void made?.route(which); } made?.close(false); if (at() === 'level') { const link = location.hash; g.veil = null; closeAlbum(false); return void made?.arrive(link); } if (isDeep(at()) && !worlds[at()]?.rooms) return void dig().then(() => { if (isDeep(at())) worlds[at()] ? route() : front(); }); if (beside() && !planted()) return void sow().then(() => { if (beside()) planted() ? route() : front(); }); const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if ((id === 'garden' && g.scene === garden) || (id === 'map' && g.scene === map) || (id === 'deep' && g.scene === below) || (id === 'day' && g.scene === day)) return; g.veil = null; if (!$('words').hidden) close(false); closeAlbum(false); worlds[id]?.pal ? g.open(id, Math.max(0, (+n || 1) - 1), { hello: false }) : id === 'map' ? g.go(map) : id === 'garden' ? g.go(garden, plot()) : id === 'deep' && (save.fell || save.open) ? g.go(below) : id === 'day' ? g.go(day) : front(); };
 addEventListener('hashchange', route);
 $('b-words').onclick = () => { sound.unlock(); openWords(); };
 $('b-ink').onclick = () => { sound.unlock(); openAlbum(); };
 $('b-day').onclick = () => { sound.unlock(); g.iris(0, 0, day.ground, () => { url('#day-1', true); g.go(day); }); };
+$('b-out').onclick = () => { sound.unlock(); garden.out(); };
 $('b-up').onclick = () => { sound.unlock(); g.climb(); };
 $('b-end').onclick = () => { sound.unlock(); g.scene === below ? g.waken() : g.finale(); };
 // Two people? A finger each, or the mouse for one and the arrow keys for the other.
@@ -50,5 +57,5 @@ $('b-key').onclick = () => { sound.unlock(); save.open = !save.open; keep(); key
 // An untouched canvas is black. Yellow, then, until everybody is here.
 { const c = $('c').getContext('2d'); c.fillStyle = '#ffd400'; c.fillRect(0, 0, 9999, 9999); }
 // What is under the paper is only fetched first if somebody has been there, or is on the way.
-const soon = save.fell || isDeep(at()) || at() === 'deep' || Object.keys(save.done).some(isDeep); await Promise.all([load(), soon && dig()]); made = await import('./made.js').catch(() => null); wear(); bottle(); start(route); if (!soon) setTimeout(dig, 1500);
-globalThis.dot = { g, worlds, world, map, finale, below, plane, fall, waken, day, suitcase, tell, earn, get made() { return made; } }; // for tests, and for the curious who open the console
+const near = save.sown || beside() || isGarden(save.at), soon = save.fell || isDeep(at()) || at() === 'deep' || Object.keys(save.done).some(isDeep); await Promise.all([load(), soon && dig(), near && sow()]); made = await import('./made.js').catch(() => null); wear(); bottle(); start(route); if (!soon) setTimeout(dig, 1500); if (!near) setTimeout(sow, 1200);
+globalThis.dot = { g, worlds, world, map, finale, below, plane, fall, waken, garden, day, suitcase, tell, earn, get made() { return made; } }; // for tests, and for the curious who open the console

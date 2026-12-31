@@ -176,4 +176,33 @@ export const NOTES = {
     ['cut your own colour. who has nothing left to cut has lost.', 'both sides are the same, with the colours swapped. so whoever goes second can always answer in the mirror. then they always have a move left, and never lose.', 'what hangs in the air falls'],
     ['the ice melts behind you. do not get stuck.', 'you walk along a path and never visit a dot twice. whoever cuts off a large piece of the floor for themselves has more steps left than the other.', 'the ice melts behind you'],
   ],
+  // ── the garden
+  corners: [
+    ['lay tiles round the dot until there is no gap. find three ways.', 'round a dot there is one whole turn, and every corner takes its share. a triangle takes a sixth, a square a quarter, a six-corner a third. five equal corners make three tenths, and that never comes out even.', 'put some tiles round the dot.'],
+    ['put three or more of one kind round the dot. then pull the gap shut.', 'when the gap is shut, the tiles have to stand up, and every other corner looks the same. three, four or five triangles, three squares, three five-corners: anything bigger leaves no gap.', 'this time, leave a gap.'],
+    ['carry the triangle to the middle. then touch every dot on the edge.', 'six triangles use up the whole turn and lie flat. a seventh is more than paper has room for, so the sheet makes waves. lettuce and corals grow like that. there is a map where it is so round every dot.', 'six triangles lie flat. squeeze in one more.'],
+    ['tear off all three corners. then do it with two other triangles.', 'long or flat, big or small: the three corners always fill the same half of a turn. if one of them grows, the others have to shrink. two triangles have six corners, and those go all the way round.', 'tear off the corners. put them round the dot.'],
+  ],
+  marbles: [
+    ['touch the box where most will land. then hold on and pour.', 'every nail sends a marble left or right, and nobody knows which. but only one way in sixteen leads to the edge, and six lead to the middle. so the heap is nearly always a hill.', 'where will most of the marbles land? touch a box.'],
+    ['send the marble down every way there is. tap where it goes next.', 'three nails, each with a left and a right, make eight ways. to reach the edge it has to be the same every time. for the boxes inside there is a choice when to turn.', 'to the left, or to the right?'],
+    ['add the two numbers above. later, wipe over all odd ones.', 'every number says how many ways lead there. odd and odd make even, even and even stay even. so wherever two odd ones meet, a hole begins, and it takes a while to close.', 'every way comes from one of the two above.'],
+  ],
+  cubes: [
+    ['pull the dot, then pull what you get. do it four times.', 'whatever you pull stands there twice, and every dot leaves a line behind. so the dots double. after three pulls the room has no direction left, but the drawing does not mind.', 'a dot. pull it.'],
+    ['walk along the lines until you have been everybody.', 'every pull has its own colour, and here every colour is one thing to wear. so each corner is one way to dress, and a line joins two that differ in only one thing.', 'walk along a line, and see what happens.'],
+    ['hang all three up by a corner. try the cube twice.', 'one line down, one thing is different. for one thing there are three choices, for two things also three, because it is the same as choosing which one stays. every corner sees the same.', 'take a corner and hang it up on the hook.'],
+  ],
+  stars: [
+    ['pull a thread from one dot to another. make three different stars.', 'jumping two on is the same as jumping five back. jumping three on is the same as four back. so seven dots have only three stars, and the plain ring is the laziest of them.', 'seven dots and a needle.'],
+    ['find three rings whose stars never fall into pieces.', 'a star falls into pieces when the needle comes home too early. on a ring of five, seven or eleven it never does. those numbers have something in common. ask on, and you will see what.', 'now with any number of dots.'],
+    ['make a star that falls into pieces. then pull the pieces apart.', 'every piece is the same jump, only begun somewhere else. so all pieces are equally long, and they share the dots out fairly. that only works if the number can be shared out.', 'twelve dots.'],
+  ],
+  seeds: [
+    ['pull the red knob until every row is full.', 'eight, nine and ten fill a whole rectangle. seven leaves somebody over, however wide the rows are. numbers like that are called prime. there is no largest one: euclid knew that 2300 years ago.', 'eight dots, in rows.'],
+    ['give everybody a hand to hold. but nobody may dance in a ring.', 'go from hand to hand. nobody can be reached twice, because they are held only once. sooner or later nobody new is left, and the only free place is where you began.', 'one hand gives, one hand takes.'],
+    ['pull the fence into a shape that is more than one turn, or less.', 'make the fence so small that it is only a dot. its corners are as they were, but there is no way left to walk. only the turning is left: once round yourself.', 'once round the fence. every corner is a piece of a turn.'],
+    ['think of one of them. then say on which side it stands.', 'every question sends half of them away. so twice as many only cost one question more. twenty questions are enough to find one among a million.', 'pick one of them, in your head.'],
+    ['find every way up. then guess how many there are for five steps.', 'whoever is at the top has just taken a small step or a big one. so take all ways to the step before and all ways to the one before that, and add them. 1, 2, 3, 5, 8, 13 and so on.', 'up the stairs, with small steps or big ones.'],
+  ],
 };
