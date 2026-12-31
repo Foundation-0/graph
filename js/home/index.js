@@ -14,10 +14,10 @@ import { isDeep } from '../deep/index.js';
 import { FLOOR, GOODS, THINGS, UNIT, WALL, box, far, free, next, parcels, seen, settle, unwrap, wide } from './things.js';
 import { FRONT, FURNITURE, SEAT } from './furniture.js';
 import { TROPHIES } from './trophies.js';
-import { FLOORS, WALLS } from './papers.js';
+import { paper } from './papers.js';
 import { badge } from './badge.js';
 
-const $ = id => document.getElementById(id), ART = { ...FURNITURE, ...TROPHIES }, R = 34, NEVER = -1e9, BY = Object.fromEntries(THINGS.map(x => [x.id, x])), key = x => (x.kind ? x.kind + '-' : '') + x.id;
+const $ = id => document.getElementById(id), ART = { ...FURNITURE, ...TROPHIES }, R = 34, NEVER = -1e9, BY = { __proto__: null, ...Object.fromEntries(THINGS.map(x => [x.id, x])) }, key = x => (x.kind ? x.kind + '-' : '') + x.id;
 const make = (tag, cls, str) => { const e = document.createElement(tag); if (cls) e.className = cls; if (str !== undefined) e.textContent = str; return e; };
 // What it sounds like. n: how often it was touched.
 const SONGS = [[0, 2, 4, 2, 0], [4, 4, 3, 2, 1, 0], [0, 4, 3, 4, 7], [7, 5, 4, 2, 4], [0, 1, 2, 4, 2, 1], [4, 2, 0, 2, 4, 4, 4]], tune = (L, gap = .2, vol = .22) => L.forEach((i, k) => sound.note(i, vol, k * gap, .5));
@@ -30,19 +30,24 @@ let timer = 0;
 
 export const home = {
   live: true, q: {}, // live: a sticker may come and sit here. q: when each thing was last touched, and how often
-  enter() {
-    const d = new Date(); this.hour = d.getHours() + d.getMinutes() / 60; this.air = sky(this.hour); g.setPal({ ground: this.air.ground, ink: INK, hues: ['#ff4f9a', '#ffd400', '#00b8a9', '#ff9326', '#7ed9ff'] }); sound.scale = [0, 2, 4, 7, 9]; sound.root = 53; wear(); url('#home');
+  enter(from) { // from: the map somebody came from, and where they stood on it (js/main.js)
+    this.from = from; const d = new Date(); this.hour = d.getHours() + d.getMinutes() / 60; this.air = sky(this.hour); g.setPal({ ground: this.air.ground, ink: INK, hues: ['#ff4f9a', '#ffd400', '#00b8a9', '#ff9326', '#7ed9ff'] }); sound.scale = [0, 2, 4, 7, 9]; sound.root = 53; wear(); url('#home');
     this.W = wide(save); this.cam = this.W / 2; this.carry = this.press = this.cur = null; this.landed = {}; this.still = 0; this.me = { x: this.W / 2, y: 120, on: null, step: 0, face: 1, mood: 'calm' }; this.build(); this.resize();
-    const P = parcels(save).length, empty = !Object.keys(save.home.at).some(id => BY[id]); g.after(.4, () => this.tell(P ? P === 1 ? 'a parcel. open it.' : `${P} parcels. open one.` : empty ? 'home. nothing in it yet, but it is warm.' : 'home.'));
+    const P = parcels(save).length, empty = !this.there().length; g.after(.4, () => this.tell(P ? P === 1 ? 'a parcel. open it.' : `${P} parcels. open one.` : empty ? 'home. nothing in it yet, but it is warm.' : 'home.'));
   },
-  leave() { clearTimeout(timer); document.body.classList.remove('home'); $('home').hidden = true; $('home').replaceChildren(); $('c').style.cursor = ''; badge(); },
+  leave() { this.pull?.(); this.carry = this.press = null; /* what was in the hand is where it was */ clearTimeout(timer); document.body.classList.remove('home'); $('home').hidden = true; $('home').replaceChildren(); $('c').style.cursor = ''; badge(); },
   tell(str) { g.say(str); clearTimeout(timer); timer = setTimeout(() => { if (g.scene === this && !g.layer) g.say(''); }, 5200); },
   // ── the page around it: back, how many points there are, and the shelf
   build() {
     const el = $('home'), back = make('button', 'b'), sum = make('p', 'sum'), bar = this.bar = make('div', 'bar'); back.id = 'home-map'; back.setAttribute('aria-label', 'Back to the map'); back.innerHTML = $('b-map').innerHTML; back.onclick = () => { sound.unlock(); sound.tick(); this.out(); };
     bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'What you have, and what may still come'); this.sum = sum; el.replaceChildren(back, sum, bar); el.hidden = false; document.body.classList.add('home'); this.stock(); bar.scrollLeft = 0;
-    bar.onpointerdown = e => { const b = e.target.closest('.it'), x = b && this.goods.get(b.dataset.key); if (e.button > 0 || !x || x.kind || !seen(save, x)) return; const p = { x: e.clientX, y: e.clientY }, id = e.pointerId; let on = false; // pulled up out of the shelf, straight into the room
-      const move = f => { if (f.pointerId !== id) return; const up = p.y - f.clientY; if (!on && up > 16 && (up > Math.abs(f.clientX - p.x) || f.clientY < bar.getBoundingClientRect().top)) { /* sideways is for looking along the shelf */ on = true; this.dragged = true; try { b.setPointerCapture(id); } catch { /* fine */ } this.take(x, g.unit(f), true); } if (on) this.haul(g.unit(f)); }, end = f => { if (f.pointerId !== id) return; for (const [k, h] of L) removeEventListener(k, h); if (on) { f.type === 'pointerup' ? this.drop(g.unit(f)) : this.drop(null); setTimeout(() => { this.dragged = false; }); } }, L = [['pointermove', move], ['pointerup', end], ['pointercancel', end]]; for (const [k, h] of L) addEventListener(k, h); };
+    bar.onpointerdown = e => this.reach(e); bar.addEventListener('focusin', () => { this.cur = null; }); // whoever goes to the shelf has let go of the thing in the room: there is only ever one that enter is for
+  },
+  // Pulled up out of the shelf, straight into the room. pull: gives up, for whoever leaves in the middle of it.
+  reach(e) {
+    const b = e.target.closest('.it'), x = b && this.goods.get(b.dataset.key); if (this.pull || e.button > 0 || !x || x.kind || !seen(save, x)) return; const p = { x: e.clientX, y: e.clientY }, id = e.pointerId; let on = false;
+    const move = f => { if (f.pointerId !== id) return; const up = p.y - f.clientY; if (!on && up > 16 && (up > Math.abs(f.clientX - p.x) || f.clientY < this.bar.getBoundingClientRect().top)) { /* sideways is for looking along the shelf */ on = true; this.dragged = true; try { b.setPointerCapture(id); } catch { /* fine */ } this.take(x, g.unit(f), true); } if (on) this.haul(g.unit(f)); }, end = f => { if (f.pointerId !== id) return; this.pull(); if (on) { f.type === 'pointerup' ? this.drop(g.unit(f)) : this.drop(null); this.dragged = true; setTimeout(() => { this.dragged = false; }); /* the click that comes after it is none */ } }, L = [['pointermove', move], ['pointerup', end], ['pointercancel', end]];
+    for (const [k, h] of L) addEventListener(k, h); this.pull = () => { for (const [k, h] of L) removeEventListener(k, h); this.pull = null; this.dragged = false; };
   },
   // What lies on the shelf: parcels, what one has, and what is not here yet, as a shadow.
   stock() {
@@ -56,11 +61,11 @@ export const home = {
   },
   thumb(c, x) {
     c.save(); if (x.kind === 'more') { c.translate(72, 72); c.lineWidth = 9; c.strokeStyle = INK; c.lineCap = c.lineJoin = 'round'; c.stroke(new Path2D('M-34-30H34V34H-34ZM-6 2H52M38-12L52 2L38 16')); return c.restore(); }
-    if (x.kind) { const Q = new Path2D(); Q.roundRect(12, 12, 120, 120, 30); c.save(); c.clip(Q); const P = (x.kind === 'wall' ? WALLS : FLOORS)[x.id]; c.fillStyle = P.ground; c.fillRect(0, 0, 144, 144); if (x.kind === 'wall') { c.scale(.62, .62); P.draw(c, 0, 0, 240, 240, 1); } else { c.scale(.62, .62); P.draw(c, 0, 20, 240, 232, 1); } c.restore(); c.strokeStyle = INK; c.lineWidth = 7; c.stroke(Q); return c.restore(); }
+    if (x.kind) { const Q = new Path2D(); Q.roundRect(12, 12, 120, 120, 30); c.save(); c.clip(Q); const P = paper(x.kind, x.id); c.fillStyle = P.ground; c.fillRect(0, 0, 144, 144); if (x.kind === 'wall') { c.scale(.62, .62); P.draw(c, 0, 0, 240, 240, 1); } else { c.scale(.62, .62); P.draw(c, 0, 20, 240, 232, 1); } c.restore(); c.strokeStyle = INK; c.lineWidth = 7; c.stroke(Q); return c.restore(); }
     const k = 118 / Math.max(x.w, x.h, 1.6); c.translate(72, x.on === 'floor' ? 72 + x.h * k / 2 : x.on === 'wall' ? 72 : 72 - x.h * k / 2); c.scale(k, k); if (x.id === 'swing') { c.translate(0, -1.5); } this.art(c, x, 1.2, { a: 1e9, n: this.q[x.id]?.n ?? 0 }); c.restore();
   },
   parcel(c, x) { const C = [['#ff4f9a', '#ffd400'], ['#00b8a9', '#fffdf6'], ['#ffd400', '#ff5136'], ['#7a45e0', '#a5f0c5'], ['#ff9326', '#fffdf6']][(x.name.length + x.id.length) % 5]; c.save(); c.translate(72, 76); c.lineJoin = c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 7; const Q = new Path2D(); Q.roundRect(-46, -30, 92, 78, 9); c.fillStyle = C[0]; c.fill(Q); c.fillStyle = C[1]; c.fillRect(-11, -30, 22, 78); c.fillRect(-46, 0, 92, 17); c.stroke(Q); for (const s of [-1, 1]) { const B = new Path2D(`M0-31C${s * 8}-66 ${s * 44}-62 ${s * 38}-42C${s * 34}-31 ${s * 12}-30 0-31Z`); c.fill(B); c.stroke(B); } c.restore(); },
-  art(c, x, t, q) { const P = WALLS[save.home.wall] ?? WALLS.plain, o = { hour: this.hour, night: this.air?.night, wall: P.ground, floor: (FLOORS[save.home.floor] ?? FLOORS.boards).ground }; c.save(); ART[x.id](c, t, q, o); c.restore(); if (!this.front) { c.save(); FRONT[x.id]?.(c, t, q, o); c.restore(); } },
+  art(c, x, t, q) { const o = { hour: this.hour, night: this.air?.night, wall: paper('wall', save.home.wall).ground, floor: paper('floor', save.home.floor).ground }; c.save(); ART[x.id](c, t, q, o); c.restore(); if (!this.front) { c.save(); FRONT[x.id]?.(c, t, q, o); c.restore(); } },
   pick(x) {
     this.still = 0; if (!seen(save, x)) {
       if (!parcels(save).includes(x)) { sound.no(); return this.tell(x.by.world ? `for whoever knows ${worlds[x.by.world].name} by heart. ${far(save, x)} points so far.` : `it comes at ${x.by.points} points.`); }
@@ -71,7 +76,7 @@ export const home = {
   // Into the part of the home one can see, where there is room.
   place(x) { const [l, r] = [Math.max(0, this.cam - this.vw / 2), Math.min(this.W, this.cam + this.vw / 2)], p = free(x, this.there().map(x => ({ x, p: save.home.at[x.id] })), this.W, l, r), b = box(x, p); save.home.at[x.id] = p; this.landed[x.id] = g.t; const s = this.out2({ x: p[0], y: (b.t + b.b) / 2 }); g.sparks(s.x, s.y, 14); if (!this.me.on) this.visit(x, true); },
   there() { return THINGS.filter(x => save.home.at[x.id] && seen(save, x) && x !== this.carry?.x); },
-  out() { g.toMap(save.at); },
+  out() { g.toMap(this.from?.at ?? save.at); },
 
   // ── from the screen into the home, and back
   resize() {
@@ -110,7 +115,7 @@ export const home = {
 
   // ── keys: arrows go from thing to thing, enter touches, space picks up and puts down, delete puts away
   key(k) {
-    this.still = 0; const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k], C = this.carry; if (k === 'Escape') { if (C) { this.drop(null); return true; } this.out(); return true; }
+    this.still = 0; const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k], C = this.carry; if (D) $('c').focus({ preventScroll: true }); /* away from the shelf: enter and space are for the thing in the room now */ if (k === 'Escape') { if (C) { this.drop(null); return true; } this.out(); return true; }
     if (C && D) { const s = this.out2({ x: C.to[0] + D[0] * 40 - C.dx, y: (C.x.on === 'top' ? -WALL + 40 : C.to[1]) + D[1] * 30 - C.dy }); this.haul(s); this.cam = clamp(this.cam, C.to[0] - this.vw / 2 + 120, C.to[0] + this.vw / 2 - 120); this.look(); return true; }
     const L = this.there(), mid = x => { const b = box(x, save.home.at[x.id]); return { x: (b.l + b.r) / 2, y: (b.t + b.b) / 2 }; }, now = L.find(x => x.id === this.cur);
     if (D) { if (!L.length) return true; const from = now ? mid(now) : { x: this.cam - D[0] * 1e-3, y: 0 }, best = L.filter(x => x !== now).map(x => { const m = mid(x), u = (m.x - from.x) * D[0] + (m.y - from.y) * D[1], v = Math.abs((m.x - from.x) * D[1]) + Math.abs((m.y - from.y) * D[0]); return { x, d: u > 1 ? u + v * 1.6 : Infinity }; }).sort((a, b) => a.d - b.d)[0]; const to = !now ? L.map(x => ({ x, d: dist(mid(x), from) })).sort((a, b) => a.d - b.d)[0].x : best?.d < Infinity ? best.x : now; this.cur = to.id; const m = mid(to); this.cam = clamp(this.cam, m.x - this.vw / 2 + 120, m.x + this.vw / 2 - 120); this.look(); sound.note(L.indexOf(to) % 10, .1, 0, .2); this.tell(to.name); return true; }
@@ -127,7 +132,7 @@ export const home = {
 
   // ── the picture
   draw(ctx, t) {
-    const F = g.full, { z } = this, W = this.W, P = WALLS[save.home.wall] ?? WALLS.plain, Q = FLOORS[save.home.floor] ?? FLOORS.boards, sig = [this.x0, this.y0, z, W, save.home.wall, save.home.floor, !!save.home.at.stove].join(), f = g.films.home; if (f && this.sig !== sig) f.at = -1; this.sig = sig;
+    const F = g.full, { z } = this, W = this.W, P = paper('wall', save.home.wall), Q = paper('floor', save.home.floor), sig = [this.x0, this.y0, z, W, save.home.wall, save.home.floor, !!save.home.at.stove].join(), f = g.films.home; if (f && this.sig !== sig) f.at = -1; this.sig = sig;
     g.film('home', 5, (c, t) => { c.fillStyle = this.air.ground; c.fillRect(F.x, F.y, F.w, F.h); c.save(); c.translate(this.x0, this.y0); c.scale(z, z); this.shell(c, t, W, P, Q); c.restore(); });
     ctx.save(); ctx.translate(this.x0, this.y0); ctx.scale(z, z); const row = this.row(), me = this.spot(), dark = save.home.at.bulb && this.state(BY.bulb).n % 2 && row.some(x => x.id === 'bulb'); let shown = !!me.x1; const flats = row.filter(x => x.on !== 'floor' || x.flat), stand = row.filter(x => x.on === 'floor' && !x.flat);
     for (const x of flats) this.thing(ctx, x, t, me); for (const x of stand) { if (!shown && save.home.at[x.id][1] > this.me.y) { this.dot(ctx, t, me); shown = true; } this.thing(ctx, x, t, me); } if (!shown) this.dot(ctx, t, me);

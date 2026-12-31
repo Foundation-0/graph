@@ -21,11 +21,13 @@ import { home } from './home/index.js';
 import './eggs.js';
 
 const $ = id => document.getElementById(id);
-// Two maps. A world under the paper leads back to the one down there.
-g.toMap = (at, guest) => { if (guest) at = ATLAS[map.at]?.id ?? (isDeep(at) ? 'dot' : at); /* a guest is always met on paper */ if (isDeep(at)) { const p = below.M && g.scene !== below ? { x: below.c.x, y: below.c.y } : { x: 0, y: 0 }; g.iris(p.x, p.y, '#0b090d', () => g.go(below, at)); return; } const n = at ? map.N?.[ATLAS.findIndex(a => a.id === at)] : null; g.iris(n?.x ?? 0, n?.y ?? 0, map.paper.ground, () => g.go(map, at)); };
+// Two maps. A world under the paper leads back to the one down there, and so does a number: a dot of it that may have no name.
+g.toMap = (at, guest) => { if (guest) at = ATLAS[map.at]?.id ?? (isDeep(at) ? 'dot' : at); /* a guest is always met on paper */ if (isDeep(at) || Number.isInteger(at)) { const p = below.M && g.scene !== below ? { x: below.c.x, y: below.c.y } : { x: 0, y: 0 }; g.iris(p.x, p.y, '#0b090d', () => g.go(below, at)); return; } const n = at ? map.N?.[ATLAS.findIndex(a => a.id === at)] : null; g.iris(n?.x ?? 0, n?.y ?? 0, map.paper.ground, () => g.go(map, at)); };
 // A world is either rooms, or a scene of its own (like the playground).
 g.open = (id, room = 0, o) => { const w = worlds[id]; if (!w) return g.go(map); save.at = id; keep(); wear(); if ((g.scene === map || g.scene === below) && !location.hash.startsWith('#' + id)) url(w.scene ? '#' + id : `#${id}-${room + 1}`, true); w.scene ? g.go(w.scene, w) : g.go(world, w, Math.min(room, w.rooms.length - 1), o); };
 g.finale = () => g.iris(0, 0, '#fbf6ea', () => g.go(finale));
+// Home is only a visit: from there it goes back to the same map, and to the dot one stood on. Whoever comes by a link has none, and goes back to the world they were in last.
+const visit = () => g.go(home, g.scene === map ? { on: map, at: ATLAS[map.at].id } : g.scene === below ? { on: below, at: below.at } : undefined), stood = on => g.scene === home && home.from?.on === on ? home.from.at : undefined;
 // Down through the hole (the first time there is something to see on the way), up the ladder, and what happens when every lamp is lit.
 g.fall = (x = 0, y = 0) => save.fell ? g.iris(x, y, '#0b090d', () => g.go(below, isDeep(save.at) ? save.at : 'lamps')) : g.go(fall, { x, y });
 g.climb = () => { save.fell = true; keep(); /* whichever way one got there */ const h = map.N && map.hole; g.iris(h?.x ?? 0, h?.y ?? 0, map.paper.ground, () => g.go(map, null, { up: true })); };
@@ -34,12 +36,12 @@ g.waken = () => g.iris(below.c.x, below.c.y, '#0b090d', () => g.go(waken));
 const seated = () => { const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if (id !== 'table' && !DUETS[id]) return false; pair(true); if (DUETS[id]) play(id, Math.max(0, (+n || 1) - 1), { hello: false }); else if (g.scene !== table) g.go(table); return true; };
 const front = () => seated() || g.go(title, () => { const fresh = !Object.keys(save.done).length; g.iris(0, 0, fresh ? worlds.dot.pal.ground : isDeep(save.at) ? '#0b090d' : map.paper.ground, () => { g.go(isDeep(save.at) ? below : map); if (fresh) g.open('dot', 0, { hello: false }); }); });
 // #walk-3, #map, #playground-…, or nothing. Whatever was going on is dropped, a half-closed iris included.
-const at = () => location.hash.match(/^#([a-z]+)/)?.[1], route = () => { if (at() === 'take') { const link = location.hash; g.veil = null; closeAlbum(false); g.go(map); return void suitcase.arrive(link); } suitcase.close(false); if (isDeep(at()) && !worlds[at()]?.rooms) return void dig().then(() => { if (isDeep(at())) worlds[at()] ? route() : front(); }); const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if ((id === 'map' && g.scene === map) || (id === 'deep' && g.scene === below) || (id === 'day' && g.scene === day) || (id === 'home' && g.scene === home)) return; g.veil = null; if (!$('words').hidden) close(false); closeAlbum(false); worlds[id]?.pal ? g.open(id, Math.max(0, (+n || 1) - 1), { hello: false }) : id === 'map' ? g.go(map) : id === 'deep' && (save.fell || save.open) ? g.go(below) : id === 'day' ? g.go(day) : id === 'home' ? g.go(home) : front(); };
+const at = () => location.hash.match(/^#([a-z]+)/)?.[1], route = () => { if (at() === 'take') { const link = location.hash; g.veil = null; closeAlbum(false); g.go(map); return void suitcase.arrive(link); } suitcase.close(false); if (isDeep(at()) && !worlds[at()]?.rooms) return void dig().then(() => { if (isDeep(at())) worlds[at()] ? route() : front(); }); const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if ((id === 'map' && g.scene === map) || (id === 'deep' && g.scene === below) || (id === 'day' && g.scene === day) || (id === 'home' && g.scene === home)) return; g.veil = null; if (!$('words').hidden) close(false); closeAlbum(false); worlds[id]?.pal ? g.open(id, Math.max(0, (+n || 1) - 1), { hello: false }) : id === 'map' ? g.go(map, stood(map)) : id === 'deep' && (save.fell || save.open) ? g.go(below, stood(below)) : id === 'day' ? g.go(day) : id === 'home' ? visit() : front(); };
 addEventListener('hashchange', route);
 $('b-words').onclick = () => { sound.unlock(); openWords(); };
 $('b-ink').onclick = () => { sound.unlock(); openAlbum(); };
 $('b-day').onclick = () => { sound.unlock(); g.iris(0, 0, day.ground, () => { url('#day-1', true); g.go(day); }); };
-$('b-home').onclick = () => { sound.unlock(); const b = $('b-home').getBoundingClientRect(), p = g.unit({ clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 }); g.iris(p.x, p.y, '#ffe3b8', () => { url('#home', true); g.go(home); }); };
+$('b-home').onclick = () => { sound.unlock(); const b = $('b-home').getBoundingClientRect(), p = g.unit({ clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 }); g.iris(p.x, p.y, '#ffe3b8', () => { url('#home', true); visit(); }); };
 $('b-up').onclick = () => { sound.unlock(); g.climb(); };
 $('b-end').onclick = () => { sound.unlock(); g.scene === below ? g.waken() : g.finale(); };
 // Two people? A finger each, or the mouse for one and the arrow keys for the other.

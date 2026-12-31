@@ -20,3 +20,5 @@ export const FLOORS = {
   tiles: { ground: '#bfe3e0', draw(c, a, b, d, e) { const k = .5, r = 46, h = r * Math.sqrt(3) / 2; const C = ['#9fd0cc', '#d9f2ef', '#86bfba']; each(b, e + h, h * 2 * k, (y, j) => each(a, d + r * 3, r * 3, x => { for (const o of [0, 1]) { const X = x + o * r * 1.5, Y = y + o * h * k; paint(c, C[((o - j) % 3 + 3) % 3], () => { for (let s = 0; s < 6; s++) { const q = s / 6 * TAU; c[s ? 'lineTo' : 'moveTo'](X + Math.cos(q) * r * .97, Y + Math.sin(q) * r * .97 * k); } }); } })); } },
   grass: { ground: '#7cc85a', draw(c, a, b, d, e, t) { draw(c, '#4f9e3a', 4, () => rows(b, e, 7, (y0, y1, j) => each(a, d, 46, (x, i) => { const X = x + hash(i, j) * 18 + j % 2 * 23, w = Math.sin(t * 1.3 + X * .01) * 4; for (const s of [-1, 0, 1]) { c.moveTo(X + s * 5, y1); c.quadraticCurveTo(X + s * 6, y1 - 9, X + s * 11 + w, y1 - 15 - (s ? 0 : 5)); } }))); } },
 };
+// What a home is papered with. A name nobody knows here (from a later game, or made up) stays written down, and looks like the first one.
+export const paper = (kind, id) => { const P = kind === 'wall' ? WALLS : FLOORS; return Object.hasOwn(P, id) ? P[id] : Object.values(P)[0]; };

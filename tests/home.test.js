@@ -1,6 +1,6 @@
 // The dot at home: what comes when, where it can stand, that nothing is lost, and that the things do what they say.
 import { any } from './nopage.js';
-import { finger, g, key, run, said, size } from './page.js';
+import { bubble, finger, g, key, listeners, run, said, size, tab } from './page.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../js/graph.js';
@@ -8,12 +8,13 @@ import { PAR } from '../js/par.js';
 import { all, most } from '../js/mastery.js';
 import { save, tidy } from '../js/save.js';
 import { fromFile, merge, pack, toFile, unpack } from '../js/luggage.js';
-import { FLOOR, GOODS, MORE, PAPERS, THINGS, UNIT, WALL, WIDE, WING, box, earned, far, free, next, parcels, seen, settle, unwrap, wide } from '../js/home/things.js';
+import { FLOOR, GOODS, MORE, PAPERS, ROWS, THINGS, UNIT, WALL, WIDE, WING, box, earned, far, free, next, parcels, seen, settle, unwrap, wide } from '../js/home/things.js';
 import { FRONT, FURNITURE, SEAT } from '../js/home/furniture.js';
 import { RULES, TROPHIES } from '../js/home/trophies.js';
-import { FLOORS, WALLS } from '../js/home/papers.js';
+import { FLOORS, WALLS, paper } from '../js/home/papers.js';
 import { home } from '../js/home/index.js';
 import { worlds } from '../js/worlds/index.js';
+import { start as sit } from '../js/two.js';
 
 const ids = Object.keys(PAR), full = Object.fromEntries(ids.map(id => [id, PAR[id].map(() => true)])), ACE = () => tidy({ v: 2, done: full, best: Object.fromEntries(ids.map(id => [id, [...PAR[id]]])) }), thing = id => THINGS.find(x => x.id === id), names = L => L.map(x => x.id);
 // A memory with so many points: rooms of the first worlds, one after another, as swift as that takes. No world is known by heart as long as its last room is only steady.
@@ -40,6 +41,13 @@ test('the things of a world only come when all of it is swift', () => {
 test('nothing stands half in the wall, hangs in the floor, or on top of the next one while there is room', () => {
   let seed = 7; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (const x of THINGS) for (let k = 0; k < 60; k++) { const W = k % 2 ? WIDE : WIDE + WING, p = settle(x, [r() * 4000 - 1000, r() * 2400 - 1200], W), b = box(x, p); assert(b.l >= 0 && b.r <= W, x.id); assert(x.on === 'floor' ? p[1] > 0 && p[1] < FLOOR : x.on === 'top' ? b.t === -WALL && b.b < 0 : b.t > -WALL && b.b < 0, x.id); assert.deepEqual(settle(x, p, W), p, 'and it stays there'); }
   const apart = (L, W) => { const put = []; for (const x of L) { const p = free(x, put, W); for (const q of put) if (!x.flat === !q.x.flat) { const A = box(x, p), B = box(q.x, q.p); assert(A.r <= B.l || B.r <= A.l || A.b <= B.t || B.b <= A.t, `${x.id} on ${q.x.id}`); } put.push({ x, p }); } }; apart(THINGS.filter(x => x.on !== 'floor').slice(0, 9), WIDE); apart(['bed', 'table', 'stool', 'ball', 'radio', 'cushion', 'rug'].map(thing), WIDE);
+});
+test('whoever comes in gets a free place as long as there is one in sight, and the nearest', () => {
+  const touch = (A, B) => Math.max(0, Math.min(A.r, B.r) - Math.max(A.l, B.l)) * Math.max(0, Math.min(A.b, B.b) - Math.max(A.t, B.t)), crowd = (x, p, put) => put.filter(q => !x.flat === !q.x.flat).reduce((s, q) => s + touch(box(x, p), box(q.x, q.p)), 0);
+  { const put = [['cushion', 1150, 104], ['stool', 1150, 58], ['clock', 1150, -336]].map(([id, ...p]) => ({ x: thing(id), p })), p = free(thing('bulb'), put, WIDE + WING); assert(crowd(thing('bulb'), p, put) < 1, `${p}: a little on the clock, though there is room`); }
+  let full = 0, room = 0; for (const [W, l, r] of [[WIDE, 0, WIDE], [WIDE + WING, 0, WIDE + WING], [WIDE, 420, 1180], [WIDE + WING, 1500, WIDE + WING]]) for (const L of [THINGS, [...THINGS].reverse()]) { const put = []; for (const x of L) {
+    const p = free(x, put, W, l, r), n = crowd(x, p, put); let best = Infinity, near = Infinity; for (const y of ROWS[x.on]) for (let v = Math.ceil(l); v <= r; v++) { const q = settle(x, [v, y], W), c = crowd(x, q, put); if (c < best) best = c; if (c < 1e-6) near = Math.min(near, Math.abs(q[0] - (l + r) / 2)); }
+    if (best < 1e-6) { room++; assert(n < 1, `${x.id} stands on somebody, ${n}`); assert(Math.abs(p[0] - (l + r) / 2) <= near + 2, `${x.id}: ${p}, and there was a nearer one`); } else full++; put.push({ x, p }); } } assert(room > 60 && full > 20, `${room} with room, ${full} without`);
 });
 test('a home goes into the suitcase and comes out of it', async () => {
   const s = ACE(); s.home = { at: { stool: [300, 100], clock: [500, -300] }, wall: 'dots', floor: 'boards' }; for (const x of [thing('stool'), thing('clock')]) unwrap(s, x); assert.deepEqual((await unpack(await pack(s))).home, s.home); assert.deepEqual((await fromFile(toFile(s, '2027-01-01'))).home, s.home);
@@ -76,5 +84,25 @@ test('touching sends the dot there; it sits where one can sit, and gets up when 
 test('by keyboard: from thing to thing, touch, carry, put away, and out', async () => {
   home.q = {}; await fresh(worth(20)); for (const id of ['cushion', 'stool', 'clock']) home.pick(thing(id)); save.home.at = { cushion: [400, 120], stool: [900, 120], clock: [900, -350] }; key('ArrowLeft'); const first = home.cur; assert(first); for (let i = 0; i < 4 && home.cur !== 'cushion'; i++) key(home.cur === 'clock' ? 'ArrowDown' : 'ArrowLeft'); assert.equal(home.cur, 'cushion'); key('ArrowRight'); assert.equal(home.cur, 'stool'); key('ArrowUp'); assert.equal(home.cur, 'clock'); key('Enter'); assert.equal(home.q.clock.n, 1);
   key('ArrowDown'); assert.equal(home.cur, 'stool'); key(' '); assert(home.carry); key('ArrowRight'); key('ArrowRight'); key(' '); assert.equal(home.carry, null); assert.deepEqual(save.home.at.stool, [980, 120]); key(' '); key('ArrowLeft'); key('Escape'); assert.deepEqual(save.home.at.stool, [980, 120], 'escape puts it back'); assert.equal(g.scene, home); key('Delete'); assert.equal(save.home.at.stool, undefined);
+});
+test('one thing at a time has the keys: the shelf, or what the arrows chose', async () => {
+  home.q = {}; await fresh(worth(8)); for (const id of ['cushion', 'stool']) home.pick(thing(id)); const at = { cushion: [600, 120], stool: [900, 120] }; let clicks = 0; const shelf = () => tab(() => { clicks++; home.pick(thing('cushion')); });
+  for (const k of ['Enter', ' ']) { save.home.at = structuredClone(at); home.cur = 'cushion'; shelf(); key('ArrowRight'); assert.equal(home.cur, 'stool'); key(k); assert.deepEqual(save.home.at.cushion, at.cushion, 'the button is not pressed any more'); if (k === 'Enter') assert.equal(home.q.stool.n, 1); else { assert.equal(home.carry?.x.id, 'stool'); key('ArrowRight'); key(k); assert.deepEqual(save.home.at.stool, [940, 120]); } }
+  assert.equal(clicks, 0); shelf(); key('Enter'); assert.equal(clicks, 1, 'whoever goes to the shelf, though, is there'); assert.equal(save.home.at.cushion, undefined); finger.tap(home.out2({ x: 300, y: 150 }));
+});
+test('two of them at home: a finger that is taken away changes nothing there either', async () => {
+  await fresh(worth(8)); for (const id of ['cushion', 'stool']) home.pick(thing(id)); save.home.at = { cushion: [500, 120], stool: [900, 120] }; home.q = {}; sit(true);
+  try { finger.drag(at('stool'), home.out2({ x: 1060, y: 90 }), 'lost'); await run(.1); assert.deepEqual(save.home.at.stool, [900, 120], 'put back'); assert.equal(home.carry, null); finger.down(at('cushion')); finger.lost(); await run(.1); assert.equal(home.q.cushion, undefined, 'and no touch'); finger.drag(at('stool'), home.out2({ x: 1060, y: 90 })); await run(.1); assert(Math.abs(save.home.at.stool[0] - 1060) < 3, 'a finger that is lifted puts it down'); finger.tap(at('cushion')); assert.equal(home.q.cushion.n, 1); } finally { sit(false); }
+});
+test('whoever leaves in the middle of a pull leaves everything where it was', async () => {
+  await fresh(worth(8)); for (const id of ['cushion', 'stool']) home.pick(thing(id)); const was = structuredClone(save.home.at), ears = () => ['pointermove', 'pointerup', 'pointercancel'].map(listeners).join(), before = ears(), other = { draw() {} }, b = { dataset: { key: 'stool' }, setPointerCapture() {} }, foot = { x: 0, y: home.low + 40 / g.s }, reach = () => { const q = g.pixel(foot); home.reach({ target: { closest: () => b }, button: 0, pointerId: 77, clientX: q.x, clientY: q.y }); };
+  home.bar = { getBoundingClientRect: () => ({ top: g.pixel({ x: 0, y: home.low }).y }), classList: { toggle() {}, remove() {} }, replaceChildren() {}, querySelector() {} };
+  reach(); assert.notEqual(ears(), before); bubble('pointermove', home.out2({ x: 700, y: 100 })); assert.equal(home.carry?.x.id, 'stool'); g.go(other); assert.equal(home.carry, null); assert.equal(ears(), before, 'nobody listens any more'); bubble('pointermove', foot); bubble('pointerup', foot); assert.deepEqual(save.home.at, was); assert.equal(g.scene, other);
+  g.go(home); assert(!home.dragged, 'and the shelf can be touched the next time'); home.bar = { getBoundingClientRect: () => ({ top: g.pixel({ x: 0, y: home.low }).y }), classList: { toggle() {}, remove() {} }, replaceChildren() {}, querySelector() {} }; reach(); bubble('pointermove', home.out2({ x: 700, y: 100 })); bubble('pointerup', home.out2({ x: 700, y: 100 })); assert(Math.abs(save.home.at.stool[0] - 700) < 3); assert.equal(ears(), before);
+  finger.down(at('cushion')); finger.move(home.out2({ x: 300, y: 60 })); assert(home.carry); const c = [...save.home.at.cushion]; g.go(other); finger.up(home.out2({ x: 300, y: 60 })); assert.deepEqual(save.home.at.cushion, c);
+});
+test('papers nobody knows stay written down and look like the first one', async () => {
+  for (const id of ['constructor', 'valueOf', 'velvet', '__proto__', '']) { assert.equal(paper('wall', id), WALLS.plain, id); assert.equal(paper('floor', id), FLOORS.boards, id); } for (const x of PAPERS) assert.equal(paper(x.kind, x.id), (x.kind === 'wall' ? WALLS : FLOORS)[x.id]);
+  for (const o of [{ wall: 'constructor' }, { floor: 'constructor' }, { wall: 'tostring', floor: 'velvet', at: { constructor: [5, 5], cushion: [500, 100] } }]) { const s = await unpack(await pack({ ...worth(8), home: { at: {}, wall: 'plain', floor: 'boards', ...o } })); for (const k in o) assert.deepEqual(s.home[k], o[k], 'it came along'); await fresh(s); home.pick(thing('cushion')); await run(.3); home.draw(any, g.t); home.thumb(any, thing('stool')); assert.equal(g.scene, home); }
 });
 test('papers go up, and more room makes it wider', async () => { worlds.crowds = { name: 'crowds', rooms: [] }; await fresh(worth(110)); const dots = PAPERS.find(x => x.id === 'dots'), plain = PAPERS.find(x => x.id === 'plain'); home.pick(dots); assert.equal(save.home.wall, 'dots'); home.pick(plain); assert.equal(save.home.wall, 'plain'); home.pick(MORE); await run(2.5); assert.equal(home.W, WIDE + WING); home.pick(thing('bath')); assert.match(said(), /it comes at 176 points/); assert.equal(save.home.at.bath, undefined); home.pick(thing('globe')); assert.match(said(), /knows crowds by heart|0 of 18/); });

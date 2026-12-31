@@ -78,9 +78,12 @@ export function settle(x, [px, py], W) {
   return [px, x.on === 'top' ? -WALL : x.on === 'wall' ? c(py, -WALL + h + 14, -h - 14) : c(py, x.flat ? x.h * UNIT + 6 : 34, FLOOR - 14)].map(Math.round);
 }
 const over = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
-// A free place between l and r, or the least crowded one. there: [{x, p}], what is there already.
+// Between l and r: the free place that is nearest to the middle, and if there is none, the least crowded one. there: [{x, p}], what is there already.
+// Where something is free there is also a place right beside a neighbour, so it is enough to look there, and at a few in between that look less squeezed.
+export const ROWS = { top: [0], wall: [-.6, -.45, -.75, -.3].map(f => f * WALL), floor: [.45, .7, .25, .9].map(f => f * FLOOR) };
 export function free(x, there, W, l = 0, r = W) {
-  let best = null, least = Infinity; const mid = (l + r) / 2, Y = x.on === 'top' ? [0] : x.on === 'wall' ? [-.6, -.45, -.75, -.3].map(f => f * WALL) : [.45, .7, .25, .9].map(f => f * FLOOR), near = there.filter(q => !x.flat === !q.x.flat);
-  for (const y of Y) for (let i = 0; i <= 24; i++) { const p = settle(x, [mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (r - l) / 26, y], W), B = box(x, p), n = near.reduce((s, q) => s + over(B, box(q.x, q.p)), 0) + Math.abs(p[0] - mid) * .5; if (n < least) { least = n; best = p; } }
+  const near = there.filter(q => !x.flat === !q.x.flat).map(q => box(q.x, q.p)), mid = (l + r) / 2, w = x.w * UNIT / 2, X = [...Array.from({ length: 25 }, (_, i) => mid + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (r - l) / 26), ...near.flatMap(b => [Math.floor(b.l - w), Math.ceil(b.r + w)])].filter(v => v >= l && v <= r);
+  let best = null, most = Infinity, away = Infinity;
+  for (const y of ROWS[x.on]) for (const v of X) { const p = settle(x, [v, y], W), B = box(x, p), n = Math.round(near.reduce((s, b) => s + over(B, b), 0)), d = Math.abs(p[0] - mid); if (n < most || (n === most && d < away)) { most = n; away = d; best = p; } }
   return best;
 }
