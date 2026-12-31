@@ -12,7 +12,7 @@ await playWorld('forever', {
   async 2(p) {
     await p.until(() => dot.world.level.st.mode === 'fork'); await p.wait(300); await shot(p, 2, 'fork'); await p.wait(900); await shot(p, 2, 'shut');
     for (let k = 0; k < 6; k++) { // first jump into the wrong one, once
-      await p.until(k => dot.world.level.st.k === k && dot.world.level.st.mode === 'fork' && !dot.world.level.st.busy, k); if (k === 1) { await p.tap(() => dot.world.level.mid(dot.world.level.st.ways[1])); await p.wait(700); await shot(p, 2, 'fall'); await p.until(() => dot.world.level.st.mode === 'bottom'); await p.wait(200); await shot(p, 2, 'floor'); await p.until(() => dot.world.level.st.mode === 'fork' && !dot.world.level.st.busy); }
+      await p.until(k => dot.world.level.st.k === k && dot.world.level.st.mode === 'fork' && !dot.world.level.st.busy, k); if (k === 1) { const floor = p.until(() => dot.world.level.st.tried > 0); floor.catch(() => {}); await p.tap(() => dot.world.level.mid(dot.world.level.st.ways[1])); await p.wait(700); await shot(p, 2, 'fall'); await floor; await p.wait(200); await shot(p, 2, 'floor'); await p.until(() => dot.world.level.st.mode === 'fork' && !dot.world.level.st.busy); }
       await p.until(k => k === 5 || dot.world.level.sure(), k); if (k === 2 || k === 4) { await p.wait(200); await shot(p, 2, 'k' + k); } if (k === 5) { await p.wait(3500); await shot(p, 2, 'k5'); } await p.tap(() => dot.world.level.mid(dot.world.level.sure() ?? dot.world.level.st.ways[1])); if (k === 3) { await p.wait(500); await shot(p, 2, 'deep'); }
     } await p.won(); await p.wait(1500); await shot(p, 2, 'whole');
   },

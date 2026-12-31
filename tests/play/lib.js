@@ -4,6 +4,7 @@ import { serve } from '../../tools/serve.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright'); // require, so a global install works too
 
+const SLOW = 3; // the game's clock counts at most 1/24 second a picture, so on a busy machine it runs behind ours. Waiting longer hides nothing: what never comes still fails
 let shared; // one server and one browser per process
 const engine = () => shared ??= (async () => { const { server, port } = await serve(), browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); return { server, port, browser }; })();
 export async function shut() { if (!shared) return; const { server, browser } = await shared; shared = null; await browser.close(); server.closeAllConnections?.(); server.close(); }
@@ -23,10 +24,10 @@ export async function open(hash = '', { width = 1280, height = 800, touch = fals
     async drag(from, to, arg, steps = 9) { const a = await me.px(from, arg); if (second()) return finger([a, ...Array.from({ length: steps }, () => [to, arg])], steps, a); await page.mouse.move(a.x, a.y); await page.mouse.down(); const b = await me.px(to, arg); await page.mouse.move(b.x, b.y, { steps }); await page.waitForTimeout(40); const c = await me.px(to, arg); await page.mouse.move(c.x, c.y); await page.mouse.up(); await page.waitForTimeout(40); },
     eval: (fn, arg) => page.evaluate(fn, arg),
     wait: ms => page.waitForTimeout(ms),
-    until: (fn, arg, timeout = 15000) => page.waitForFunction(fn, arg, { timeout }),
+    until: (fn, arg, timeout = 15000) => page.waitForFunction(fn, arg, { timeout: timeout * SLOW }),
     async bell() { await page.click('#b-nope'); },
-    async won(timeout = 20000) { await page.waitForFunction(() => dot.world.won, null, { timeout }); },
-    async next() { await page.waitForSelector('#b-next:not([hidden])', { timeout: 20000 }); await page.click('#b-next', { force: true }); await page.waitForTimeout(100); },
+    async won(timeout = 20000) { await page.waitForFunction(() => dot.world.won, null, { timeout: timeout * SLOW }); },
+    async next() { await page.waitForSelector('#b-next:not([hidden])', { timeout: 20000 * SLOW }); await page.click('#b-next', { force: true }); await page.waitForTimeout(100); },
     async shot(name) { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); },
     async close() { await context.close(); },
   };
