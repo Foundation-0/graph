@@ -94,6 +94,7 @@ Run `SHOTS=/some/dir JOBS=1 ROOM=3 node tests/play/<id>.js`, and **look at the p
 - A level is a drawing (`encode()` in `playground-maths.js`) and a goal. The goals are in `js/worlds/levels.js`: what is asked, why it is so, which drawings suit it (`unfit`), whether it can be done (`know`), how few touches are neat (`par`). A goal has the name of the world it comes from, and wears its colours.
 - To add one: an entry in `GOALS`, its cases in `unfit`, `know` and `par`, and a room in `js/worlds/level-rooms.js` that returns what every room returns. If it can be impossible, also a `PROOF`; then the bell hangs in all of its rooms, also where it can be done. `tests/levelrooms.test.js` follows the hand through every goal.
 - They live in `save.made`. Links and files can be written by anybody: `tidy()` lets in only what makes sense, and a name is only ever set as text, never as HTML.
+- Which level it is says `key()` in `js/save.js`: its `id` (where it comes from) together with its drawing and its question. Two on one shelf may have the same `id`, so look for them by `key`. When two memories are laid together, the same key is one level and everything else stays side by side: a level that was changed on one machine only is there twice afterwards, as it was and as it is. Nothing in a memory can say that somebody else's level is out of date.
 - `js/made.js` plays a level as a world with one room. What was reached in it is lent to the engine as `mine`, which is never written down, and goes back into the level when it is won.
 
 ## Between the worlds

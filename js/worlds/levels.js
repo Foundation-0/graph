@@ -2,7 +2,6 @@
 // No drawing and no DOM in here, so that tests can import it. The rooms themselves are in level-rooms.js, the shelf they stand on in js/made.js.
 import * as G from '../graph.js';
 import * as M from './playground-maths.js';
-import { WAS } from '../save.js';
 
 // Each of them is named after the world it comes from, looks like it, and is judged by the same mathematics.
 export const GOALS = {
@@ -57,12 +56,10 @@ export function place(dots, box) {
 }
 export const crowded = P => { let d = Infinity; for (let i = 0; i < P.length; i++) for (let j = 0; j < i; j++) d = Math.min(d, Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y)); return d; }; // how close the closest two are
 
-// ── keeping them. A level: {id, name, goal, code: the drawing (see encode in playground-maths.js), pots, rev: how often it was changed, was: what it has been before (see thumb), best, marks, came: somebody else made it}
+// ── keeping them. A level: {id, name, goal, code: the drawing (see encode in playground-maths.js), pots, rev: how often it was changed, best, marks, came: somebody else made it}. Which one it is: key() in js/save.js
 const NAMES = ['the long way round', 'soup', 'a small disaster', 'left sock', 'the good chair', 'half a sandwich', 'almost a fish', 'the quiet one', 'mind the step', 'a door, perhaps', 'two left shoes', 'what the cat did', 'not a triangle', 'the last biscuit', 'under the table', 'somebody else', 'wet paint', 'a bit much', 'early monday', 'the wrong hat', 'nobody home', 'a spare button', 'more soup', 'the thing upstairs'];
 export const christen = (had, r = Math.random()) => { const L = NAMES.filter(x => !had.includes(x)); return L.length ? L[Math.floor(r * L.length)] : `number ${had.length + 1}`; };
 export const fresh = () => Array.from({ length: 10 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
 export const alike = (a, b) => ['goal', 'code', 'pots'].every(k => a[k] === b[k]);
-// A level's thumbprint: fourteen letters that come out the same wherever they are worked out, and differently for any other drawing or question.
-export function thumb(L, salt = '') { let a = 0x9e3779b9, b = 0x41c6ce57; for (const ch of [salt, L.goal, L.pots ?? '', L.code].join('|')) { const k = ch.charCodeAt(0); a = Math.imul(a ^ k, 2654435761); b = Math.imul(b ^ k, 1597334677); a ^= b >>> 15; b ^= a >>> 13; } return [a, b].map(x => (x >>> 0).toString(36).padStart(7, '0').slice(-7)).join('').slice(0, 14); }
-// Another drawing or another question makes it another level: whatever was reached in it before was reached in the old one. It remembers what it was, so that two machines can tell a later one from another one.
-export const change = (L, o) => { const N = { ...L, ...o, rev: (L.rev ?? 0) + 1 }; return alike(L, N) ? N : { ...N, was: [...(L.was ?? []).filter(f => f !== thumb(L)), thumb(L)].slice(-WAS), best: null, marks: 0 }; };
+// Another drawing or another question makes it another level: whatever was reached in it before was reached in the old one.
+export const change = (L, o) => { const N = { ...L, ...o, rev: (L.rev ?? 0) + 1 }; return alike(L, N) ? N : { ...N, best: null, marks: 0 }; };

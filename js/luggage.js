@@ -1,8 +1,7 @@
 // The dot's memory, packed for a journey: as a link, or as a file. And what happens when it is unpacked where somebody has been playing already.
 // No DOM in here, so that tests can import it.
-import { PILE, tidy } from './save.js';
+import { PILE, key, tidy } from './save.js';
 import { dayDrops } from './score.js';
-import { alike, thumb } from './worlds/levels.js';
 
 export const TAKE = '#take-', MOST = 1 << 20; // no memory is larger than this. Whatever comes out of a link was written by anybody
 const LEFT = ['muted', 'open']; // these belong to the machine, not to the dot
@@ -53,20 +52,15 @@ export async function anything(text) {
   let o = null; try { o = JSON.parse(text); } catch { /* then it is a link, or nothing */ } return Array.isArray(o?.levels) && !o.save ? { levels: arrived(o) } : { save: await fromFile(text) };
 }
 const least = (a, b) => a == null ? b ?? null : b == null ? a : Math.min(a, b); // 0 is a number like any other
-// Two shelves of the same dot. The same level twice: what was reached in it counts from both. One of them grew out of the other: the later one counts.
-// But if both were changed, each on its own machine, they are two levels now. One keeps the place, and the other gets a name made from what it is, so that both machines make the same two of them, whoever unpacks first.
-const won = L => L.marks & 1 ? L : { best: null, marks: 0 }, later = (a, b) => { const [p, q] = [a, b].map(L => thumb(L) + L.name); return a.rev !== b.rev ? a.rev > b.rev : p > q; }, grew = (old, L) => (L.was ?? []).includes(thumb(old));
-export function shelve(here, came) {
-  const out = new Map(), lay = L => {
-    const a = out.get(L.id); if (!a) return void out.set(L.id, L); const [x, y] = later(L, a) ? [L, a] : [a, L], mine = a.came && L.came;
-    if (alike(x, y)) { const was = [...new Set([...x.was ?? [], ...y.was ?? []])]; return void out.set(L.id, { ...x, ...was.length ? { was } : {}, best: least(won(x).best, won(y).best), marks: won(x).marks | won(y).marks, came: mine }); }
-    if (grew(y, x) && (x.rev > y.rev || !grew(x, y))) return void out.set(L.id, { ...x, came: mine }); if (grew(x, y) && !grew(y, x)) return void out.set(L.id, { ...y, came: mine });
-    out.set(L.id, x); lay({ ...y, id: thumb(y, y.id) });
-  };
-  for (const L of [...here, ...came]) lay(L); return [...out.values()].slice(0, PILE);
+// Shelves of the same dot. The same level twice (see key in js/save.js): what was reached in it counts from both, and the later name.
+// If somebody changed it on one machine only, both of them stay, the old one and the new one. A memory may come from anybody, and whatever it says about which level grew out of which, nobody's level is dropped because of that. It also makes no difference who meets whom first.
+const won = L => L.marks & 1 ? L : { best: null, marks: 0 }, later = (a, b) => a.rev === b.rev ? a.name > b.name : a.rev > b.rev;
+export function shelve(...shelves) {
+  const out = new Map(); for (const L of shelves.flat()) { const k = key(L), a = out.get(k); out.set(k, a ? { ...later(L, a) ? L : a, best: least(won(a).best, won(L).best), marks: won(a).marks | won(L).marks, came: a.came && L.came } : L); }
+  return [...out.values()].slice(0, PILE);
 }
 // Levels from somebody else. Nothing that stands here is touched: one that was changed on its way comes as another one.
-export const welcome = (here, came, name) => { const out = []; for (const b of came) { const a = here.find(x => x.id === b.id); if (!a) out.push(b); else if (!alike(a, b) && !here.some(x => alike(x, b))) out.push({ ...b, id: name() }); } return out; };
+export const welcome = (here, came) => { const had = new Set(here.map(key)); return came.filter(L => !had.has(key(L))); };
 
 // Two memories of the same dot, laid on top of each other. Nothing can be lost: what either of them did is done, and the better one counts.
 // Doing it twice changes nothing.

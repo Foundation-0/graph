@@ -5,8 +5,8 @@ import { g, drift } from './game.js';
 import { sound } from './sound.js';
 import { PAPER, print, rope, text } from './ink.js';
 import { critter } from './critter.js';
-import { SHELF, save, keep, url } from './save.js';
-import { LEVEL, anything, give, levelsFile, take, weigh, welcome } from './luggage.js';
+import { SHELF, key, save, keep, url } from './save.js';
+import { LEVEL, anything, give, levelsFile, shelve, take, weigh, welcome } from './luggage.js';
 import { passFile, passLink, picker } from './handover.js';
 import { today } from './day.js';
 import { world } from './world.js';
@@ -18,7 +18,7 @@ import * as suitcase from './suitcase.js';
 
 const $ = id => document.getElementById(id), UNDER = ['pg', 'maphud', 'c', 'hud', 'foot'], some = (n, one) => `${n} ${n === 1 ? one : one + 's'}`;
 const OOPS = { torn: 'a piece of it is missing. copy the whole link, or use the file.', strange: 'there is no level in that.', heavy: 'that is far too heavy. levels weigh next to nothing.', newer: 'it was made by a newer game than this one. reload the page and try again.', old: 'this browser is too old for the link. the file will work.' };
-const good = L => { const X = read(L); return !!GOALS[L.goal] && !unfit(L.goal, X); }, find = id => save.made.find(l => l.id === id), pal = goal => GOALS[goal] && worlds[goal]?.pal, ground = goal => pal(goal)?.ground ?? '#ffd400'; // what somebody is asked to do may be anything a link says
+const good = L => { const X = read(L); return !!GOALS[L.goal] && !unfit(L.goal, X); }, find = k => save.made.find(l => key(l) === k), pal = goal => GOALS[goal] && worlds[goal]?.pal, ground = goal => pal(goal)?.ground ?? '#ffd400'; // what somebody is asked to do may be anything a link says
 const put = L => { save.made = L; keep(); };
 let A = null; // while it is open
 
@@ -27,9 +27,9 @@ function alone(L, n) {
   const w = worlds[L.goal]; for (const [k, v] of [['done', !!(L.marks & 1)], ['marks', L.marks], ['best', L.best]]) Object.defineProperty(save[k], 'mine', { value: [v], enumerable: false, configurable: true, writable: true });
   return { id: 'mine', hash: `#mine-${n + 1}`, name: '', title: L.name, guest: true, drops: true, pal: w.pal, scale: w.scale, root: w.root, words: [], rooms: [room(L)], notes: [[GOALS[L.goal].ask, GOALS[L.goal].why]],
     backdrop(c, F, t) { drift(c, F, t, w.pal, L.goal.length); text(c, L.name, F.x + F.w / 2, F.y + F.h * .5, Math.min(F.h * .3, F.w * 1.55 / Math.max(5, L.name.length)), { color: '#15110d17', weight: 800, rot: -.04 }); }, // its name, on the ground
-    won(marks) { const me = find(L.id); if (me) { me.marks |= marks; me.best = save.best.mine[0]; keep(); } }, home: () => { g.iris(0, 0, worlds.playground.pal.ground, () => shelf({ at: L.id })); } };
+    won(marks) { const me = find(key(L)); if (me) { me.marks |= marks; me.best = save.best.mine[0]; keep(); } }, home: () => { g.iris(0, 0, worlds.playground.pal.ground, () => shelf({ at: key(L) })); } };
 }
-export function play(id) { const n = save.made.findIndex(l => l.id === id), L = save.made[n]; if (!L || !good(L)) return false; const w = alone(L, n); if (A) { url(w.hash, true); close(false); $('c').focus({ preventScroll: true }); } g.veil = null; g.iris(0, 0, w.pal.ground, () => g.go(world, w, 0, { hello: false })); return true; }
+export function play(k) { const n = save.made.findIndex(l => key(l) === k), L = save.made[n]; if (!L || !good(L)) return false; const w = alone(L, n); if (A) { url(w.hash, true); close(false); $('c').focus({ preventScroll: true }); } g.veil = null; g.iris(0, 0, w.pal.ground, () => g.go(world, w, 0, { hello: false })); return true; }
 // #mine: the shelf. #mine-3: the third level on it.
 export function route(n) { g.veil = null; if (n) { const L = save.made[n - 1]; if (L && good(L)) { close(false); return void g.go(world, alone(L, n - 1), 0, { hello: false }); } } if (!A) shelf(); }
 
@@ -58,15 +58,15 @@ const draw = () => { if (A) for (const cv of $('made').querySelectorAll('canvas[
 addEventListener('resize', () => A && requestAnimationFrame(draw));
 
 const page = () => { if (g.scene !== worlds.playground.scene) g.open('playground'); }; // the shelf stands in front of the paper
-// at: the level to look at first. news: levels that have just arrived.
+// at: the level to look at first. news: levels that have just arrived. Both by their key: two on the shelf may come from the same one, and have its id.
 export function shelf({ at, news = [], say = '' } = {}) {
   page(); const L = save.made, full = L.length > 0, theirs = L.filter(l => l.came).length;
   const card = l => {
-    const ok = good(l), solved = l.marks & 1, seen = `${GOALS[l.goal]?.name ?? 'something new'}${!solved ? '. not solved yet' : l.best != null ? `. your best: ${l.best} ${l.best === 1 ? 'touch' : 'touches'}` : '. solved'}`;
-    return el('article', { 'data-id': l.id, class: [isNew(l) && 'new', solved && 'solved'].filter(Boolean).join(' '), style: `--w: ${ground(l.goal)}` },
-      ok ? press('', () => play(l.id), { class: 'play', 'aria-label': `Play ${l.name || 'this level'}` }) : el('div', { class: 'play' }), el('h2', {}, l.name || 'no name'), el('p', {}, ok ? seen : 'made by a newer game. reload the page.'),
-      el('div', { class: 'tools' }, ...ok ? [sign('pencil', `Change ${l.name}`, () => alter(l.id)), sign('share', `Give ${l.name} away`, () => pass([l], 'copied. whoever opens it can play it.'))] : [], sign('bin', `Throw ${l.name} away`, () => bin(l.id)))); };
-  const isNew = l => news.includes(l.id), cards = [...L.filter(isNew), null, ...L.filter(l => !isNew(l))].map(l => { if (!l) return press('draw a new one', () => { close(); worlds.playground.scene.wipe(); }, { class: 'more', html: ICON.more }); const c = card(l); c.querySelector('.play').append(el('canvas', { 'data-id': l.id, 'aria-hidden': 'true' })); return c; });
+    const ok = good(l), k = key(l), solved = l.marks & 1, seen = `${GOALS[l.goal]?.name ?? 'something new'}${!solved ? '. not solved yet' : l.best != null ? `. your best: ${l.best} ${l.best === 1 ? 'touch' : 'touches'}` : '. solved'}`;
+    return el('article', { 'data-id': k, class: [isNew(l) && 'new', solved && 'solved'].filter(Boolean).join(' '), style: `--w: ${ground(l.goal)}` },
+      ok ? press('', () => play(k), { class: 'play', 'aria-label': `Play ${l.name || 'this level'}` }) : el('div', { class: 'play' }), el('h2', {}, l.name || 'no name'), el('p', {}, ok ? seen : 'made by a newer game. reload the page.'),
+      el('div', { class: 'tools' }, ...ok ? [sign('pencil', `Change ${l.name}`, () => alter(k)), sign('share', `Give ${l.name} away`, () => pass([l], 'copied. whoever opens it can play it.'))] : [], sign('bin', `Throw ${l.name} away`, () => bin(k)))); };
+  const isNew = l => news.includes(key(l)), cards = [...L.filter(isNew), null, ...L.filter(l => !isNew(l))].map(l => { if (!l) return press('draw a new one', () => { close(); worlds.playground.scene.wipe(); }, { class: 'more', html: ICON.more }); const c = card(l); c.querySelector('.play').append(el('canvas', { 'data-id': key(l), 'aria-hidden': 'true' })); return c; });
   const field = el('input', { type: 'text', placeholder: 'paste a link here', 'aria-label': 'Paste a link to a level', autocomplete: 'off', spellcheck: 'false', oninput: () => { if (field.value.trim().length > 6) bring(field.value); } }), file = picker(async f => { try { weigh(f.size); bring(await f.text()); } catch (e) { oops(e); } });
   open('shelf', news.length ? news.length > 1 ? 'somebody sent you levels.' : 'somebody sent you a level.' : 'your levels.', [
     el('p', {}, full ? `${some(L.length, 'level')}${theirs ? `, ${theirs === L.length ? '' : theirs + ' '}from somebody else` : ''}.` : 'nothing here yet. draw something, and say what somebody should do with it.'),
@@ -75,14 +75,14 @@ export function shelf({ at, news = [], say = '' } = {}) {
   url('#mine'); if (say) said(say); const first = $('made').querySelector(`[data-id="${CSS.escape(at ?? news[0] ?? '')}"]`); if (first) { if (!news.length) first.scrollIntoView({ block: 'center' }); first.querySelector('button')?.focus({ preventScroll: true }); }
 }
 async function pass(L, copied) { if (!A) return; const me = A, how = await passLink(location.href.split('#')[0] + LEVEL + await give(L), $('made').querySelector('.low')); if (me === A && how) said({ shared: 'off it goes.', copied, shown: 'copy this. whoever opens it can play.' }[how]); }
-function bin(id) { const n = save.made.findIndex(l => l.id === id), L = save.made[n]; if (!L) return; put(save.made.filter(l => l !== L)); sound.whoosh(.3); shelf({ at: save.made[Math.min(n, save.made.length - 1)]?.id }); said('gone.', press('put it back', () => { const M = save.made.filter(l => l.id !== id); M.splice(n, 0, L); put(M); shelf({ at: id }); })); }
-function alter(id) { const L = find(id), D = L && read({ ...L, goal: 'walk' }); if (!D) return; close(); worlds.playground.scene.bring(L.code, id); g.say('change it. then make it a level again.'); }
+function bin(k) { const n = save.made.findIndex(l => key(l) === k), L = save.made[n]; if (!L) return; put(save.made.filter(l => l !== L)); sound.whoosh(.3); const to = save.made[Math.min(n, save.made.length - 1)]; shelf({ at: to && key(to) }); said('gone.', press('put it back', () => { const M = save.made.filter(l => key(l) !== k); M.splice(n, 0, L); put(M); shelf({ at: k }); })); }
+function alter(k) { const L = find(k), D = L && read({ ...L, goal: 'walk' }); if (!D) return; close(); worlds.playground.scene.bring(L.code, k); g.say('change it. then make it a level again.'); }
 
 // ── bringing some in: a link, a file, something pasted or dropped
 const oops = e => { sound.no(); if (!A) shelf(); said(OOPS[e.why] ?? OOPS.strange); };
 export function arrived(L) {
-  const come = welcome(save.made, L.filter(l => !GOALS[l.goal] || good(l)), fresh), free = Math.max(0, SHELF - save.made.length), news = come.slice(0, free); /* a question only a newer game knows is kept, too */ if (news.length) { put([...save.made, ...news]); sound.chord([0, 2, 4, 7], .06); } else sound.no();
-  shelf({ news: news.map(l => l.id), at: news[0]?.id ?? L.find(l => find(l.id))?.id, say: come.length > free ? `the shelf is full. after ${SHELF} it takes no more.` : news.length ? '' : L.some(l => find(l.id)) ? 'you have that one already.' : OOPS.strange });
+  const come = welcome(save.made, L.filter(l => !GOALS[l.goal] || good(l))), free = Math.max(0, SHELF - save.made.length), news = come.slice(0, free); /* a question only a newer game knows is kept, too */ if (news.length) { put([...save.made, ...news]); sound.chord([0, 2, 4, 7], .06); } else sound.no();
+  const had = L.map(key).find(find); shelf({ news: news.map(key), at: news[0] ? key(news[0]) : had, say: come.length > free ? `the shelf is full. after ${SHELF} it takes no more.` : news.length ? '' : had ? 'you have that one already.' : OOPS.strange });
 }
 async function bring(text) { try { const o = await anything(text); if (o.levels) arrived(o.levels); else if (o.save) { close(false); suitcase.open({ came: o.save, from: $('c') }); } } catch (e) { oops(e); } }
 export async function arrive(hash) { history.replaceState(null, '', '#map'); page(); /* unfolding takes a moment, and there has to be something to see meanwhile */ try { arrived(await take(hash.slice(LEVEL.length))); } catch (e) { oops(e); } }
@@ -91,15 +91,16 @@ addEventListener('dragover', e => { if (A && e.dataTransfer?.types.includes('Fil
 addEventListener('drop', async e => { const f = A && e.dataTransfer?.files[0]; if (!f) return; e.preventDefault(); try { weigh(f.size); bring(await f.text()); } catch (x) { oops(x); } });
 
 // ── making one: what should somebody do with this drawing?
-// sheet: what it is drawn on. It knows which level it became, if any (js/worlds/playground.js)
+// sheet: what it is drawn on. It knows which level it became, if any (js/worlds/playground.js). If that one was changed on another sheet meanwhile, it is still the one, as long as there is only one that it can be.
+const became = k => { if (!k) return; const M = save.made.filter(l => l.id === k.split('-')[0]); return find(k) ?? (M.length === 1 ? M[0] : undefined); };
 export function make(code, sheet = {}) {
-  const old = sheet.level && find(sheet.level), D = { name: old?.name ?? christen(save.made.map(l => l.name)), goal: old?.goal, code, pots: old?.pots }, X = goal => read({ goal, code }), all = Object.keys(GOALS), no = Object.fromEntries(all.map(k => [k, unfit(k, X(k))]));
+  const old = became(sheet.level), D = { name: old?.name ?? christen(save.made.map(l => l.name)), goal: old?.goal, code, pots: old?.pots }, X = goal => read({ goal, code }), all = Object.keys(GOALS), no = Object.fromEntries(all.map(k => [k, unfit(k, X(k))]));
   if (all.every(k => no[k])) { sound.no(); return g.say(no.visits); } if (no[D.goal] !== '') D.goal = null;
   const cards = all.map(k => { const b = press('', () => { if (no[k]) { sound.no(); return said(no[k]); } D.goal = k; D.pots = undefined; look(); }, { 'data-goal': k, style: `--w: ${ground(k)}`, 'aria-disabled': String(!!no[k]) }); b.append(el('canvas', { 'data-goal': k, 'aria-hidden': 'true' }), el('b', {}, GOALS[k].name), el('small', {}, no[k])); return b; });
   const pic = el('canvas', { class: 'draft', 'data-id': 'draft', 'aria-hidden': 'true' }), pots = el('div', { class: 'pots', role: 'group', 'aria-label': 'How many colours' }), name = el('input', { type: 'text', maxlength: 24, 'aria-label': 'What is it called?', autocomplete: 'off', spellcheck: 'false', oninput: () => { D.name = name.value; } }); name.value = D.name;
   const done = as => { const clean = { name: D.name.replace(/\s+/g, ' ').trim() || christen(save.made.map(l => l.name)), goal: D.goal, code, pots: D.goal === 'paint' ? D.pots : undefined }, was = as && find(as); if (!was && save.made.length >= SHELF) { sound.no(); return said(`the shelf is full. after ${SHELF} it takes no more.`); }
-    const L = was ? change(was, clean) : { id: fresh(), rev: 0, best: null, marks: 0, came: false, ...clean }; put(was ? save.made.map(l => l === was ? L : l) : [...save.made, L]); sheet.level = L.id; sound.win(); shelf({ at: L.id, say: 'there it stands. try it yourself.' }); };
-  const go = [press(old ? 'put it back on the shelf' : 'put it on the shelf', () => done(old?.id), { class: 'yes' }), ...old ? [press('make it another one', () => done(null))] : []];
+    const L = was ? change(was, clean) : { id: fresh(), rev: 0, best: null, marks: 0, came: false, ...clean }; put(shelve(was ? save.made.map(l => l === was ? L : l) : [...save.made, L])); /* changed into one that stands here already: then it is that one */ sheet.level = key(L); sound.win(); shelf({ at: sheet.level, say: 'there it stands. try it yourself.' }); };
+  const go = [press(old ? 'put it back on the shelf' : 'put it on the shelf', () => done(old && key(old)), { class: 'yes' }), ...old ? [press('make it another one', () => done(null))] : []];
   const look = () => { // what somebody gets to do, and whether it can be done at all
     const K = D.goal && know(D.goal, X(D.goal), D.pots); if (K?.pots) D.pots = K.pots; cards.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.goal === D.goal))); pots.hidden = D.goal !== 'paint'; go.forEach(b => { b.disabled = !K || K.truth === null; });
     pots.replaceChildren(sign('less', 'One colour fewer', () => { D.pots = Math.max(2, D.pots - 1); look(); }), el('b', {}, D.pots ? some(D.pots, 'colour') : ''), sign('more', 'One more colour', () => { D.pots = Math.min(POTS, D.pots + 1); look(); })); A.draft = { ...D, goal: D.goal ?? '' }; draw();

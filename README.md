@@ -68,7 +68,8 @@ it on their own shelf. The suitcase carries the shelf as well.
 
 **Take it with you.** Press the bottle, then the suitcase. Everything the dot remembers (rooms, drops, words, bells, stickers, clothes, levels of your own)
 fits in a link or in a small JSON file. Open it on another phone or laptop and carry on. Where somebody has been playing already, the two are
-laid on top of each other and nothing is lost.
+laid on top of each other and nothing is lost. (A level of your own that was changed on one of them is there twice then, the old one and the
+new one. Throw away the one you do not want.)
 
 And after the ending there is a hole in the map.
 
