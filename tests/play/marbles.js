@@ -1,0 +1,10 @@
+import { playWorld } from './lib.js';
+const wide = p => p.page.viewportSize().width, says = (p, re) => p.until(s => new RegExp(s).test(document.getElementById('say').textContent), re);
+await playWorld('marbles', {
+  async 1(p) { // a flag on the edge, then a finger that stays down until the hill is there
+    await p.tap((_, S) => S.nodes[0]); await says(p, 'now pour'); const q = await p.px((_, S, g) => ({ x: 0, y: -g.hh * .4 })); await p.page.mouse.move(q.x, q.y); await p.page.mouse.down(); await p.wait(2500); await p.shot(`marbles-1-${wide(p)}-pour`); await p.won(40000); await p.page.mouse.up(); await p.wait(600); },
+  async 2(p) { // all eight, the first one twice, some tapped and one drawn with a finger
+    const N = (_, S) => S.nodes, at = ([j, i], S) => S.nodes.find(n => n.j === j && n.i === i), go = async w => { let i = 0; for (let j = 0; j < 3; j++) { i += w[j]; await p.tap(at, [j + 1, i]); await p.wait(90); } await p.until(() => dot.world.won || dot.world.level.hint().length > 0); }; let said = says(p, 'are there others'); await go([0, 1, 0]); await said; said = says(p, 'you know that way'); await go([0, 1, 0]); await said; for (const w of [[1, 0, 0], [0, 0, 1], [1, 1, 0], [1, 1, 1], [0, 0, 0], [1, 0, 1]]) await go(w); await p.shot(`marbles-2-${wide(p)}-seven`); await go([0, 1, 1]); await p.wait(500); },
+  async 3(p) { // not before the two above; then row by row; then wipe
+    let said = says(p, 'first the two above'); const at = ([j, i], S) => S.nodes[j * (j + 1) / 2 + i]; await p.tap(at, [4, 2]); await said; for (const [j, i] of [[2, 1], [3, 1], [3, 2], [4, 1], [4, 2], [4, 3]]) { await p.tap(at, [j, i]); await p.wait(420); } await says(p, 'paint all the odd'); await p.shot(`marbles-3-${wide(p)}-paint`); for (let j = 0; j < 8; j++) await p.drag(at, ([j], S) => S.nodes[j * (j + 1) / 2 + j], [j, 0], Math.max(4, j * 5)); await p.shot(`marbles-3-${wide(p)}-odd`); await says(p, 'further away'); await p.wait(1500); await p.shot(`marbles-3-${wide(p)}-out`); await p.wait(1500); },
+});
