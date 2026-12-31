@@ -10,12 +10,12 @@ const KB = { n: 4, pos: [[-.12, -.86], [-.2, .02], [-.12, .88], [.78, .06]], edg
 // Shared rules: spend every line once. start: a dot, or null to let the player choose.
 // loop: where every dot is even you can only run dry at home, so nothing is lost: a loop has no beginning. Start it again at any
 // dot on it that still has lines to spare, and carry on. (That is the whole proof that such a walk exists, done by hand.)
-function trail(g, S, { start = null, loop = false, onStuck, onDone, onTurn } = {}) {
+export function trail(g, S, { start = null, loop = false, onStuck, onDone, onTurn } = {}) {
   const st = { spent: new Set(), tries: 0, start: null, legs: [], turning: 0, loop };
   const begin = n => { st.start = n; st.legs = []; S.putWalker(n); S.walker.y -= 60; g.sound.boing(); S.boop(n, 1.4); };
   const fade = e => { e.color = '#0b8379'; e.line = null; e.w = 5; e.dash = [2, 14]; e.slack = true; };
   const heal = e => { e.color = e.was ?? PAPER; e.line = undefined; e.w = e.w0 ?? 9; e.dash = undefined; e.slack = false; };
-  const live = st.live = n => (n ? S.around(n) : S.edges).filter(e => !st.spent.has(e));
+  const live = st.live = n => (n ? S.around(n).filter(e => !e.arrow || e.a === n) : S.edges).filter(e => !st.spent.has(e));
   S.edges.forEach(e => { e.was = e.color; e.w0 = e.w; });
   st.reset = () => { if (S.locked) return; S.edges.forEach(e => { heal(e); if (st.spent.has(e)) S.pluck(e, .8, true); }); st.spent.clear(); S.walker = null; S.nodes.forEach(n => { n.mood = 'calm'; }); if (start) begin(start); g.sound.boing(); };
   st.dry = () => loop && S.walker && !live(S.walkerAt).length && st.spent.size < S.edges.length;

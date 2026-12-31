@@ -28,7 +28,7 @@ export function scramble(M, want, seed) {
 }
 // A dot lying on a string slides off by itself. Says whether somebody is still right on top of one.
 function slideOff(S) { let tight = false; for (const n of S.nodes) if (!n.held && S.carry !== n) for (const e of S.edges) if (e.a !== n && e.b !== n) { const q = toSegment(n, e.a, e.b), R = n.r + 11; if (q.d < R) { const L = q.d || 1, k = (R - q.d) * 5; n.vx += (n.x - q.x || 1) / L * k; n.vy += (n.y - q.y) / L * k; if (q.d < 7) tight = true; } } return tight; }
-function untangle(g, S, flat, done) {
+export function untangle(g, S, flat, done) {
   const K = new Map(), st = { live: true, n: Infinity, home: false, calm: 0 }; S.on.drawEdge = twine(S);
   const look = () => G.crossings(S.graph(), S.nodes);
   st.update = dt => {
