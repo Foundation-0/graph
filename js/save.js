@@ -8,11 +8,13 @@ export function older(o) {
   return { ...o, done, bells: list(o.bells).map(b => { const [, id, k] = b.match(/^(\w+)-(\d+)$/) ?? []; return id ? `${id}-${shift(id, k - 1) + 1}` : b; }) };
 }
 // Levels of one's own (js/worlds/levels.js). They travel in links that anybody can write, so nothing is believed.
-export const SHELF = 60, PILE = 200; // SHELF: with so many on it, no new one is made or taken in. Two shelves laid together may hold more, because nobody's level is thrown away for that. PILE: no memory holds more, whoever wrote it
+export const SHELF = 60; // with so many on it, no new one is made or taken in. Two shelves laid together may hold more, and there is no number at which one is dropped: whatever is missing after the first two were laid together is missing when the third one comes. How heavy a memory can be says js/luggage.js
 // Which level it is: where it comes from, and what it asks. Once its drawing or its question is changed it is another one, also if it comes from the same place.
 export const key = L => [L.id, L.goal, L.pots ?? '', L.code].join('-');
+// The same, short enough for the address bar. Not its place on the shelf: that is another one on another machine, and after something was thrown away.
+export const tag = L => `${L.id}-${([...key(L)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0).toString(36)}`;
 const levels = x => { const had = new Set(), int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi; return (Array.isArray(x) ? x : []).filter(l => l && typeof l === 'object' && /^[a-z0-9]{4,16}$/.test(l.id) && /^[a-z]{2,12}$/.test(l.goal) && typeof l.code === 'string' && /^[0-9a-v]{4,2000}$/.test(l.code))
-  .map(l => { const won = int(l.marks, 0, 7) && !!(l.marks & 1); /* what it took belongs to a level that is solved */ return { id: l.id, name: (typeof l.name === 'string' ? l.name : '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 24), goal: l.goal, code: l.code, ...int(l.pots, 2, 6) ? { pots: l.pots } : {}, rev: int(l.rev, 0, 1e6) ? l.rev : 0, best: won && int(l.best, 0, 1e6) ? l.best : null, marks: won ? l.marks : 0, came: l.came === true }; }).filter(l => !had.has(key(l)) && had.add(key(l))).slice(0, PILE); };
+  .map(l => { const won = int(l.marks, 0, 7) && !!(l.marks & 1); /* what it took belongs to a level that is solved */ return { id: l.id, name: (typeof l.name === 'string' ? l.name : '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 24), goal: l.goal, code: l.code, ...int(l.pots, 2, 6) ? { pots: l.pots } : {}, rev: int(l.rev, 0, 1e6) ? l.rev : 0, best: won && int(l.best, 0, 1e6) ? l.best : null, marks: won ? l.marks : 0, came: l.came === true }; }).filter(l => !had.has(key(l)) && had.add(key(l))); };
 const real = o => Object.entries(o ?? {}).filter(([k, v]) => k !== 'mine' && Array.isArray(v)); // “mine” is only borrowed while somebody plays their own levels (js/made.js)
 // Anything may be in there: keep only what makes sense, in the shape it has today. Also for what somebody carried here from elsewhere (js/luggage.js).
 export function tidy(old) {

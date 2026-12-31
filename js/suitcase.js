@@ -5,7 +5,7 @@ import { TAU, ease, clamp } from './util.js';
 import { INK, PAPER, blob, print, rope } from './ink.js';
 import { hero } from './critter.js';
 import { save, before, stay, swap } from './save.js';
-import { TAKE, anything, blank, instead, merge, pack, rooms, toFile, unpack, weigh } from './luggage.js';
+import { TAKE, anything, blank, instead, light, merge, pack, rooms, toFile, unpack, weigh } from './luggage.js';
 import { passFile, passLink, picker } from './handover.js';
 import { ink as inkOf } from './score.js';
 import { STICKERS } from './stickers.js';
@@ -32,7 +32,7 @@ export async function open({ came = null, from = document.activeElement, oops = 
   const button = (into, name, fn, cls = '') => { const b = make('button', cls, name); b.onclick = () => { sound.unlock(); sound.tick(); fn(b); }; into.append(b); return b; }, said = str => { note.textContent = str; note.classList.remove('in'); void note.offsetWidth; note.classList.add('in'); };
   const go = next => { if (!swap(next)) { sound.no(); return said('this browser does not let me remember anything. nothing was changed.'); } me.shut = performance.now(); history.replaceState(null, '', '#map'); setTimeout(() => A === me && said('it is taking a while. if you close this, everything stays as it was.'), 4e3); try { location.reload(); } catch { /* then it is said above */ } };
   if (came) {
-    const empty = blank(save); h.textContent = 'somebody has arrived with a suitcase.'; button(row, empty ? 'unpack it here' : 'add it to what is here', () => go(merge(save, came)), 'yes'); if (!empty) button(row, 'use it instead', () => go(instead(save, came)));
+    const empty = blank(save); h.textContent = 'somebody has arrived with a suitcase.'; button(row, empty ? 'unpack it here' : 'add it to what is here', () => { let both; try { both = light(merge(save, came)); } catch { sound.no(); return said('that would be too heavy to ever be carried again. nothing was changed.'); } go(both); }, 'yes'); if (!empty) button(row, 'use it instead', () => go(instead(save, came)));
     button(row, 'leave it closed', () => close()); if (!empty) low.append(make('p', '', 'adding loses nothing: whatever either of you did is done, and the better one counts.'));
   } else {
     h.textContent = 'take it with you.'; const full = !blank(save);

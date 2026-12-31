@@ -1,6 +1,6 @@
 // The dot's memory, packed for a journey: as a link, or as a file. And what happens when it is unpacked where somebody has been playing already.
 // No DOM in here, so that tests can import it.
-import { PILE, key, tidy } from './save.js';
+import { key, tidy } from './save.js';
 import { dayDrops } from './score.js';
 
 export const TAKE = '#take-', MOST = 1 << 20; // no memory is larger than this. Whatever comes out of a link was written by anybody
@@ -53,11 +53,11 @@ export async function anything(text) {
 }
 const least = (a, b) => a == null ? b ?? null : b == null ? a : Math.min(a, b); // 0 is a number like any other
 // Shelves of the same dot. The same level twice (see key in js/save.js): what was reached in it counts from both, and the later name.
-// If somebody changed it on one machine only, both of them stay, the old one and the new one. A memory may come from anybody, and whatever it says about which level grew out of which, nobody's level is dropped because of that. It also makes no difference who meets whom first.
+// If somebody changed it on one machine only, both of them stay, the old one and the new one. A memory may come from anybody, and whatever it says about which level grew out of which, nobody's level is dropped because of that, nor because there are many. It also makes no difference who meets whom first. Only the order on the shelf does: whatever stood there stays where it is, and the others come after it.
 const won = L => L.marks & 1 ? L : { best: null, marks: 0 }, later = (a, b) => a.rev === b.rev ? a.name > b.name : a.rev > b.rev;
 export function shelve(...shelves) {
   const out = new Map(); for (const L of shelves.flat()) { const k = key(L), a = out.get(k); out.set(k, a ? { ...later(L, a) ? L : a, best: least(won(a).best, won(L).best), marks: won(a).marks | won(L).marks, came: a.came && L.came } : L); }
-  return [...out.values()].slice(0, PILE);
+  return [...out.values()];
 }
 // Levels from somebody else. Nothing that stands here is touched: one that was changed on its way comes as another one.
 export const welcome = (here, came) => { const had = new Set(here.map(key)); return came.filter(L => !had.has(key(L))); };
@@ -76,6 +76,8 @@ export function merge(here, came) {
     tally: Object.fromEntries([...Object.entries(A.tally), ...Object.entries(B.tally)].map(([k]) => [k, Math.max(A.tally[k] ?? 0, B.tally[k] ?? 0)])),
     look: { ...A.look, ...worn, off: B.look.off.length ? B.look.off : A.look.off }, day: late, fell: A.fell || B.fell, woken: A.woken || B.woken, met: A.met || B.met, at: Object.keys(B.done).length ? B.at : A.at };
 }
+// Each of the two may be light enough, and both together too heavy. Then nobody could ever take them along again, so it is better to say so before.
+export const light = s => { weigh(new TextEncoder().encode(JSON.stringify(slim(s))).length); return s; };
 export const instead = (here, came) => ({ ...tidy(came), muted: here.muted, open: here.open });
 export const rooms = s => Object.entries(s.done).reduce((n, [id, v]) => id === 'day' || id === 'mine' ? n : n + v.filter(Boolean).length, 0);
 export const blank = s => !rooms(s) && !s.days.length && !s.stickers.length && !s.words.length && !s.made.length;
