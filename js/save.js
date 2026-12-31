@@ -7,19 +7,24 @@ export function older(o) {
   const done = Object.fromEntries(Object.entries(o.done ?? {}).map(([id, v]) => { if (!Array.isArray(v)) return [id, v]; const out = []; v.forEach((x, i) => { out[shift(id, i)] = x; }); return [id, [...out]]; }));
   return { ...o, done, bells: list(o.bells).map(b => { const [, id, k] = b.match(/^(\w+)-(\d+)$/) ?? []; return id ? `${id}-${shift(id, k - 1) + 1}` : b; }) };
 }
+// Levels of one's own (js/worlds/levels.js). They travel in links that anybody can write, so nothing is believed.
+const levels = x => { const had = new Set(), int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi; return (Array.isArray(x) ? x : []).filter(l => l && typeof l === 'object' && /^[a-z0-9]{4,16}$/.test(l.id) && /^[a-z]{2,12}$/.test(l.goal) && typeof l.code === 'string' && /^[0-9a-v]{4,2000}$/.test(l.code) && !had.has(l.id) && had.add(l.id)).slice(0, 200)
+  .map(l => ({ id: l.id, name: (typeof l.name === 'string' ? l.name : '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 24), goal: l.goal, code: l.code, ...int(l.pots, 2, 6) ? { pots: l.pots } : {}, rev: int(l.rev, 0, 1e6) ? l.rev : 0, best: int(l.best, 1, 1e6) ? l.best : null, marks: int(l.marks, 0, 7) ? l.marks : 0, came: l.came === true })); };
+const real = o => Object.entries(o ?? {}).filter(([k, v]) => k !== 'mine' && Array.isArray(v)); // “mine” is only borrowed while somebody plays their own levels (js/made.js)
 // Anything may be in there: keep only what makes sense, in the shape it has today. Also for what somebody carried here from elsewhere (js/luggage.js).
 export function tidy(old) {
   old = old && typeof old === 'object' ? old : {}; if (!(Number(old.v) >= 2)) old = older(old); // a 2 is a 2, also when somebody wrote "2"
   return {
   v: 2, // rooms as numbered since the late ones came
-  done: Object.fromEntries(Object.entries(old.done ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(x => x === true)])),
+  done: Object.fromEntries(real(old.done).map(([k, v]) => [k, v.map(x => x === true)])),
   // 1 found the way, 2 nobody showed it, 4 in few touches. A bitmask per room (js/score.js)
-  marks: Object.fromEntries(Object.entries(old.marks ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(x => x & 7)])),
-  best: Object.fromEntries(Object.entries(old.best ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(x => x > 0 ? x : null)])), // fewest touches
+  marks: Object.fromEntries(real(old.marks).map(([k, v]) => [k, v.map(x => x & 7)])),
+  best: Object.fromEntries(real(old.best).map(([k, v]) => [k, v.map(x => x > 0 ? x : null)])), // fewest touches
   stickers: list(old.stickers), seen: list(old.seen), trod: list(old.trod), far: list(old.far), days: list(old.days), // seen: presents already unwrapped. trod: lines of the map the dot has walked. far: odd things met under the paper. days: 'yyyy-mm-dd:drops'
   tally: Object.fromEntries(Object.entries(old.tally ?? {}).filter(([, v]) => Number.isFinite(v))), // small counts: steps, owls, ...
   look: { who: 'dot', hat: 'none', nose: 'none', hand: 'none', trail: 'none', paper: 'plain', voice: 'wood', pen: 'ink', pet: null, ...(old.look && typeof old.look === 'object' ? old.look : {}), off: list(old.look?.off) }, // what the dot looks like. off: presents left at home
   day: typeof old.day === 'string' ? old.day : null, fell: old.fell === true, woken: old.woken === true, // has been under the paper; has seen the end of it
+  made: levels(old.made),
   words: list(old.words), bells: list(old.bells), woke: list(old.woke), muted: old.muted === true, open: old.open === true, met: old.met === true, at: typeof old.at === 'string' ? old.at : 'dot',
   };
 }

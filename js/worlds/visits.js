@@ -12,7 +12,7 @@ const at = (a, i) => a[a.length + i], commas = n => String(n).replace(/\B(?=(\d{
 // ── drawing the town
 function envelope(c, x, y, w, rot = 0, seal = '#ff5136') { const h = w * .66; c.save(); c.translate(x, y); c.rotate(rot); print(c, new Path2D(`M${-w / 2} ${-h / 2}H${w / 2}V${h / 2}H${-w / 2}Z`), { fill: PAPER, lw: clamp(w * .09, 2, 5), off: 0 }); c.stroke(new Path2D(`M${-w / 2} ${-h / 2}L0 ${h * .12}L${w / 2} ${-h / 2}`)); c.fillStyle = seal; c.beginPath(); c.arc(0, h * .1, w * .1, 0, TAU); c.fill(); c.restore(); }
 // A house has eyes for windows. Asleep means: letter delivered.
-function house(c, n, t, look) {
+export function house(c, n, t, look) {
   const r = n.r, k = n.seed % 3, got = n.got, sway = n.shakeT > 0 ? Math.sin(n.shakeT * 60) * n.shakeT * 26 : 0, wall = got ? mix(n.color, DARK, .45) : n.color, roof = got ? '#7d1a13' : [BLUE, INK, BLUE][k];
   c.save(); c.translate(n.x + sway, n.y - n.hop); c.scale(1 + n.squash, 1 - n.squash); const lw = clamp(r * .11, 2, 4.5);
   print(c, new Path2D(`M${r * .34} ${-r * .5}V${-r * 1.12}H${r * .62}V${-r * .3}`), { fill: wall, lw, off: 0 });
@@ -24,7 +24,7 @@ function house(c, n, t, look) {
   return true;
 }
 // ── the rule: never to a dot you have been to, except straight back, which undoes.
-function round(g, S, { start = null, loop = false, spend, onDone, onDead, onStep } = {}) {
+export function round(g, S, { start = null, loop = false, spend, onDone, onDead, onStep } = {}) {
   const st = { path: [], used: [], dead: 0, over: false }, N = () => S.nodes.length;
   const paint = () => { S.nodes.forEach(n => { n.got = st.path.includes(n); n.here = n === at(st.path, -1); n.mood = n.here ? 'happy' : n.got ? 'sleep' : 'calm'; }); S.edges.forEach(e => { const on = st.used.includes(e); e.on = on; e.color = on ? GOLD : e.was ?? PAPER; e.w = on ? (e.w1 ?? 13) : (e.w0 ?? 7); if (e.shy) e.hidden = !on; }); };
   const ok = to => at(st.path, -2) === to || !st.path.includes(to) || (loop && to === st.path[0] && st.path.length === N());

@@ -10,6 +10,7 @@ import { CSS, FACES, HUES, ICON, ORDER, el, fit, fmt, mini } from './playground-
 import { ATLAS, LINKS } from './index.js';
 import { g } from '../game.js';
 import { tell } from '../feats.js';
+import * as made from '../made.js';
 
 const $ = id => document.getElementById(id), KEY = 'a-dot-went-for-a-walk/playground', MOST = 120, LINE = '#ffd400';
 const pal = { ground: '#fffdf6', shade: ['#f3ecdc', '#fff6d6', '#ffeef3'], hues: HUES };
@@ -36,7 +37,7 @@ const scene = {
   // The paper is whatever the buttons leave free. We borrow the engine's own frame so that everything (words, sparks, hands) agrees.
   layout(first) {
     const W = innerWidth, H = innerHeight, r = id => $(id).getBoundingClientRect(), side = r('pg-tools'), column = side.height > side.width, face = r('pg-face'), song = $('pg-song'), low = H < 500;
-    const top = Math.max(r('pg-top').bottom, song.hidden || column ? 0 : r('pg-song').bottom) + (low ? 2 : 8), foot = H - face.top + (low ? 2 : 6), bot = foot + (low ? 8 : 50), left = column ? side.right + 6 : 6, right = 8, pw = W - left - right, ph = H - top - bot, ow = g.hw, oh = g.hh;
+    const top = Math.max(r('pg-top').bottom, r('pg-make').bottom, song.hidden || column ? 0 : r('pg-song').bottom) + (low ? 2 : 8), foot = H - face.top + (low ? 2 : 6), bot = foot + (low ? 8 : 50), left = column ? side.right + 6 : 6, right = 8, pw = W - left - right, ph = H - top - bot, ow = g.hw, oh = g.hh;
     g.s = clamp(Math.min(pw, ph) / 700, .3, 1.6); g.ox = left + pw / 2; g.oy = top + ph / 2; g.hw = pw / g.s / 2; g.hh = ph / g.s / 2; g.full = { x: -g.ox / g.s, y: -g.oy / g.s, w: W / g.s, h: H / g.s }; $('foot').style.setProperty('--pg-foot', `${foot}px`); if (!first) this.S?.resize(ow, oh, g.hw, g.hh); this.squares = null;
   },
   resize() { if (!this.live || !this.S) return; this.layout(); this.keepIn(); },
@@ -48,7 +49,8 @@ const scene = {
     this.faces = ORDER.map(id => { const cv = el('canvas'), e = el('button', { type: 'button', id: 'pg-f-' + id, 'aria-pressed': 'false', onclick: () => { g.sound.unlock(); this.perform(id); } }, cv); e.addEventListener('animationend', () => e.classList.remove('pop')); return { id, cv, e }; });
     const speed = el('input', { type: 'range', id: 'pg-speed', min: 50, max: 200, value: this.song.bpm, 'aria-label': 'Tempo' }); speed.oninput = () => { this.song.bpm = +speed.value; }; const icon = k => { const s = el('span', { html: ICON[k] }).firstChild; return s; };
     this.band = el('canvas', { role: 'img', 'aria-label': 'Walkers' }); const song = el('div', { id: 'pg-song', role: 'group', 'aria-label': 'The tune' }, icon('snail'), speed, icon('hare'), el('button', { type: 'button', 'aria-label': 'One walker fewer', html: ICON.less, onclick: () => this.crowd(-1) }), this.band, el('button', { type: 'button', 'aria-label': 'One more walker', html: ICON.more, onclick: () => this.crowd(1) })); song.hidden = true;
-    this.ui = el('div', { id: 'pg' }, el('style', { html: CSS }), top, el('div', { id: 'pg-face', role: 'group', 'aria-label': 'What this graph is' }, ...this.faces.map(f => f.e)), tools, song); document.body.append(this.ui);
+    const land = el('div', { id: 'pg-make' }, el('button', { type: 'button', id: 'pg-level', html: ICON.flag, onclick: () => { g.sound.unlock(); g.sound.tick(); this.pause(); made.make(this.pack()); } }, 'make it a level'), el('button', { type: 'button', id: 'pg-mine', html: ICON.shelf, onclick: () => { g.sound.unlock(); g.sound.tick(); made.shelf(); } }, 'your levels'));
+    this.ui = el('div', { id: 'pg' }, el('style', { html: CSS }), land, top, el('div', { id: 'pg-face', role: 'group', 'aria-label': 'What this graph is' }, ...this.faces.map(f => f.e)), tools, song); document.body.append(this.ui);
   },
   setTool(t) { const S = this.S; this.tool = t; for (const k of ['pencil', 'hand', 'scissors']) $('pg-' + k).setAttribute('aria-pressed', String(k === t)); Object.assign(S.opts, { link: t === 'pencil', birth: t === 'pencil', cut: t === 'scissors', move: t === 'hand' }); S.sel = null; if (S.carry) S.key('Enter'); S.on.tap = t === 'scissors' ? n => this.pluckOut(n) : undefined; S.on.tapEdge = t === 'pencil' ? e => this.turn(e) : undefined; $('c').style.cursor = { pencil: 'crosshair', hand: 'grab', scissors: 'cell' }[t]; },
   // ── the rules of the paper
@@ -102,7 +104,10 @@ const scene = {
     const S = this.S, P = X.pos, xs = P.map(p => p[0]), ys = P.map(p => p[1]), w = Math.max(.3, Math.max(...xs) - Math.min(...xs)), h = Math.max(.3, Math.max(...ys) - Math.min(...ys)), mx = (Math.max(...xs) + Math.min(...xs)) / 2, my = (Math.max(...ys) + Math.min(...ys)) / 2, turn = !at && g.tall && w > h * 1.2 && !X.up, r = 31, W = (at ? at.k : g.hw - 14) * 2 - r * 2, H = (at ? at.k : g.hh - 14) * 2 - r * 2, kx = W / (turn ? h : w), ky = H / (turn ? w : h), k = Math.min(kx, ky, 420), sx = Math.min(kx, k * 1.3), sy = Math.min(ky, k * 1.3), rnd = rng(seed ?? X.n);
     const N = P.map(([x, y], i) => { let u = x - mx, v = y - my; if (turn) [u, v] = [-v, u]; return this.dot({ ...g.inside({ x: u * sx + (at?.x ?? 0), y: v * sy + (at?.y ?? 0) }), seed: 1 + (Math.floor(rnd() * 12) * 5 + (i * 2 + Math.floor(rnd() * 2))) % 63 }); }); this.wave(N, X.edges, slow); this.keepIn();
   },
-  wipe() { const S = this.S; if (!S.nodes.length) return; this.endAct(); this.tumble(S.nodes); S.nodes = []; S.edges = []; S.sel = null; this.last = null; g.sound.whoosh(.4); this.commit(); },
+  // A drawing from the shelf of levels. What was here can be had back with undo.
+  bring(code) { const D = M.decode(code), S = this.S; if (!D) return; this.endAct(); this.tumble(S.nodes); S.nodes = []; S.edges = []; S.sel = this.last = null; this.unpack(D); this.own = false; this.commit(); this.resize1(); g.sound.chord([0, 2, 4, 7], .05, .18); },
+  pause() { this.close(); this.endAct(); if (this.song.on) this.sing(false); this.keep(); },
+  wipe() { made.forget(); const S = this.S; if (!S.nodes.length) return; this.endAct(); this.tumble(S.nodes); S.nodes = []; S.edges = []; S.sel = null; this.last = null; g.sound.whoosh(.4); this.commit(); },
   take(name, at) { const X = SHELF[name](name === 'random' ? 1 + Math.floor(Math.random() * 1e6) : undefined), S = this.S; if (name === 'binary tree') X.up = true; this.endAct(); if (at && S.nodes.length + X.n > MOST) return void this.full(); if (!at && S.nodes.length) { this.tumble(S.nodes); S.nodes = []; S.edges = []; S.sel = null; } this.lay(X, { at }); this.last = null; this.own = false; this.commit(); g.sound.chord([0, 2, 4, 7], .05, .18); },
   // ── what is known. Worked out a few milliseconds at a time.
   graph() { const S = this.S, ix = new Map(S.nodes.map((n, i) => [n, i])); return { n: S.nodes.length, edges: S.edges.map(e => [ix.get(e.a), ix.get(e.b)]), dir: S.edges.map(e => !!e.arrow) }; },
@@ -135,7 +140,7 @@ const scene = {
   // ── spells
   shake() { const S = this.S; this.close(); if (!S.nodes.length) return; this.endAct(); this.seed = (this.seed ?? 0) + 1; const P = M.relax(this.graph(), g.hw * 2 - 30, g.hh * 2 - 30, { seed: this.seed, pad: this.size() * 2.4 }); g.sound.boing(); g.sound.noise(.35, 900, .2, 300); S.nodes.forEach((n, i) => { n.vx += (Math.random() - .5) * 2600; n.vy += (Math.random() - .5) * 2600; n.mood = 'dizzy'; g.after(.12 + Math.random() * .1, () => { n.hx = P[i].x; n.hy = P[i].y; n.sv += 4; }); });
     const now = S.nodes.length, id = this.shaking = {}; g.after(.26, () => { if (this.shaking === id && S.nodes.length === now) { this.keepIn(); this.commit(true); } }); g.after(1.1, () => S.nodes.forEach(n => { if (n.mood === 'dizzy') n.mood = 'calm'; })); },
-  sing(on = !this.song.on) { const s = this.song; if (on && !this.S.nodes.length) { g.say('draw something first.'); this.hush(2); return; } this.close(); s.on = on; $('pg-sing').setAttribute('aria-pressed', String(on)); const wide = $('pg-song').hidden === on; $('pg-song').hidden = !on; s.band = []; if (on) { s.beat = 0; s.at = g.t + .15; this.crowd(0); g.say('they walk. it sings.'); this.hush(2.6); } if (wide) this.resize(); },
+  sing(on = !this.song.on) { const s = this.song; if (on && !this.S.nodes.length) { g.say('draw something first.'); this.hush(2); return; } this.close(); s.on = on; $('pg-sing').setAttribute('aria-pressed', String(on)); const wide = $('pg-song').hidden === on; $('pg-song').hidden = !on; $('pg-make').hidden = on; s.band = []; if (on) { s.beat = 0; s.at = g.t + .15; this.crowd(0); g.say('they walk. it sings.'); this.hush(2.6); } if (wide) this.resize(); },
   crowd(d) { const s = this.song, N = this.S.nodes; g.sound.unlock(); if (d) g.sound.pop(s.size); s.size = clamp(s.size + d, 1, VOICES.length); s.band.length = Math.min(s.band.length, s.size); while (s.band.length < s.size && N.length) { const v = s.band.length, busy = new Set(s.band.map(w => w.at)); let n = this.last && !busy.has(this.last) && d ? this.last : null; for (let k = 0; !n || (k < 8 && busy.has(n)); k++) n = N[Math.floor(Math.random() * N.length)]; s.band.push({ v, at: n, on: n, to: n, t0: g.t, t1: g.t, face: 1 }); } this.band?.setAttribute('aria-label', `${s.size} walkers`); },
   // Height is pitch: a dot always plays its own note, higher up the page is higher.
   pitch(n) { return Math.round(lerp(11, 0, clamp((n.hy + g.hh) / (2 * g.hh)))); },

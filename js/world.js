@@ -36,7 +36,7 @@ export const world = {
   room(i, hello) {
     const { w } = this; g.clear(); if (i !== this.i || this.won) { this.help = false; this.came = g.t; this.tries = 0; this.last = null; } /* beginning again is not a way to forget the hand, unless it is solved already */ this.i = i; this.touches = 0; this.since = g.t; tally(null); this.won = this.ringing = g.rush = false; this.next = null; g.setPal(w.pal); sound.scale = w.scale ?? [0, 2, 4, 7, 9]; sound.root = w.root ?? 50; g.seed = i * 31 + w.id.length * 7;
     $('b-next').hidden = $('b-nope').hidden = true; g.say(''); g.stage = null; this.level = null;
-    const L = w.rooms[i](g) ?? {}; this.level = L; $('b-nope').hidden = !L.nope; $('b-hint').hidden = !L.hint; this.lock(); this.pips(); why.enter(w, i, { solved: roomDone(w.id, i), bell: !!L.nope }); url(`#${w.id}-${i + 1}`);
+    const L = w.rooms[i](g) ?? {}; this.level = L; $('b-nope').hidden = !L.nope; $('b-hint').hidden = !L.hint; this.lock(); this.pips(); why.enter(w, i, { solved: roomDone(w.id, i), bell: !!L.nope }); url(w.hash ?? `#${w.id}-${i + 1}`);
     if (hello) g.shout(w.name, { sec: 1 });
   },
   pips() { const { w, i } = this; $('pips').replaceChildren(...w.rooms.map((_, k) => { const b = document.createElement('button'), done = roomDone(w.id, k); b.className = done ? marksOf(save, w.id, k) === 7 ? 'done full' : 'done' : ''; if (k === i) b.setAttribute('aria-current', 'step'); b.disabled = !(done || k === i || w.free || save.open || (k && roomDone(w.id, k - 1))); b.setAttribute('aria-label', `Room ${k + 1}${done ? ', solved' : ''}`); b.onclick = () => g.iris(0, 0, w.pal.ground, () => this.room(k)); return b; })); },
@@ -47,7 +47,7 @@ export const world = {
       secs: g.t - this.since, stayed: g.t - this.came, fresh, pair: together() }; this.pips(); w.won?.(marksOf(save, w.id, i));
     if (w.guest); else if (this.help) { save.tally.streak = 0; keep(); } else if (fresh & OWN) count('streak');
     if (!was && worldDone(w)) { this.due = true; if (w.pet) { save.look.pet = w.id; keep(); } } // a present is due: also to those who press again first
-    g.after(quiet ? .4 : 1, () => !g.layer && this.next && !w.home && tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i] })); if (!w.guest) tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment
+    g.after(quiet ? .4 : 1, () => !g.layer && this.next && (!w.home || w.drops) && tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i] })); if (!w.guest) tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment
     if (say) g.say(say); why.solved(); $('b-nope').hidden = true; if (!quiet) { sound.win(); g.stage?.cheer(); g.party(); }
     this.next = () => {
       this.next = null; g.ghost(null); $('b-next').hidden = true; const list = words.map(id => w.words.find(x => x.id === id)).filter(Boolean);

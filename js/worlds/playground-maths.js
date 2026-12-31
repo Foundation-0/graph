@@ -207,14 +207,15 @@ export function smallestLoop(g) {
   return best;
 }
 // Cross every line once, arrows only forwards. {walk: {dots, lines}} or {bad: the dots that spoil it, why: 'odd' | 'apart' | 'arrows'}
-export function oneStroke(g) {
+// from: only walks that begin there, if it makes a difference where one begins.
+export function oneStroke(g, from) {
   const deg = G.degrees(g), odd = deg.map((d, i) => d % 2 ? i : -1).filter(i => i >= 0), e = G.euler(g);
   if (!g.edges.length) return { bad: [], why: 'none' };
   if (odd.length > 2) return { bad: odd, why: 'odd' };
-  if (!e.path) return { bad: [], why: 'apart' };
-  if (!g.dir?.some(Boolean)) return { walk: G.eulerWalk(g), home: !odd.length };
+  if (!e.path) return { bad: [], why: 'apart' }; if (odd.length && from !== undefined && !odd.includes(from)) return { bad: odd, why: 'odd' };
+  if (!g.dir?.some(Boolean)) return { walk: G.eulerWalk(g, odd.includes(from) ? from : undefined), home: !odd.length };
   let worst = [];
-  for (const [s, t] of odd.length ? [odd, [odd[1], odd[0]]] : [[-1, -1]]) { // face the free lines so that everywhere as many leave as arrive
+  for (const [s, t] of odd.length ? [odd, [odd[1], odd[0]]].filter(p => from === undefined || p[0] === from) : [[-1, -1]]) { // face the free lines so that everywhere as many leave as arrive
     const E = g.edges.map(([a, b]) => [a, b]), out = Array(g.n).fill(0); for (const [a, b] of E) { out[a]++; out[b]--; } if (s >= 0) { out[s]--; out[t]++; }
     for (;;) { const v = out.findIndex(x => x > 0); if (v < 0) break; const prev = new Map([[v, null]]), q = [v]; let end = -1; for (let k = 0; k < q.length && end < 0; k++) E.forEach(([a, b], i) => { if (end < 0 && a === q[k] && !g.dir[i] && !prev.has(b)) { prev.set(b, i); q.push(b); if (out[b] < 0) end = b; } }); if (end < 0) break; let z = end; while (prev.get(z) !== null) { const i = prev.get(z); z = E[i][0]; E[i].reverse(); } out[v] -= 2; out[end] += 2; }
     if (out.some(Boolean)) { worst = out.map((x, i) => x ? i : -1).filter(i => i >= 0); continue; }

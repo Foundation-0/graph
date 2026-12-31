@@ -6,11 +6,11 @@ import * as G from '../graph.js';
 import { Arms, clasp, fill, glove } from './hands-arms.js';
 
 const pal = { ground: '#ff5fa2', shade: ['#ff4f98', '#ff72ae', '#fa5499'], hues: ['#ffd400', '#3f52ff', '#fffdf6', '#19cfa5', '#ff7a3d'] };
-const SKIN = ['#ffd400', '#5b86ff', '#19cfa5', '#fffdf6', '#a56bff', '#ff7a3d', '#7ed9ff', '#c6f135'];
+export const SKIN = ['#ffd400', '#5b86ff', '#19cfa5', '#fffdf6', '#a56bff', '#ff7a3d', '#7ed9ff', '#c6f135'];
 const centre = id => { const b = document.getElementById(id).getBoundingClientRect(); return { clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 }; };
 
 // A room where everybody has a fixed number of hands. Tells you when all are held, or when nothing more can be.
-function party(g, S, A, { onFull, onStuck } = {}) {
+export function party(g, S, A, { onFull, onStuck } = {}) {
   const st = { stuck: 0 }, need = () => S.nodes.map(n => A.free(n).length), has = () => S.graph().edges;
   st.look = () => { S.nodes.forEach(n => { if (n.mood !== 'wow') n.mood = A.free(n).length || !A.of(n).length ? 'calm' : 'happy'; }); };
   st.can = () => { const d = need(), N = S.nodes; return G.pairs(N.length).filter(([a, b]) => d[a] && d[b] && !S.linked(N[a], N[b])); };
@@ -23,9 +23,9 @@ function party(g, S, A, { onFull, onStuck } = {}) {
   };
   return st;
 }
-const hooks = (A, o = {}) => ({ ...o, update(dt) { A.update(dt); o.update?.(dt); }, under(c, t) { o.under?.(c, t); A.under(c); }, over(c, t) { A.over(c); o.over?.(c, t); } });
+export const hooks = (A, o = {}) => ({ ...o, update(dt) { A.update(dt); o.update?.(dt); }, under(c, t) { o.under?.(c, t); A.under(c); }, over(c, t) { A.over(c); o.over?.(c, t); } });
 // Bellies show how many hands are held.
-const count = (g, S) => S.nodes.forEach((n, i) => g.after(.25 + i * .13, () => { n.glyph = S.degree(n); S.boop(n, 1.5); g.sound.note(n.glyph * 2, .25); }));
+export const count = (g, S) => S.nodes.forEach((n, i) => g.after(.25 + i * .13, () => { n.glyph = S.degree(n); S.boop(n, 1.5); g.sound.note(n.glyph * 2, .25); }));
 
 // The proof. Every glove leaves its arm and lines up in twos; somebody is left over. st.row describes what is drawn.
 async function parade(g, S, A, st, { quick = 1, y = 0, line } = {}) {

@@ -89,11 +89,18 @@ Run `SHOTS=/some/dir JOBS=1 ROOM=3 node tests/play/<id>.js`, and **look at the p
 - `js/save.js` is all there is. Something new to remember goes into `tidy()`, which also decides what makes sense when it is read back.
 - The same memory travels in the suitcase (`js/luggage.js`). Tell `merge()` what happens when two memories meet: it must lose nothing, and doing it twice must change nothing.
 
+## Levels of one's own
+
+- A level is a drawing (`encode()` in `playground-maths.js`) and a goal. The goals are in `js/worlds/levels.js`: what is asked, why it is so, which drawings suit it (`unfit`), whether it can be done (`know`), how few touches are neat (`par`). A goal has the name of the world it comes from, and wears its colours.
+- To add one: an entry in `GOALS`, its cases in `unfit`, `know` and `par`, and a room in `js/worlds/level-rooms.js` that returns what every room returns. If it can be impossible, also a `PROOF`; then the bell hangs in all of its rooms, also where it can be done. `tests/levelrooms.test.js` follows the hand through every goal.
+- They live in `save.made`. Links and files can be written by anybody: `tidy()` lets in only what makes sense, and a name is only ever set as text, never as HTML.
+- `js/made.js` plays a level as a world with one room. What was reached in it is lent to the engine as `mine`, which is never written down, and goes back into the level when it is won.
+
 ## Between the worlds
 
 - **The map** (`js/map.js`) fits itself to the screen: `at` in `worlds/index.js` is all a world needs. A world opens when a neighbour has two rooms done, and wakes up in front of the player the next time the map is seen.
 - **The finale** (`js/finale.js`) begins by itself once every world is done, and the eye on the map plays it again. It flies out of the first dot's eye until only that dot is left, alone, as in room one. Then it is the player's move.
-- **Addresses:** `#walk-3`, `#map`, `#playground`. A world opened from the map sits on top of it in the browser's history, so Back goes to the map.
+- **Addresses:** `#walk-3`, `#map`, `#playground`, `#mine` (the shelf), `#mine-2`. `#take-…` and `#level-…` carry something, and are taken out of the address at once. A world opened from the map sits on top of it in the browser's history, so Back goes to the map.
 
 ## Under the paper
 
