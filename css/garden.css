@@ -1,0 +1,13 @@
+/* The garden: questions grow where they lead to (js/garden/map.js) */
+#asks { position: fixed; inset: 0; pointer-events: none; }
+#asks > button { position: absolute; pointer-events: auto; translate: -50% -50%; animation: sprout .45s cubic-bezier(.2, 1.7, .5, 1) backwards; animation-delay: calc(.35s + var(--k) * .12s); }
+@keyframes sprout { from { transform: scale(0) rotate(-9deg); } }
+.ask { width: max-content; max-width: min(236px, 50vw); padding: 9px 17px 11px; border: 3px solid var(--ink); border-radius: 26px 22px 28px 20px / 22px 28px 20px 26px; background: var(--paper); box-shadow: 4px 4px 0 var(--ink); color: var(--ink); font: inherit; font-size: clamp(17px, 1.6vw, 21px); line-height: 1.15; font-weight: 700; text-wrap: balance; cursor: pointer; transition: transform .12s; }
+.ask:nth-child(2n) { rotate: 1.2deg; } .ask:nth-child(2n+1) { rotate: -1deg; }
+.ask:hover, .ask:focus-visible { background: var(--hot); transform: scale(1.05); }
+.ask:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.ask.been { background: #e9f3dc; } .ask.been:hover, .ask.been:focus-visible { background: var(--hot); }
+.ask.far { padding-left: 50px; } .ask.far svg { position: absolute; left: 10px; top: 50%; width: 34px; height: 34px; margin-top: -17px; fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; } .ask.far circle { fill: var(--ink); stroke: none; }
+/* the ladder out of the dark, when there is something to go up for */
+#b-up.leaf { background: #a9dcb4; animation: come 1.6s ease-in-out infinite; }
+#asks .replay { width: 46px; height: 46px; padding: 6px; }
