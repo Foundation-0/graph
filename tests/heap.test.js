@@ -2,6 +2,7 @@
 import { enter, finger, g, run, said, size, world } from './page.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { save } from '../js/save.js';
 import marbles from '../js/garden/marbles.js';
 
 marbles.id = 'marbles'; marbles.garden = true;
@@ -22,6 +23,17 @@ const tidyHeap = (L, name) => { const { st } = L, r = st.r; let seen = 0; for (l
 for (const [w, h] of [[1280, 800], [390, 844], [844, 390]]) test(`pour: however many land in one box, they stay in it, at ${w} by ${h}`, async () => {
   size(w, h); for (const [name, random] of [['all to the left', () => .1], ['all to the right', () => .9], ...[1, 5056, 15507, 17991].map(s => [`seed ${s}`, dice(s)])]) { const st = await pour(random), L = world.level; assert(world.won, name); await run(2); assert.equal(tidyHeap(L, name), st.n); assert(L.size() > 4, `${name}: ${L.size()} is too small to see`); }
   const L = world.level, turned = [h, w]; Math.random = () => .1; try { finger.down({ x: 0, y: -40 }); await run(8); finger.up({ x: 0, y: -40 }); } finally { Math.random = real; } await run(2); tidyHeap(L, 'forty more'); size(...turned); await run(1); tidyHeap(L, 'and the screen turned'); size(1280, 800);
+});
+// The same, frame by frame: also on the way to their places nobody is drawn outside of a box, or outside of the screen.
+const inside = (L, name) => { const { st } = L, r = st.r, F = g.full; for (let i = 0; i < 5; i++) { const B = L.box(i); for (const id of st.in[i]) { const p = st.at.get(id); assert(p.x - r >= B.left && p.x + r <= B.right && p.y - r >= B.top && p.y + r <= B.floor, `${name}: ${p.x | 0}, ${p.y | 0} is not in box ${i}`); assert(p.x - r >= F.x && p.x + r <= F.x + F.w && p.y - r >= F.y && p.y + r <= F.y + F.h, `${name}: ${p.x | 0}, ${p.y | 0} is off the screen`); } } }, frames = async (sec, f) => { for (let k = 0; k < sec * 60; k++) { await run(1 / 60); f(k); } };
+for (const [name, random] of [['all to the left', () => .1], ['all to the right', () => .9], ['seed 5056', dice(5056)]]) test(`pour: turning the screen puts nobody outside, not for a single frame: ${name}`, async () => {
+  size(1280, 800); try { const st = await pour(random), L = world.level; for (const [w, h] of [[390, 844], [844, 390], [1280, 800], [390, 844], [1280, 800]]) { size(w, h); inside(L, `${w} by ${h}, at once`); await frames(.75, k => inside(L, `${w} by ${h}, frame ${k}`)); } assert(st.n >= 80); } finally { size(1280, 800); }
+});
+test('pour: and turning it while they are still falling does not either', async () => {
+  const L = await enter(marbles, 0); finger.tap(g.stage.nodes[2]); await run(.2); const q = { x: 0, y: -40 }; Math.random = () => .1; try { finger.down(q); for (const [w, h] of [[390, 844], [844, 390], [1280, 800], [844, 390], [390, 844]]) { await frames(5, k => inside(L, `${L.st.n} so far, frame ${k}`)); size(w, h); inside(L, `${w} by ${h}`); } finger.up(q); } finally { Math.random = real; size(1280, 800); } assert(L.st.in[0].length > 200);
+});
+test('the garden: whoever wins there has no best, not even 0', async () => {
+  for (const touches of [0, 7]) { delete save.best.marbles; await enter(marbles, 0); world.touches = touches; world.win(); assert(save.marks.marbles[0] & 1); assert(!Number.isFinite(save.best.marbles?.[0] ?? null), `${touches} touches`); assert(!Number.isFinite(JSON.parse(JSON.stringify(save)).best.marbles?.[0] ?? null)); await run(1.5); }
 });
 test('pour: the heap makes room before it is full, and nobody jumps', async () => {
   const L = await enter(marbles, 0); finger.tap(g.stage.nodes[2]); await run(.2); const first = L.size(); let small = 0, far = 0; Math.random = () => .1; try { finger.down({ x: 0, y: -40 }); let was = new Map(); for (let k = 0; k < 40 * 60 && !world.won; k++) { await run(1 / 60); for (const [id, p] of L.st.at) { const q = was.get(id); if (q) far = Math.max(far, Math.hypot(p.x - q.x, p.y - q.y)); was.set(id, { ...p }); } if (!small && L.size() < first) small = L.st.in[0].length; } finger.up({ x: 0, y: -40 }); } finally { Math.random = real; } assert(small >= 30, `they shrink at ${small} already`); assert(far < L.box(0).right - L.box(0).left, `${far} in one frame`);

@@ -24,6 +24,7 @@ const heap = g => {
     const b = B.at(j + 1, i + m.way[j]); return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f * f) - Math.sin(f * Math.PI) * B.v * .22 - r };
   };
   S.on.tap = n => st.flag === null ? plant(n.slot) : (() => { for (let i = 0; i < 8; i++) g.after(i * .09, drop); })();
+  const slide = k => { const B = G(), how = pack(B); st.r ??= how.r; st.r += (how.r - st.r) * k; st.in.forEach((L, i) => L.forEach((id, q) => { const a = st.at.get(id), b = seat(i, q, B, how); a.x += (b.x - a.x) * k; a.y += (b.y - a.y) * k; })); }; // k of the way to where they belong
   function landed(m, i) { st.at.set(m.i, seat(i, st.in[i].length)); st.in[i].push(m.i); if (m.i % 3 === 0) g.sound.note(i * 2 + (m.i % 2), .1, 0, .3); const all = st.in.reduce((s, b) => s + b.length, 0), H = st.in.map(b => b.length), top = H.indexOf(Math.max(...H)); if (!g.scene.won && all === 30) g.say('keep pouring.'); if (st.done || all < MANY) return; const hill = H.every((h, i) => i === 2 || h < H[2]); /* highest means higher than each of the others. As high as another one is not enough */
     if (!hill && all < FULL) return; /* chance may take a little longer. But when the boxes are full it is over, whatever the heap looks like: that is chance as well */ st.done = true; st.won = st.n; g.win({ say: !hill ? 'no hill this time. that can happen, but hardly ever does.' : st.flag === top ? 'a hill in the middle, just as you said.' : 'a hill in the middle. not a single marble planned that.', words: ['chance'] }); }
   return {
@@ -31,8 +32,9 @@ const heap = g => {
     update(dt) {
       const B = G(); slots.forEach((n, i) => { const p = B.at(N, i); n.x = n.hx = p.x; n.y = n.hy = (p.y + B.floor) / 2; }); if (st.pour && (st.next -= dt) <= 0) { st.next = .085; drop(); }
       for (const m of st.fly) { m.f += dt * 4.6; if (m.f >= DOWN) { m.gone = true; landed(m, m.way.reduce((a, b) => a + b, 0)); } } st.fly = st.fly.filter(m => !m.gone);
-      const k = 1 - Math.exp(-dt * 9), how = pack(B); st.r ??= how.r; st.r += (how.r - st.r) * k; st.in.forEach((L, i) => L.forEach((id, q) => { const a = st.at.get(id), b = seat(i, q, B, how); a.x += (b.x - a.x) * k; a.y += (b.y - a.y) * k; })); // they move closer together, nobody jumps
+      slide(1 - Math.exp(-dt * 9)); // they move closer together, nobody jumps
     },
+    resize() { slide(1); }, // on a turned screen the boxes are somewhere else at once, and so is what lies in them
     under(c, t) {
       const B = G(), r = st.r ?? size(); boxes(c, B, { on: st.flag }); for (let j = 0; j < N; j++) for (let i = 0; i <= j; i++) { const p = B.at(j, i); nail(c, p.x, p.y + 10); }
       st.in.forEach(L => L.forEach((k, q) => { const p = st.at.get(k); marble(c, p.x, p.y, r, k, { eyes: q === L.length - 1, t }); })); if (st.flag !== null) { const p = B.at(N, st.flag), y = B.floor - 6; rope(c, [{ x: p.x + B.c * .34, y }, { x: p.x + B.c * .34, y: y - 120 }], { color: PAPER, w: 6, seed: 4 }); const P = new Path2D(), x = p.x + B.c * .34, w = Math.sin(t * 3) * 5; P.moveTo(x, y - 122); P.quadraticCurveTo(x - 24, y - 130 + w, x - 48, y - 108 + w); P.quadraticCurveTo(x - 24, y - 96 + w, x, y - 82); P.closePath(); print(c, P, { fill: '#e8443a', lw: 4, off: 0 }); }
