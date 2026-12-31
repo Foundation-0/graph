@@ -4,6 +4,7 @@ import { DROPS, drops, dayDrops, ink, level, marksOf, owns } from '../js/score.j
 import { STICKERS } from '../js/stickers.js';
 import { KINDS, LOOKS, STEPS, key } from '../js/looks.js';
 import { GLASSES, HATS, THINGS, covered } from '../js/closet.js';
+import { PETS } from '../js/pets.js';
 import * as G from '../js/graph.js';
 
 const blank = (o = {}) => ({ done: {}, marks: {}, best: {}, words: [], bells: [], stickers: [], far: [], days: [], look: { who: 'dot', trail: 'none', off: [], pet: null }, tally: {}, trod: [], ...o });
@@ -26,7 +27,7 @@ test('looks: one of each, all of them can be had', () => {
   for (const k of ['who', 'hat', 'nose', 'hand', 'trail', 'pen', 'paper', 'voice']) assert(LOOKS.some(l => l.kind === k && owns(l.by, blank(), 0, () => false)), `${k}: something to begin with`);
 });
 test('the closet: a picture for every name, and a name for every picture', () => {
-  for (const [kind, all] of Object.entries({ hat: HATS, nose: GLASSES, hand: THINGS })) assert.deepEqual(LOOKS.filter(l => l.kind === kind && l.id !== 'none').map(l => l.id).sort(), Object.keys(all).sort(), kind);
+  for (const [kind, all] of Object.entries({ hat: HATS, nose: GLASSES, hand: THINGS, pet: PETS })) assert.deepEqual(LOOKS.filter(l => l.kind === kind && l.id !== 'none').map(l => l.id).sort(), Object.keys(all).sort(), kind);
   assert(!covered('dot', {})); assert(!covered('dot', { hat: 'none' })); assert(covered('dot', { hat: 'duck' })); assert(!covered('walk', { hat: 'duck' })); assert(covered('disguises', { hand: 'net' }));
 });
 test('stickers: one of each, and each says how', () => {

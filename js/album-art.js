@@ -7,6 +7,7 @@ import * as G from './graph.js';
 import { ATLAS, LINKS, worlds } from './worlds/index.js';
 import { PAPERS, TRAIL, WHO } from './wardrobe.js';
 import { accessories } from './closet.js';
+import { PETS } from './pets.js';
 import { ASH, BLOOD, BONE, BRASS, COAL, LAPIS, LIME, ROSE, SMOKE, SOOT, VERDIGRIS, VIOLET, burst, gaze, gouge, hatch, relief, teeth } from './deep/cut.js';
 import { ODD } from './deep/odd.js';
 import { DEEP } from './deep/index.js';
@@ -202,7 +203,7 @@ const FIT = ['sixes', 'tangle', 'crowds', 'pairs', 'paint', 'ripples', 'trees', 
 function burstInk(c, x, y, a, b, n, rot, col) { const P = new Path2D(); for (let i = 0; i < n; i++) { const q = rot + i / n * TAU; P.moveTo(x + Math.cos(q) * a, y + Math.sin(q) * a); P.lineTo(x + Math.cos(q) * b, y + Math.sin(q) * b); } line(c, P, 6); line(c, P, 2.8, col); }
 function kitty(c, x, y, r, col, t, look) { at(c, x, y, r / 15, 0, () => { shape(c, 'M-14 0L-14-19L-5-12H5L14-19L14 0C14 10 8 13 0 13C-8 13-14 10-14 0Z', col, 3.2, 0); const b = (t * .7) % 3.1 < .12; for (const s of [-1, 1]) { if (b) { lash(c, s * 6, -1, 3, INK, 2.2); continue; } disc(c, s * 6, -2, 4, PAPER, 1.6); disc(c, s * 6 + clamp(look / 30, -1, 1) * 1.6, -.6, 2, INK); } line(c, 'M-3 5Q-1.5 8 0 5Q1.5 8 3 5', 2); line(c, 'M-10 4L-20 2M-10 7L-19 9M10 4L20 2M10 7L19 9', 1.5); }); }
 // Whoever follows the dot home from a world, if it has been born yet.
-function beastie(c, a, r, t, o = {}) { const p = worlds[a.id]?.pet; if (!p) return false; c.save(); try { p(c, r, t, { face: 1, mood: 'calm', walking: true, ...o }); } catch { c.restore(); return false; } c.restore(); return true; }
+function beastie(c, a, r, t, o = {}) { const p = PETS[a.id] ?? worlds[a.id]?.pet; if (!p) return false; c.save(); try { p(c, r, t, { face: 1, mood: 'calm', walking: true, ...o }); } catch { c.restore(); return false; } c.restore(); return true; }
 
 // ── how they are cut. path: what is printed. outer: the edge of the paper, where it is not simply a little further out. k: how much smaller the picture must be to fit.
 const rough = (P, seed = 1, step = 11, amp = .9) => { const Q = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / step)); for (let k = 0; k < n; k++) { const f = k / n, j = k ? 1 : .3; Q.push([lerp(p[0], q[0], f) + amp * j * hash(seed, Q.length), lerp(p[1], q[1], f) + amp * j * hash(seed, Q.length, 5)]); } }); const D = new Path2D(); Q.forEach(([x, y], i) => i ? D.lineTo(x, y) : D.moveTo(x, y)); D.closePath(); return D; };
