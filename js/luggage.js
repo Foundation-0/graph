@@ -38,8 +38,8 @@ async function unfold(code) {
 function known(o) { if (!o || typeof o !== 'object' || !o.done || typeof o.done !== 'object') fail('strange'); const v = o.v ?? 1; if (!/^\d+$/.test(v)) fail('strange'); if (Number(v) > 2) fail('newer'); return light(tidy(light(o))); /* as it came, and with everything it did not say */ }
 
 // A file that people can read, too. If it is so long that nobody would, it does without the spaces: they can weigh more than what is written.
-const paper = (what, date) => { const n = load(Object.values(what)[0]).length, o = { game: 'a dot went for a walk', packed: date, ...what }; return (n > MOST / 8 ? JSON.stringify(o) : JSON.stringify(o, null, 1).replace(/\[[^[\]{}]*\]/g, m => m.replace(/\s*\n\s*/g, ' ').replace('[ ', '[').replace(' ]', ']'))) + '\n'; }; // one list, one line
-export const toFile = (save, date) => paper({ save: slim(save) }, date);
+const paper = (core, what, date) => { const n = load(core).length /* the same thing a link would carry, so both are too heavy at once */, o = { game: 'a dot went for a walk', packed: date, ...what }; return (n > MOST / 8 ? JSON.stringify(o) : JSON.stringify(o, null, 1).replace(/\[[^[\]{}]*\]/g, m => m.replace(/\s*\n\s*/g, ' ').replace('[ ', '[').replace(' ]', ']'))) + '\n'; }; // one list, one line
+export const toFile = (save, date) => { const s = slim(save); return paper(s, { save: s }, date); };
 export async function fromFile(text) {
   weigh(text.length, WRAPPED); const link = !/^\s*\{/.test(text) && text.match(/#take-([\w-]+)/); if (link) return unpack(link[1]); // somebody saved the link in a file. fine. (Inside a memory it is only a word)
   let o; try { o = JSON.parse(text); } catch { fail('strange'); } return known(o?.save ?? o);
@@ -48,10 +48,10 @@ export async function fromFile(text) {
 // Levels to give away: one, or a whole shelf of them. What somebody has reached in them stays at home.
 export const LEVEL = '#level-';
 const bare = L => L.map(({ id, name, goal, code, pots, rev }) => ({ id, name, goal, code, pots, rev }));
-const arrived = o => { if (!Array.isArray(o?.levels)) fail('strange'); const L = tidy({ v: 2, made: bare(o.levels.filter(l => l && typeof l === 'object')) }).made; if (!L.length) fail('strange'); return L.map(l => ({ ...l, came: true })); };
+const arrived = o => { if (!Array.isArray(o?.levels)) fail('strange'); load({ levels: o.levels }); /* as heavy as what may leave, whatever it was wrapped in */ const L = tidy({ v: 2, made: bare(o.levels.filter(l => l && typeof l === 'object')) }).made; if (!L.length) fail('strange'); return L.map(l => ({ ...l, came: true })); };
 export const give = L => fold({ levels: bare(L) });
 export const take = async code => arrived(await unfold(code));
-export const levelsFile = (L, date) => paper({ levels: bare(L) }, date);
+export const levelsFile = (L, date) => { const o = { levels: bare(L) }; return paper(o, o, date); };
 // Whatever somebody pasted or dropped: {levels} or {save}. A link, wherever in the text it is, or a file.
 export async function anything(text) {
   weigh(text.length, WRAPPED); const link = !/^\s*\{/.test(text) && text.match(/#level-([\w-]+)/); if (link) return { levels: await take(link[1]) };

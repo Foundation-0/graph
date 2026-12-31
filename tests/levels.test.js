@@ -4,6 +4,7 @@ import * as G from '../js/graph.js';
 import * as M from '../js/worlds/playground-maths.js';
 import { DOTS, GOALS, LINES, POTS, change, christen, crowded, fresh, know, onward, par, place, read, unfit } from '../js/worlds/levels.js';
 import { MOST, WRAPPED, anything, fromFile, give, instead, levelsFile, light, merge, pack, rooms, shelve, take, toFile, unpack, welcome } from '../js/luggage.js';
+import { all as total, points } from '../js/mastery.js';
 import { SHELF, key, tidy } from '../js/save.js';
 import { rng } from '../js/util.js';
 
@@ -95,6 +96,17 @@ const plain = async f => { const C = globalThis.CompressionStream; globalThis.Co
 test('whatever can be packed can be unpacked, up to the last byte, whichever way it leaves', async () => {
   const code = '426e6e0cp370acicg6pp6840082qt', tiny = Array.from({ length: 8010 }, (_, i) => ({ id: 'x' + i.toString(36).padStart(4, '0'), name: '', goal: 'walk', code })), shapes = { 'very many small levels': { made: tiny }, 'big ones': { made: many(450, 'b').map(l => ({ ...l, code: '0'.repeat(2000), name: '🐌'.repeat(12) })) }, 'words of brackets': { words: Array.from({ length: 9e4 }, (_, i) => '[' + i) }, 'names from elsewhere': { words: Array.from({ length: 3e4 }, (_, i) => '点は散歩' + i) }, 'many small numbers': { tally: Object.fromEntries(Array.from({ length: 6e4 }, (_, i) => ['t' + i, i])) }, 'very many worlds': { done: Object.fromEntries(Array.from({ length: 4e4 }, (_, i) => ['w' + i, [true, false]])) } };
   for (const [name, o] of Object.entries(shapes)) { const s = tidy({ v: 2, done: {}, ...o }); await travels(upTo(s, MOST), `${name}, full`); await stays(upTo(s, MOST + 1), `${name}, one byte more`); }
+});
+test('levels to give away weigh the same at every door, too: what is too much for a link is too much for a file, and does not come in either', async () => {
+  const bare = L => ({ levels: L.map(({ id, name, goal, code, pots, rev }) => ({ id, name, goal, code, pots, rev })) }), shelf = n => { const L = many(600, 'g').map(l => ({ ...l, code: '0'.repeat(1500) })); for (const l of L) { const more = Math.max(-1000, Math.min(500, n - size(bare(L)))); l.code = '0'.repeat(1500 + more); } assert.equal(size(bare(L)), n); return L; };
+  const squeezed = async (o, way) => '#level-1' + (await import('node:zlib')).deflateSync(JSON.stringify(o)).toString('base64url'), asIs = o => '#level-0' + Buffer.from(JSON.stringify(o)).toString('base64url'), IN = { file: o => JSON.stringify(o), 'a file with its label': o => JSON.stringify({ game: 'a dot went for a walk', packed: '2027-01-02', ...o }), link: squeezed, 'link, not squeezed': asIs };
+  const full = shelf(MOST); for (const [way, out] of Object.entries(GIFTS)) assert.deepEqual((await opened(await out(full))).levels.map(key), full.map(key), way); for (const [way, wrap] of Object.entries(IN)) assert.equal((await opened(await wrap(bare(full)))).levels.length, 600, way);
+  for (const n of [MOST + 1, MOST + 11 /* the list alone would still fit */, 1148576]) { const L = shelf(n); for (const [way, out] of Object.entries(GIFTS)) await assert.rejects(async () => out(L), { why: 'heavy' }, `${n}, out: ${way}`); for (const [way, wrap] of Object.entries(IN)) { const text = await wrap(bare(L)); assert(size(text) <= WRAPPED); await assert.rejects(anything(text), { why: 'heavy' }, `${n}, in: ${way}`); } await assert.rejects(take((await squeezed(bare(L))).slice(7)), { why: 'heavy' }); }
+});
+test('points and levels of one\'s own travel in the same memory, and neither counts for the other', async () => {
+  const mine = { ...level('walk', S.wheel()), best: 0, marks: 7 }, one = tidy({ v: 2, done: { arrows: [0, 0, 0, true], mine: [true] }, marks: { arrows: [0, 0, 0, 3], mine: [7] }, best: { arrows: [5, null, null, 0], mine: [0] }, made: [mine] }), two = tidy({ v: 2, done: { hands: [true], arrows: [true] }, marks: { hands: [7], arrows: [1] }, best: { hands: [1], arrows: [99] }, made: [{ ...mine, id: 'other', best: 4 }, { ...mine, best: null, marks: 1 }] });
+  assert.equal(one.best.arrows[0], null, 'a number without a solved room'); assert.equal(one.done.mine, undefined); assert.equal(points(one, 'mine'), 0); assert.equal(total(one), 3); assert.equal(total({ ...one, made: [] }), 3); assert.equal(rooms(one), 1);
+  for (const m of [merge(one, two), merge(two, one)]) { const s = await unpack(await pack(m)); assert.equal(total(s), total(one) + total(two)); assert.equal(s.best.arrows[3], 0); assert.equal(s.best.arrows[0], 99); assert.equal(s.made.length, 2); assert.deepEqual(s.made.find(l => l.id === mine.id), { ...mine, came: false }); assert.deepEqual(merge(m, one).made.map(key).sort(), m.made.map(key).sort()); }
 });
 test('a full suitcase that grows heavier by playing says so, and is not packed until something is thrown away', async () => {
   const s = upTo(tidy({ v: 2, done: {}, made: many(3000, 'x') }), MOST); await travels(s, 'full'); assert.equal(light(merge(s, s)).made.length, 3000, 'and itself once more is nothing new'); light(instead(tidy({}), s));

@@ -6,6 +6,7 @@ import { KINDS, LOOKS, STEPS, key } from '../js/looks.js';
 import { GLASSES, HATS, THINGS, covered } from '../js/closet.js';
 import { PETS } from '../js/pets.js';
 import * as G from '../js/graph.js';
+import { PAR } from '../js/par.js';
 
 const blank = (o = {}) => ({ done: {}, marks: {}, best: {}, words: [], bells: [], stickers: [], far: [], days: [], look: { who: 'dot', trail: 'none', off: [], pet: null }, tally: {}, trod: [], ...o });
 const worlds = { a: { rooms: [{}, {}], words: [{ id: 'one' }], bells: 1 }, b: { rooms: [{}], words: [{ id: 'two' }], bells: 0, deep: true } };
@@ -43,5 +44,13 @@ test('stickers about everything wait until everything is here, and come late to 
   for (const [id, gone] of [['chorus', 'a'], ['dictionary', 'a'], ['deepbells', 'b'], ['lexicon', 'b']]) { const s = get(id), { [gone]: _, ...rest } = { playground: { rooms: null }, ...W }; assert(s.on.split(' ').includes('map'), id); assert(s.when({}, { ...x, worlds: { playground: {}, ...W } }), id); assert(!s.when({}, { ...x, worlds: rest }), `${id} while somebody is missing`); assert(!s.when({}, { ...x, save: blank(), worlds: { playground: {}, ...W } }), `${id} for nothing`); }
 });
 test('the page of the day is a guest: it is not one of the neat rooms', () => {
-  const s = STICKERS.find(s => s.id === 'feather'), few = { a: Array(24).fill(7) }; assert(!s.when({}, { save: blank({ marks: { ...few, day: [7] } }), worlds })); assert(s.when({}, { save: blank({ marks: { a: Array(25).fill(4) } }), worlds }));
+  const s = STICKERS.find(s => s.id === 'feather'), W = real(), few = first(24); assert(!s.when({}, { save: blank({ marks: { ...few, day: [7] } }), worlds: { ...W, day: { rooms: [{}] } } })); assert(s.when({}, { save: blank({ marks: first(25) }), worlds: W }));
+});
+// The worlds as they are, as many rooms each as there are numbers; and the first so many of them, done in few touches.
+const real = () => Object.fromEntries(Object.entries(PAR).map(([id, L]) => [id, { rooms: L.map(() => ({})) }])), first = n => { const M = {}; for (const [id, L] of Object.entries(PAR)) M[id] = L.map(() => n-- > 0 ? 5 : 1); return M; };
+test('swift means swift: the third drop of a world where nobody counts touches is something else', () => {
+  const feather = STICKERS.find(s => s.id === 'feather'), spotless = STICKERS.find(s => s.id === 'spotless'), W = { ...real(), bed: { rooms: Array(30).fill({}) } }, bed = { bed: Array(30).fill(7) };
+  assert(!feather.when({}, { save: blank({ marks: bed }), worlds: W })); assert(!feather.when({}, { save: blank({ marks: { ...bed, ...first(24) } }), worlds: W })); assert(feather.when({}, { save: blank({ marks: { ...bed, ...first(25) } }), worlds: W }));
+  assert(!spotless.when({ id: 'bed' }, { save: blank({ marks: bed }), worlds: W })); const five = b => blank({ marks: { hands: Array(5).fill(b) }, best: { hands: [...PAR.hands] } }), x = b => ({ save: five(b), worlds: W });
+  assert(spotless.when({ id: 'hands' }, x(7))); assert(spotless.when({ id: 'hands' }, x(3)), 'the number says it as well as the mark'); assert(!spotless.when({ id: 'hands' }, x(5)), 'somebody showed it'); const s = x(3); s.save.best.hands[4]++; assert(!spotless.when({ id: 'hands' }, s), 'one touch too many'); assert(!spotless.when({ id: 'nowhere' }, x(7)));
 });
