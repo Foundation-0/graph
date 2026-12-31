@@ -10,6 +10,7 @@ import { Letters } from './letters.js';
 import { worlds } from './worlds/index.js';
 import { WHO } from './wardrobe.js';
 import { INSTEAD, accessories, covered } from './closet.js';
+import { PETS } from './pets.js';
 import { take } from './pens.js';
 import { PAR } from './par.js';
 import { FOUND, OWN, NEAT, marksOf } from './score.js';
@@ -21,7 +22,7 @@ const WORN = ['sixes', 'tangle', 'crowds', 'pairs', 'paint', 'ripples', 'trees',
 const worn = keep => WORN.map(id => worlds[id]).filter(w => w?.gift && keep(w)).map(w => w.gift);
 // Everything the dot has on. Who it is today and who comes along travel with the clothes, so that whoever draws the hero draws the whole of it.
 // now: a present that has just arrived. It goes on whatever else is in its place.
-const outfit = (keep, now) => { const L = { ...save.look, [INSTEAD[now]]: 'none' }; return Object.assign(worn(w => keep(w) && !L.off.includes(w.id) && !covered(w.id, L)), { who: WHO[L.who], pet: worlds[L.pet]?.pet }, accessories(L)); };
+const outfit = (keep, now) => { const L = { ...save.look, [INSTEAD[now]]: 'none' }; return Object.assign(worn(w => keep(w) && !L.off.includes(w.id) && !covered(w.id, L)), { who: WHO[L.who], pet: PETS[L.pet] ?? worlds[L.pet]?.pet }, accessories(L)); };
 export const wear = () => { g.gifts = outfit(worldDone); sound.voice = save.look.voice; take(save.look.pen); };
 
 const TRIES = 3, FIRST = ['', 'one more try of your own first.', 'two more tries of your own first.', 'three tries of your own first.']; // the pointing hand waits for this many touches, and after it has helped, for as many again

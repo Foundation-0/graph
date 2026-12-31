@@ -25,7 +25,7 @@ import { open as openSuitcase } from './suitcase.js';
 
 const $ = id => document.getElementById(id), finished = id => worldDone(worlds[id] ?? {}), { look } = save;
 for (const kind of ['who', 'hat', 'nose', 'hand', 'trail', 'pen', 'paper', 'voice']) if (!LOOKS.some(l => l.kind === kind && l.id === look[kind])) look[kind] = LOOKS.find(l => l.kind === kind).id; // nobody can wear what is not in the wardrobe
-if (!DEEP.some(a => a.id === look.pet)) look.pet = null; if (!Array.isArray(look.off)) look.off = [];
+if (!DEEP.some(a => a.id === look.pet) && !LOOKS.some(l => l.kind === 'pet' && l.id === look.pet)) look.pet = null; if (!Array.isArray(look.off)) look.off = [];
 export const mine = (l, n = ink()) => owns(l.by, save, n, finished);
 export const unopened = () => { const n = ink(); return LOOKS.filter(l => Object.keys(l.by).length && !save.seen.includes(key(l)) && mine(l, n)); };
 
@@ -60,7 +60,7 @@ const spill = (c, sea) => { for (const p of sea.drops) { c.fillStyle = PAPER; c.
 
 // ── putting things on
 const ZOOM = { who: 1.5, hat: 1.3, nose: 1.7, hand: 1.2, trail: 1.24, pen: 1.16, paper: 1.14, voice: 1.24, pet: 1.3, wear: 1.3 }, show = (c, l, t, o) => { c.save(); c.scale(ZOOM[l.kind], ZOOM[l.kind]); c.translate(0, { who: 6, wear: 6, hat: 14, nose: 10, hand: 14, trail: -2 }[l.kind] ?? 0); try { art.look?.(c, l, t, o); } catch { /* still wet */ } c.restore(); }; // as large as a small card allows
-const ASK = { who: 'be it now?', hat: 'put it on now?', nose: 'look through it now?', hand: 'carry it now?', trail: 'leave it behind now?', pen: 'draw with it now?', paper: 'walk on it now?', voice: 'sound like it now?' }, DONE = { who: 'that is you, then.', hat: 'it fits.', nose: 'so that is what it looks like.', hand: 'do not let go.', trail: 'mind the floor.', pen: 'mind your sleeves.', paper: 'the map has changed its shirt.', voice: 'la.' };
+const ASK = { who: 'be it now?', pet: 'take it along now?', hat: 'put it on now?', nose: 'look through it now?', hand: 'carry it now?', trail: 'leave it behind now?', pen: 'draw with it now?', paper: 'walk on it now?', voice: 'sound like it now?' }, DONE = { who: 'that is you, then.', pet: 'it was coming anyway.', hat: 'it fits.', nose: 'so that is what it looks like.', hand: 'do not let go.', trail: 'mind the floor.', pen: 'mind your sleeves.', paper: 'the map has changed its shirt.', voice: 'la.' };
 const TUNE = [[5, 0], [6, .17], [8, .34], [7, .68], [6, .85], [5, 1.02], [3, 1.36], [5, 1.7]]; // a dot went for a walk. it came back.
 let sung = -9;
 function sing(id) { const was = sound.voice; sound.voice = id; for (const [i, at] of TUNE) sound.note(i, .32, at + .05, .6); sound.voice = was; sung = performance.now() / 1000; }
@@ -69,7 +69,7 @@ function equip(l) { save.look[l.kind] = l.kind === 'pet' && l.id === 'none' ? nu
 
 // ── unwrapping
 const spaced = s => { const w = s.replaceAll(' ', '  '), L = fitSpell(w, g.full.w * .84, g.full.h * .2, 130); return L.h === L.size ? w : s; }; // on one line "a board" must not go aboard
-const ORDER = ['who', 'hat', 'nose', 'hand', 'voice', 'trail', 'pen', 'paper'], GROUND = { who: '#ff4f9a', hat: '#86d63f', nose: '#ffd400', hand: '#ff5136', trail: '#00b8a9', pen: '#7ed9ff', paper: '#ff9326', voice: '#b79cff' }, fresh = new Set(); // fresh: things that still carry a label saying so
+const ORDER = ['pet', 'who', 'hat', 'nose', 'hand', 'voice', 'trail', 'pen', 'paper'], GROUND = { pet: '#7ed9ff', who: '#ff4f9a', hat: '#86d63f', nose: '#ffd400', hand: '#ff5136', trail: '#00b8a9', pen: '#7ed9ff', paper: '#ff9326', voice: '#b79cff' }, fresh = new Set(); // fresh: things that still carry a label saying so
 let run = null; // {list, l, gone}: what is being unwrapped
 function best3(U) { // the dearest first, and not three of a kind if it can be helped
   const cost = l => l.by.ink ?? 5000, L = [...U].sort((a, b) => cost(b) - cost(a)), out = []; for (const twice of [0, 1]) for (const l of L) if (out.length < 3 && !out.includes(l) && (twice || !out.some(o => o.kind === l.kind))) out.push(l); return out.sort((a, b) => cost(a) - cost(b));
@@ -199,7 +199,7 @@ const PAGE = {
     };
     for (const kind of ['who', 'hat', 'nose', 'hand', 'trail', 'pen', 'voice', 'paper']) rack(kind, KINDS[kind], LOOKS.filter(l => l.kind === kind).map(l => { const have = mine(l, n); return { ...l, have, way: have ? '' : wayTo(l) }; }));
     rack('wear', KINDS.wear, ATLAS.filter(a => worlds[a.id]?.gift).map(a => ({ kind: 'wear', id: a.id, name: a.name, show: true, have: finished(a.id), say: `a present from “${a.name}”.`, way: `a present. finish “${a.name}”, and it is yours.` })), true);
-    if (save.fell) rack('pet', KINDS.pet, [{ kind: 'pet', id: 'none', name: 'nobody', have: true, say: 'just you, then.', draw(c, t) { const P = blob(0, 6, 44, { seed: 4, n: 26 }); c.setLineDash([9, 11]); c.lineDashOffset = -t * 6; c.strokeStyle = '#15110d66'; c.lineWidth = 4; c.lineCap = 'round'; c.stroke(P); c.setLineDash([]); } }, ...DEEP.map(a => ({ kind: 'pet', id: a.id, name: a.name, have: finished(a.id) && !!worlds[a.id]?.pet, say: `it followed you home from “${a.name}”.`, way: `somebody lives in “${a.name}”. finish it, and see who follows.` }))]);
+    rack('pet', KINDS.pet, [{ kind: 'pet', id: 'none', name: 'nobody', have: true, say: 'just you, then.', draw(c, t) { const P = blob(0, 6, 44, { seed: 4, n: 26 }); c.setLineDash([9, 11]); c.lineDashOffset = -t * 6; c.strokeStyle = '#15110d66'; c.lineWidth = 4; c.lineCap = 'round'; c.stroke(P); c.setLineDash([]); } }, ...LOOKS.filter(l => l.kind === 'pet').map(l => { const have = mine(l, n); return { ...l, have, way: have ? '' : wayTo(l) }; }), ...(save.fell ? DEEP : []).map(a => ({ kind: 'pet', id: a.id, name: a.name, have: finished(a.id) && !!worlds[a.id]?.pet, say: `it followed you home from “${a.name}”.`, way: `somebody lives in “${a.name}”. finish it, and see who follows.` }))]);
   },
   // Pages with places for stickers.
   stickers(body) {

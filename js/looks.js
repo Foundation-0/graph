@@ -76,6 +76,15 @@ export const LOOKS = [
   { kind: 'voice', id: 'bleep', name: 'machine', say: 'yes or no. mostly yes.', by: { ink: 1260 } },
   { kind: 'voice', id: 'glass', name: 'glasses', say: 'a wet finger on the rim.', by: { ink: 2200 } },
   { kind: 'voice', id: 'choir', name: 'choir', say: 'all the dots at once.', by: { ink: 3400 } },
+  { kind: 'pet', id: 'duckling', name: 'duckling', say: 'you were the first thing it saw.', by: { ink: 50 } },
+  { kind: 'pet', id: 'caterpillar', name: 'long friend', say: 'a caterpillar: a path with legs. some trees are called that, too.', by: { ink: 160 } },
+  { kind: 'pet', id: 'mouse', name: 'mouse', say: 'it came for the crumbs.', by: { ink: 230 } },
+  { kind: 'pet', id: 'bee', name: 'bee', say: 'it knows where the flowers are. it never flies straight.', by: { ink: 440 } },
+  { kind: 'pet', id: 'dog', name: 'dog', say: 'it would like to fetch a line.', by: { ink: 720 } },
+  { kind: 'pet', id: 'octopus', name: 'octopus', say: 'eight hands, and all of them free.', by: { ink: 1040 } },
+  { kind: 'pet', id: 'ghost', name: 'ghost', say: 'boo. sorry.', by: { ink: 1440 } },
+  { kind: 'pet', id: 'dino', name: 'dino', say: 'nobody told it.', by: { ink: 2080 } },
+  { kind: 'pet', id: 'kitten', name: 'kitten', say: 'it had its fish, its milk and its sun.', by: { sticker: 'culprits' } },
 ];
 export const STEPS = LOOKS.map(l => l.by.ink).filter(Boolean).sort((a, b) => a - b); // where the bottle tips over
 export const key = l => `${l.kind}:${l.id}`;

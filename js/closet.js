@@ -5,8 +5,8 @@ import { INK, PAPER } from './ink.js';
 const P = {}, path = d => P[d] ??= new Path2D(d), PINK = '#ff4f9a', RED = '#ff5136', YEL = '#ffd400', TEAL = '#00b8a9', BLUE = '#3f6bff', SKY = '#7ed9ff', GRN = '#86d63f', LIL = '#b79cff', ORG = '#ff9326', BRN = '#a5602c';
 const pen = (c, w, col = INK) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; };
 // Cut out of paper like everybody else: a pale edge outside the ink one, so that it reads on yellow and in the dark.
-function cut(c, d, fill, { lw = .09, edge = .13 } = {}) { const Q = typeof d === 'string' ? path(d) : d; if (edge) { pen(c, lw + edge, PAPER); c.stroke(Q); } if (fill) { c.fillStyle = fill; c.fill(Q); } pen(c, lw); c.stroke(Q); }
-const flat = (c, d, fill) => { c.fillStyle = fill; c.fill(typeof d === 'string' ? path(d) : d); }, line = (c, d, w, col) => { pen(c, w, col); c.stroke(typeof d === 'string' ? path(d) : d); }, round = (x, y, r, k = 1) => { const Q = new Path2D(); Q.ellipse(x, y, r, r * k, 0, 0, TAU); return Q; };
+export function cut(c, d, fill, { lw = .09, edge = .13 } = {}) { const Q = typeof d === 'string' ? path(d) : d; if (edge) { pen(c, lw + edge, PAPER); c.stroke(Q); } if (fill) { c.fillStyle = fill; c.fill(Q); } pen(c, lw); c.stroke(Q); }
+export const flat = (c, d, fill) => { c.fillStyle = fill; c.fill(typeof d === 'string' ? path(d) : d); }, line = (c, d, w, col) => { pen(c, w, col); c.stroke(typeof d === 'string' ? path(d) : d); }, round = (x, y, r, k = 1) => { const Q = new Path2D(); Q.ellipse(x, y, r, r * k, 0, 0, TAU); return Q; };
 const star = (x, y, r, n = 5, f = .45, a = 0) => { const Q = new Path2D(); for (let i = 0; i < 2 * n; i++) { const q = a - TAU / 4 + i / (2 * n) * TAU, s = i % 2 ? r * f : r; Q[i ? 'lineTo' : 'moveTo'](x + Math.cos(q) * s, y + Math.sin(q) * s); } Q.closePath(); return Q; };
 
 // ── hats. 0,0 is the top of the head, up is −y.
