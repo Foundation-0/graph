@@ -96,10 +96,11 @@ function pace(raw) {
 let last = 0, id = null; // id: the one finger we listen to
 function frame(now) {
   requestAnimationFrame(frame); if (document.hidden) { last = now; return; }
-  const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, 1 / 24) * g.speed * (g.rush && (id !== null || (g.two && two.busy())) ? 3 : 1); // hold to hurry a proof along
-  if (raw < .5) pace(raw); if (g.veil) curtain(g.veil, dt);
+  const raw = (now - last) / 1000; last = now; const go = Math.min(raw, 1 / 24) * g.speed * (g.rush && (id !== null || (g.two && two.busy())) ? 3 : 1); // hold to hurry a proof along
+  if (raw < .5) pace(raw); if (g.veil) curtain(g.veil, go);
+  const dt = g.layer?.still ? 0 : go; // somebody is reading: everything in the room waits, also what was meant to happen in a second
   if (g.two) two.update(Math.min(raw, 1 / 24)); g.t += dt; boil.f = Math.floor(g.t * (g.calm ? 1.5 : 7)) % 997; boil.amp = g.calm ? .35 : 1;
-  const sub = Math.max(1, Math.ceil(dt / (1 / 50)));
+  const sub = Math.ceil(dt / (1 / 50)); // none at all while the clock stands
   for (let i = 0; i < sub; i++) { for (const j of [...g.jobs]) if (g.jobs.has(j)) j.run(dt / sub); g.stage?.update(dt / sub); }
   g.scene?.update?.(dt);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.setLineDash([]); ctx.fillStyle = g.pal.ground; ctx.fillRect(0, 0, canvas.width, canvas.height);

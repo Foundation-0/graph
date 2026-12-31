@@ -23,6 +23,21 @@ const TESTS = {
     await p.eval(() => { location.hash = '#against-4'; }); await p.until(() => dot.g.stage?.nodes.length === 24 && !dot.g.veil && !dot.g.stage.locked); await p.page.click('#b-why'); await p.wait(3000); assert.equal(await p.eval(() => dot.world.won), false, 'the ice waits as well'); await p.page.click('#note .close'); await p.until(() => dot.world.won);
     await p.page.click('#b-map').catch(() => {}); await p.until(() => dot.g.scene !== dot.world); assert.equal(await badge(p), null, 'there is no question mark outside');
   },
+  async 'what was going to happen in a second waits as well'(p) {
+    // rivers 3: the last cut is made, and the room is about to say so
+    await p.eval(() => { location.hash = '#rivers-3'; }); await p.until(() => dot.world.w?.id === 'rivers' && dot.world.i === 2 && !dot.g.veil); await p.wait(1500); const saw = async () => { const [x, y] = await p.eval(() => { const q = dot.world.level.hint()[0].from, r = document.getElementById('c').getBoundingClientRect(); return [r.x + dot.g.ox + q.x * dot.g.s, r.y + dot.g.oy + q.y * dot.g.s]; }); await p.page.mouse.click(x, y); await p.wait(120); };
+    const cuts = await p.eval(async () => { const { NETS, solve } = await import('/js/worlds/rivers.js'); return solve(NETS.three.P.length, NETS.three.E).cut.length; }); for (let i = 1; i < cuts; i++) await saw(); assert.equal(await p.eval(() => dot.world.won), false); await p.eval(() => { dot.g.speed = .4; }); await saw(); await p.page.click('#b-why'); const at = await p.eval(() => { dot.g.speed = 2; return [dot.g.t, dot.g.jobs.size]; }); assert(at[1] > 0, 'something is on its way');
+    await p.wait(2500); assert.deepEqual(await p.eval(() => [dot.world.won, dot.g.t, dot.g.jobs.size]), [false, ...at], 'no time goes by'); let C = await card(p); assert.deepEqual([C[0][0], C[1][0]], ['todo', 'why shut']); assert.equal(await badge(p), '?');
+    await p.page.click('#note .close'); await p.until(() => dot.world.won); assert.equal(await badge(p), 'why?'); await p.page.click('#b-why'); C = await card(p); assert.deepEqual(C[0], ['why', NOTES.rivers[2][1]]); await p.page.click('#note .close');
+    // a room about to begin again does not do so behind the card either
+    await p.eval(() => dot.world.room(1)); await p.wait(300); await p.eval(() => { dot.again = 0; dot.g.after(.5, () => { dot.again++; }); document.getElementById('b-why').click(); }); await p.wait(1200); assert.equal(await p.eval(() => dot.again), 0); await p.page.click('#note .close'); await p.until(() => dot.again === 1);
+    // should a room be solved all the same, the open card knows
+    await p.page.click('#b-why'); await p.eval(() => dot.g.win({ say: 'done.' })); C = await card(p); assert.deepEqual([C.length, ...C[0]], [2, 'why', NOTES.rivers[1][1]]); assert.equal(await badge(p), 'why?'); await p.page.click('#note .close'); assert.equal(await p.eval(() => dot.g.layer), null);
+    // back in a room that was solved before: the reason first, and the mark says so
+    await p.eval(() => dot.world.room(1)); await p.wait(200); assert.deepEqual([await p.eval(() => dot.world.won), await badge(p)], [false, 'why?']); await p.page.click('#b-why'); C = await card(p); assert.deepEqual(C.map(c => c[0]), ['why', 'todo']); await p.page.click('#note .close');
+    // somewhere else, straight from the card: the curtain does not wait
+    await p.eval(() => dot.world.room(3)); await p.wait(200); await p.page.click('#b-why'); await p.eval(() => { location.hash = '#walk-1'; }); await p.until(() => dot.world.w?.id === 'walk' && !dot.g.veil && !dot.g.layer); assert.equal(await card(p), null); assert.equal(await badge(p), '?');
+  },
   async 'every room has one, and it fits'(p) {
     await p.eval(async () => { const { dig } = await import('/js/deep/index.js'); await dig(); }); const bad = [];
     for (const [id, L] of Object.entries(NOTES)) { await p.eval(id => { location.hash = `#${id}-1`; }, id); await p.until(id => dot.g.scene === dot.world && dot.world.w?.id === id && !dot.g.veil, id); const n = await p.eval(() => dot.world.w.rooms.length); assert.equal(n, L.length, id);
