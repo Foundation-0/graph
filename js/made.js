@@ -5,22 +5,22 @@ import { g, drift } from './game.js';
 import { sound } from './sound.js';
 import { PAPER, print, rope, text } from './ink.js';
 import { critter } from './critter.js';
-import { save, keep, url } from './save.js';
+import { SHELF, save, keep, url } from './save.js';
 import { LEVEL, anything, give, levelsFile, take, weigh, welcome } from './luggage.js';
 import { passFile, passLink, picker } from './handover.js';
 import { today } from './day.js';
 import { world } from './world.js';
 import { worlds } from './worlds/index.js';
-import { GOALS, POTS, SHELF, change, christen, crowded, fresh, know, place, read, unfit } from './worlds/levels.js';
+import { GOALS, POTS, change, christen, crowded, fresh, know, place, read, unfit } from './worlds/levels.js';
 import { room } from './worlds/level-rooms.js';
 import { ICON, el, fit } from './worlds/playground-ui.js';
 import * as suitcase from './suitcase.js';
 
 const $ = id => document.getElementById(id), UNDER = ['pg', 'maphud', 'c', 'hud', 'foot'], some = (n, one) => `${n} ${n === 1 ? one : one + 's'}`;
 const OOPS = { torn: 'a piece of it is missing. copy the whole link, or use the file.', strange: 'there is no level in that.', heavy: 'that is far too heavy. levels weigh next to nothing.', newer: 'it was made by a newer game than this one. reload the page and try again.', old: 'this browser is too old for the link. the file will work.' };
-const good = L => { const X = read(L); return !!GOALS[L.goal] && !unfit(L.goal, X); }, find = id => save.made.find(l => l.id === id), ground = goal => worlds[goal]?.pal.ground ?? '#ffd400';
+const good = L => { const X = read(L); return !!GOALS[L.goal] && !unfit(L.goal, X); }, find = id => save.made.find(l => l.id === id), pal = goal => GOALS[goal] && worlds[goal]?.pal, ground = goal => pal(goal)?.ground ?? '#ffd400'; // what somebody is asked to do may be anything a link says
 const put = L => { save.made = L; keep(); };
-let A = null, editing = null; // A: while it is open. editing: the level whose drawing lies on the page just now
+let A = null; // while it is open
 
 // ── playing one. A world with a single room in it. What was reached in it is lent to the engine under the name “mine”, where nobody writes it down, and comes back into the level
 function alone(L, n) {
@@ -35,7 +35,7 @@ export function route(n) { g.veil = null; if (n) { const L = save.made[n - 1]; i
 
 // ── a level, small
 export function picture(cv, L) {
-  const c = fit(cv), X = read(L), W = cv.width, H = cv.height; if (!X || !W) return; const m = Math.min(W, H) * .14, P = place(X.dots, { x: 0, y: 0, w: W - 2 * m, h: H - 2 * m }), r = Math.min(H * .085, Math.max(H * .03, crowded(P) * .34)), hues = worlds[L.goal]?.pal.hues ?? ['#ff4f9a', '#3f6bff', '#ffd400', '#00b8a9', '#ff7a1f'];
+  const c = fit(cv), X = read(L), W = cv.width, H = cv.height; if (!X || !W) return; const m = Math.min(W, H) * .14, P = place(X.dots, { x: 0, y: 0, w: W - 2 * m, h: H - 2 * m }), r = Math.min(H * .085, Math.max(H * .03, crowded(P) * .34)), hues = pal(L.goal)?.hues ?? ['#ff4f9a', '#3f6bff', '#ffd400', '#00b8a9', '#ff7a1f'];
   X.edges.forEach(([a, b], i) => { const p = P[a], q = P[b]; rope(c, [p, { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, q], { color: PAPER, w: r * .42, edge: Math.max(1.5, r * .16), seed: i });
     if (X.dir[i]) { const t = Math.atan2(q.y - p.y, q.x - p.x), x = q.x - Math.cos(t) * r * 1.1, y = q.y - Math.sin(t) * r * 1.1, k = r * 1.1; print(c, new Path2D(`M${x} ${y}L${x - Math.cos(t - .5) * k} ${y - Math.sin(t - .5) * k}L${x - Math.cos(t + .5) * k} ${y - Math.sin(t + .5) * k}Z`), { fill: PAPER, lw: r * .16, off: 0 }); } });
   P.forEach((p, i) => critter(c, { ...p, r, color: hues[X.dots[i].seed % hues.length], seed: X.dots[i].seed || 1, mood: 'calm' }, i));
@@ -62,7 +62,7 @@ const page = () => { if (g.scene !== worlds.playground.scene) g.open('playground
 export function shelf({ at, news = [], say = '' } = {}) {
   page(); const L = save.made, full = L.length > 0, theirs = L.filter(l => l.came).length;
   const card = l => {
-    const ok = good(l), solved = l.marks & 1, seen = `${GOALS[l.goal]?.name ?? 'something new'}${!solved ? '. not solved yet' : l.best ? `. your best: ${l.best} ${l.best === 1 ? 'touch' : 'touches'}` : '. solved'}`;
+    const ok = good(l), solved = l.marks & 1, seen = `${GOALS[l.goal]?.name ?? 'something new'}${!solved ? '. not solved yet' : l.best != null ? `. your best: ${l.best} ${l.best === 1 ? 'touch' : 'touches'}` : '. solved'}`;
     return el('article', { 'data-id': l.id, class: [isNew(l) && 'new', solved && 'solved'].filter(Boolean).join(' '), style: `--w: ${ground(l.goal)}` },
       ok ? press('', () => play(l.id), { class: 'play', 'aria-label': `Play ${l.name || 'this level'}` }) : el('div', { class: 'play' }), el('h2', {}, l.name || 'no name'), el('p', {}, ok ? seen : 'made by a newer game. reload the page.'),
       el('div', { class: 'tools' }, ...ok ? [sign('pencil', `Change ${l.name}`, () => alter(l.id)), sign('share', `Give ${l.name} away`, () => pass([l], 'copied. whoever opens it can play it.'))] : [], sign('bin', `Throw ${l.name} away`, () => bin(l.id)))); };
@@ -75,14 +75,14 @@ export function shelf({ at, news = [], say = '' } = {}) {
   url('#mine'); if (say) said(say); const first = $('made').querySelector(`[data-id="${CSS.escape(at ?? news[0] ?? '')}"]`); if (first) { if (!news.length) first.scrollIntoView({ block: 'center' }); first.querySelector('button')?.focus({ preventScroll: true }); }
 }
 async function pass(L, copied) { if (!A) return; const me = A, how = await passLink(location.href.split('#')[0] + LEVEL + await give(L), $('made').querySelector('.low')); if (me === A && how) said({ shared: 'off it goes.', copied, shown: 'copy this. whoever opens it can play.' }[how]); }
-function bin(id) { const n = save.made.findIndex(l => l.id === id), L = save.made[n]; if (!L) return; put(save.made.filter(l => l !== L)); if (editing === id) editing = null; sound.whoosh(.3); shelf({ at: save.made[Math.min(n, save.made.length - 1)]?.id }); said('gone.', press('put it back', () => { const M = save.made.filter(l => l.id !== id); M.splice(n, 0, L); put(M); shelf({ at: id }); })); }
-function alter(id) { const L = find(id), D = L && read({ ...L, goal: 'walk' }); if (!D) return; close(); worlds.playground.scene.bring(L.code); editing = id; g.say('change it. then make it a level again.'); }
+function bin(id) { const n = save.made.findIndex(l => l.id === id), L = save.made[n]; if (!L) return; put(save.made.filter(l => l !== L)); sound.whoosh(.3); shelf({ at: save.made[Math.min(n, save.made.length - 1)]?.id }); said('gone.', press('put it back', () => { const M = save.made.filter(l => l.id !== id); M.splice(n, 0, L); put(M); shelf({ at: id }); })); }
+function alter(id) { const L = find(id), D = L && read({ ...L, goal: 'walk' }); if (!D) return; close(); worlds.playground.scene.bring(L.code, id); g.say('change it. then make it a level again.'); }
 
 // ── bringing some in: a link, a file, something pasted or dropped
 const oops = e => { sound.no(); if (!A) shelf(); said(OOPS[e.why] ?? OOPS.strange); };
 export function arrived(L) {
   const come = welcome(save.made, L.filter(l => !GOALS[l.goal] || good(l)), fresh), free = Math.max(0, SHELF - save.made.length), news = come.slice(0, free); /* a question only a newer game knows is kept, too */ if (news.length) { put([...save.made, ...news]); sound.chord([0, 2, 4, 7], .06); } else sound.no();
-  shelf({ news: news.map(l => l.id), at: news[0]?.id ?? L.find(l => find(l.id))?.id, say: come.length > free ? `the shelf is full. ${SHELF} is all it holds.` : news.length ? '' : L.some(l => find(l.id)) ? 'you have that one already.' : OOPS.strange });
+  shelf({ news: news.map(l => l.id), at: news[0]?.id ?? L.find(l => find(l.id))?.id, say: come.length > free ? `the shelf is full. after ${SHELF} it takes no more.` : news.length ? '' : L.some(l => find(l.id)) ? 'you have that one already.' : OOPS.strange });
 }
 async function bring(text) { try { const o = await anything(text); if (o.levels) arrived(o.levels); else if (o.save) { close(false); suitcase.open({ came: o.save, from: $('c') }); } } catch (e) { oops(e); } }
 export async function arrive(hash) { history.replaceState(null, '', '#map'); page(); /* unfolding takes a moment, and there has to be something to see meanwhile */ try { arrived(await take(hash.slice(LEVEL.length))); } catch (e) { oops(e); } }
@@ -91,14 +91,14 @@ addEventListener('dragover', e => { if (A && e.dataTransfer?.types.includes('Fil
 addEventListener('drop', async e => { const f = A && e.dataTransfer?.files[0]; if (!f) return; e.preventDefault(); try { weigh(f.size); bring(await f.text()); } catch (x) { oops(x); } });
 
 // ── making one: what should somebody do with this drawing?
-export const forget = () => { editing = null; };
-export function make(code) {
-  const old = editing && find(editing), D = { name: old?.name ?? christen(save.made.map(l => l.name)), goal: old?.goal, code, pots: old?.pots }, X = goal => read({ goal, code }), all = Object.keys(GOALS), no = Object.fromEntries(all.map(k => [k, unfit(k, X(k))]));
+// sheet: what it is drawn on. It knows which level it became, if any (js/worlds/playground.js)
+export function make(code, sheet = {}) {
+  const old = sheet.level && find(sheet.level), D = { name: old?.name ?? christen(save.made.map(l => l.name)), goal: old?.goal, code, pots: old?.pots }, X = goal => read({ goal, code }), all = Object.keys(GOALS), no = Object.fromEntries(all.map(k => [k, unfit(k, X(k))]));
   if (all.every(k => no[k])) { sound.no(); return g.say(no.visits); } if (no[D.goal] !== '') D.goal = null;
   const cards = all.map(k => { const b = press('', () => { if (no[k]) { sound.no(); return said(no[k]); } D.goal = k; D.pots = undefined; look(); }, { 'data-goal': k, style: `--w: ${ground(k)}`, 'aria-disabled': String(!!no[k]) }); b.append(el('canvas', { 'data-goal': k, 'aria-hidden': 'true' }), el('b', {}, GOALS[k].name), el('small', {}, no[k])); return b; });
   const pic = el('canvas', { class: 'draft', 'data-id': 'draft', 'aria-hidden': 'true' }), pots = el('div', { class: 'pots', role: 'group', 'aria-label': 'How many colours' }), name = el('input', { type: 'text', maxlength: 24, 'aria-label': 'What is it called?', autocomplete: 'off', spellcheck: 'false', oninput: () => { D.name = name.value; } }); name.value = D.name;
-  const done = as => { const clean = { name: D.name.replace(/\s+/g, ' ').trim() || christen(save.made.map(l => l.name)), goal: D.goal, code, pots: D.goal === 'paint' ? D.pots : undefined }, was = as && find(as); if (!was && save.made.length >= SHELF) { sound.no(); return said(`the shelf is full. ${SHELF} is all it holds.`); }
-    const L = was ? change(was, clean) : { id: fresh(), rev: 0, best: null, marks: 0, came: false, ...clean }; put(was ? save.made.map(l => l === was ? L : l) : [...save.made, L]); editing = L.id; sound.win(); shelf({ at: L.id, say: 'there it stands. try it yourself.' }); };
+  const done = as => { const clean = { name: D.name.replace(/\s+/g, ' ').trim() || christen(save.made.map(l => l.name)), goal: D.goal, code, pots: D.goal === 'paint' ? D.pots : undefined }, was = as && find(as); if (!was && save.made.length >= SHELF) { sound.no(); return said(`the shelf is full. after ${SHELF} it takes no more.`); }
+    const L = was ? change(was, clean) : { id: fresh(), rev: 0, best: null, marks: 0, came: false, ...clean }; put(was ? save.made.map(l => l === was ? L : l) : [...save.made, L]); sheet.level = L.id; sound.win(); shelf({ at: L.id, say: 'there it stands. try it yourself.' }); };
   const go = [press(old ? 'put it back on the shelf' : 'put it on the shelf', () => done(old?.id), { class: 'yes' }), ...old ? [press('make it another one', () => done(null))] : []];
   const look = () => { // what somebody gets to do, and whether it can be done at all
     const K = D.goal && know(D.goal, X(D.goal), D.pots); if (K?.pots) D.pots = K.pots; cards.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.goal === D.goal))); pots.hidden = D.goal !== 'paint'; go.forEach(b => { b.disabled = !K || K.truth === null; });

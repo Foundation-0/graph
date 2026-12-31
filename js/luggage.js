@@ -1,7 +1,8 @@
 // The dot's memory, packed for a journey: as a link, or as a file. And what happens when it is unpacked where somebody has been playing already.
 // No DOM in here, so that tests can import it.
-import { tidy } from './save.js';
+import { PILE, tidy } from './save.js';
 import { dayDrops } from './score.js';
+import { alike, thumb } from './worlds/levels.js';
 
 export const TAKE = '#take-', MOST = 1 << 20; // no memory is larger than this. Whatever comes out of a link was written by anybody
 const LEFT = ['muted', 'open']; // these belong to the machine, not to the dot
@@ -51,10 +52,18 @@ export async function anything(text) {
   weigh(text.length); const link = !/^\s*\{/.test(text) && text.match(/#level-([\w-]+)/); if (link) return { levels: await take(link[1]) };
   let o = null; try { o = JSON.parse(text); } catch { /* then it is a link, or nothing */ } return Array.isArray(o?.levels) && !o.save ? { levels: arrived(o) } : { save: await fromFile(text) };
 }
-// Two shelves of the same dot. The one that was changed last counts; what was reached in it counts from both, as long as it is still the same level.
-const alike = (a, b) => ['goal', 'code', 'pots'].every(k => a[k] === b[k]);
+const least = (a, b) => a == null ? b ?? null : b == null ? a : Math.min(a, b); // 0 is a number like any other
+// Two shelves of the same dot. The same level twice: what was reached in it counts from both. One of them grew out of the other: the later one counts.
+// But if both were changed, each on its own machine, they are two levels now. One keeps the place, and the other gets a name made from what it is, so that both machines make the same two of them, whoever unpacks first.
+const won = L => L.marks & 1 ? L : { best: null, marks: 0 }, later = (a, b) => { const [p, q] = [a, b].map(L => thumb(L) + L.name); return a.rev !== b.rev ? a.rev > b.rev : p > q; }, grew = (old, L) => (L.was ?? []).includes(thumb(old));
 export function shelve(here, came) {
-  return [...here.map(a => { const b = came.find(x => x.id === a.id); return !b ? a : { ...(b.rev > a.rev ? b : a), ...alike(a, b) ? { best: a.best && b.best ? Math.min(a.best, b.best) : a.best || b.best, marks: a.marks | b.marks } : {}, came: a.came && b.came }; }), ...came.filter(b => !here.some(a => a.id === b.id))];
+  const out = new Map(), lay = L => {
+    const a = out.get(L.id); if (!a) return void out.set(L.id, L); const [x, y] = later(L, a) ? [L, a] : [a, L], mine = a.came && L.came;
+    if (alike(x, y)) { const was = [...new Set([...x.was ?? [], ...y.was ?? []])]; return void out.set(L.id, { ...x, ...was.length ? { was } : {}, best: least(won(x).best, won(y).best), marks: won(x).marks | won(y).marks, came: mine }); }
+    if (grew(y, x) && (x.rev > y.rev || !grew(x, y))) return void out.set(L.id, { ...x, came: mine }); if (grew(x, y) && !grew(y, x)) return void out.set(L.id, { ...y, came: mine });
+    out.set(L.id, x); lay({ ...y, id: thumb(y, y.id) });
+  };
+  for (const L of [...here, ...came]) lay(L); return [...out.values()].slice(0, PILE);
 }
 // Levels from somebody else. Nothing that stands here is touched: one that was changed on its way comes as another one.
 export const welcome = (here, came, name) => { const out = []; for (const b of came) { const a = here.find(x => x.id === b.id); if (!a) out.push(b); else if (!alike(a, b) && !here.some(x => alike(x, b))) out.push({ ...b, id: name() }); } return out; };
@@ -68,7 +77,7 @@ export function merge(here, came) {
   const both = k => [...new Set([...A[k], ...B[k]])], days = new Map(); for (const d of both('days')) { const at = d.split(':')[0]; if (!days.has(at) || dayDrops(d) > dayDrops(days.get(at))) days.set(at, d); }
   const plain = tidy({}).look, worn = Object.fromEntries(Object.entries(B.look).filter(([k, v]) => k !== 'off' && v !== plain[k])); // it comes as it was dressed when it left
   return { ...A,
-    done: each('done', (a, b) => !!(a || b)), marks: each('marks', (a, b) => (a ?? 0) | (b ?? 0)), best: each('best', (a, b) => a && b ? Math.min(a, b) : a || b || null),
+    done: each('done', (a, b) => !!(a || b)), marks: each('marks', (a, b) => (a ?? 0) | (b ?? 0)), best: each('best', least),
     ...Object.fromEntries(['stickers', 'seen', 'trod', 'far', 'words', 'bells', 'woke'].map(k => [k, both(k)])), days: [...days.values()].sort(), made: shelve(A.made, B.made),
     tally: Object.fromEntries([...Object.entries(A.tally), ...Object.entries(B.tally)].map(([k]) => [k, Math.max(A.tally[k] ?? 0, B.tally[k] ?? 0)])),
     look: { ...A.look, ...worn, off: B.look.off.length ? B.look.off : A.look.off }, day: late, fell: A.fell || B.fell, woken: A.woken || B.woken, met: A.met || B.met, at: Object.keys(B.done).length ? B.at : A.at };

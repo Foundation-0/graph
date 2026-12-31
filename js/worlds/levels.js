@@ -2,9 +2,11 @@
 // No drawing and no DOM in here, so that tests can import it. The rooms themselves are in level-rooms.js, the shelf they stand on in js/made.js.
 import * as G from '../graph.js';
 import * as M from './playground-maths.js';
+import { WAS } from '../save.js';
 
 // Each of them is named after the world it comes from, looks like it, and is judged by the same mathematics.
 export const GOALS = {
+  __proto__: null, // a goal comes out of a link, and “constructor” is not one
   walk: { name: 'every line once', ask: 'walk along every line. once is enough.', why: 'whoever passes through a dot comes in by one line and leaves by another. so every dot needs an even number of lines, except where the walk begins and where it stops.' },
   visits: { name: 'every dot once', ask: 'visit every dot. nobody twice.', why: 'for the lines there is a rule that tells at once whether it works. for the dots nobody has found one as good. so everybody has to try, and computers do too.' },
   hands: { name: 'fill every hand', ask: 'fill every hand.', why: 'every line is held at both ends, so it takes two hands. that is why all the hands together can always be counted in twos. there may be more than one way to fill them.' },
@@ -12,7 +14,7 @@ export const GOALS = {
   tangle: { name: 'untangle it', ask: 'move the dots until no lines cross.', why: 'where the dots are makes no difference to who holds whom. some drawings can always be pulled flat. others never can, and inside every one of those hides one of the same two small knots.' },
   paint: { name: 'paint it', ask: 'paint every dot. joined dots refuse to match.', why: 'a dot only minds its neighbours. so it is not the number of dots that counts, but how many of them all hold each other. everybody in such a crowd needs a colour of their own.' },
 };
-export const DOTS = 30, LINES = 60, SHELF = 60, POTS = 6; // as much as fits on a phone and can be judged at once; so many levels on one shelf
+export const DOTS = 30, LINES = 60, POTS = 6; // as much as fits on a phone and can be judged at once
 
 // What was drawn, as a graph. Arrows only mean something to whoever walks along the lines.
 export function read(L) {
@@ -24,7 +26,7 @@ const apart = X => X.edges.some(([a, b], i) => X.edges.some(([c, d], j) => j > i
 export function unfit(goal, X) {
   if (!X || X.n < 2 || !X.edges.length) return 'draw two dots and a line first.'; if (X.n > DOTS) return `too many dots. ${DOTS} at most.`; if (X.edges.length > LINES) return `too many lines. ${LINES} at most.`;
   if (goal === 'walk' && X.edges.length < 2) return 'one line is not much of a walk.'; if (goal === 'visits' && X.n < 3) return 'two dots are no trouble. draw one more.';
-  if (goal === 'hands' && (X.n > 14 || X.edges.length > 26)) return 'fourteen dots at most.'; if (goal === 'trees' && !loops(X)) return 'there is no loop to cut.'; if (goal === 'tangle' && !apart(X)) return 'nothing in it could ever cross.'; return '';
+  if (goal === 'hands' && X.n > 14) return 'fourteen dots at most.'; if (goal === 'hands' && X.edges.length > 26) return 'twenty-six lines at most.'; if (goal === 'trees' && !loops(X)) return 'there is no loop to cut.'; if (goal === 'tangle' && !apart(X)) return 'nothing in it could ever cross.'; return '';
 }
 // Can it be done? truth: true, false, or null for “we cannot tell”. The rest is what the hand and the bell need to know.
 export function know(goal, X, pots) {
@@ -55,9 +57,12 @@ export function place(dots, box) {
 }
 export const crowded = P => { let d = Infinity; for (let i = 0; i < P.length; i++) for (let j = 0; j < i; j++) d = Math.min(d, Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y)); return d; }; // how close the closest two are
 
-// ── keeping them. A level: {id, name, goal, code: the drawing (see encode in playground-maths.js), pots, rev: how often it was changed, best, marks, came: somebody else made it}
+// ── keeping them. A level: {id, name, goal, code: the drawing (see encode in playground-maths.js), pots, rev: how often it was changed, was: what it has been before (see thumb), best, marks, came: somebody else made it}
 const NAMES = ['the long way round', 'soup', 'a small disaster', 'left sock', 'the good chair', 'half a sandwich', 'almost a fish', 'the quiet one', 'mind the step', 'a door, perhaps', 'two left shoes', 'what the cat did', 'not a triangle', 'the last biscuit', 'under the table', 'somebody else', 'wet paint', 'a bit much', 'early monday', 'the wrong hat', 'nobody home', 'a spare button', 'more soup', 'the thing upstairs'];
 export const christen = (had, r = Math.random()) => { const L = NAMES.filter(x => !had.includes(x)); return L.length ? L[Math.floor(r * L.length)] : `number ${had.length + 1}`; };
 export const fresh = () => Array.from({ length: 10 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
-// Another drawing or another question makes it another level: whatever was reached in it before was reached in the old one.
-export const change = (L, o) => { const same = ['goal', 'code', 'pots'].every(k => (o[k] ?? L[k]) === L[k]); return { ...L, ...o, rev: (L.rev ?? 0) + 1, ...same ? {} : { best: null, marks: 0 } }; };
+export const alike = (a, b) => ['goal', 'code', 'pots'].every(k => a[k] === b[k]);
+// A level's thumbprint: fourteen letters that come out the same wherever they are worked out, and differently for any other drawing or question.
+export function thumb(L, salt = '') { let a = 0x9e3779b9, b = 0x41c6ce57; for (const ch of [salt, L.goal, L.pots ?? '', L.code].join('|')) { const k = ch.charCodeAt(0); a = Math.imul(a ^ k, 2654435761); b = Math.imul(b ^ k, 1597334677); a ^= b >>> 15; b ^= a >>> 13; } return [a, b].map(x => (x >>> 0).toString(36).padStart(7, '0').slice(-7)).join('').slice(0, 14); }
+// Another drawing or another question makes it another level: whatever was reached in it before was reached in the old one. It remembers what it was, so that two machines can tell a later one from another one.
+export const change = (L, o) => { const N = { ...L, ...o, rev: (L.rev ?? 0) + 1 }; return alike(L, N) ? N : { ...N, was: [...(L.was ?? []).filter(f => f !== thumb(L)), thumb(L)].slice(-WAS), best: null, marks: 0 }; };

@@ -8,18 +8,22 @@ export function older(o) {
   return { ...o, done, bells: list(o.bells).map(b => { const [, id, k] = b.match(/^(\w+)-(\d+)$/) ?? []; return id ? `${id}-${shift(id, k - 1) + 1}` : b; }) };
 }
 // Levels of one's own (js/worlds/levels.js). They travel in links that anybody can write, so nothing is believed.
-const levels = x => { const had = new Set(), int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi; return (Array.isArray(x) ? x : []).filter(l => l && typeof l === 'object' && /^[a-z0-9]{4,16}$/.test(l.id) && /^[a-z]{2,12}$/.test(l.goal) && typeof l.code === 'string' && /^[0-9a-v]{4,2000}$/.test(l.code) && !had.has(l.id) && had.add(l.id)).slice(0, 200)
-  .map(l => ({ id: l.id, name: (typeof l.name === 'string' ? l.name : '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 24), goal: l.goal, code: l.code, ...int(l.pots, 2, 6) ? { pots: l.pots } : {}, rev: int(l.rev, 0, 1e6) ? l.rev : 0, best: int(l.best, 1, 1e6) ? l.best : null, marks: int(l.marks, 0, 7) ? l.marks : 0, came: l.came === true })); };
+export const SHELF = 60, PILE = 200; // SHELF: with so many on it, no new one is made or taken in. Two shelves laid together may hold more, because nobody's level is thrown away for that. PILE: no memory holds more, whoever wrote it
+export const WAS = 24; // so many earlier drawings a level remembers (thumb in js/worlds/levels.js)
+const levels = x => { const had = new Set(), int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi; return (Array.isArray(x) ? x : []).filter(l => l && typeof l === 'object' && /^[a-z0-9]{4,16}$/.test(l.id) && /^[a-z]{2,12}$/.test(l.goal) && typeof l.code === 'string' && /^[0-9a-v]{4,2000}$/.test(l.code) && !had.has(l.id) && had.add(l.id)).slice(0, PILE)
+  .map(l => { const won = int(l.marks, 0, 7) && !!(l.marks & 1), was = list(l.was).filter(f => /^[a-z0-9]{4,16}$/.test(f)).slice(-WAS); /* what it took belongs to a level that is solved */ return { id: l.id, name: (typeof l.name === 'string' ? l.name : '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 24), goal: l.goal, code: l.code, ...int(l.pots, 2, 6) ? { pots: l.pots } : {}, rev: int(l.rev, 0, 1e6) ? l.rev : 0, ...was.length ? { was } : {}, best: won && int(l.best, 0, 1e6) ? l.best : null, marks: won ? l.marks : 0, came: l.came === true }; }); };
 const real = o => Object.entries(o ?? {}).filter(([k, v]) => k !== 'mine' && Array.isArray(v)); // “mine” is only borrowed while somebody plays their own levels (js/made.js)
 // Anything may be in there: keep only what makes sense, in the shape it has today. Also for what somebody carried here from elsewhere (js/luggage.js).
 export function tidy(old) {
   old = old && typeof old === 'object' ? old : {}; if (!(Number(old.v) >= 2)) old = older(old); // a 2 is a 2, also when somebody wrote "2"
+  // What it took to solve a room belongs to a room that is solved. A mark or a number without that would lift the first win, or somebody else's (see merge in js/luggage.js), to something nobody did.
+  const has = (id, i) => old.done?.[id]?.[i] === true || !!(old.marks?.[id]?.[i] & 1);
   return {
   v: 2, // rooms as numbered since the late ones came
   done: Object.fromEntries(real(old.done).map(([k, v]) => [k, v.map(x => x === true)])),
   // 1 found the way, 2 nobody showed it, 4 in few touches. A bitmask per room (js/score.js)
-  marks: Object.fromEntries(real(old.marks).map(([k, v]) => [k, v.map(x => x & 7)])),
-  best: Object.fromEntries(real(old.best).map(([k, v]) => [k, v.map(x => x > 0 ? x : null)])), // fewest touches
+  marks: Object.fromEntries(real(old.marks).map(([k, v]) => [k, v.map((x, i) => has(k, i) ? x & 7 : 0)])),
+  best: Object.fromEntries(real(old.best).map(([k, v]) => [k, v.map((x, i) => Number.isFinite(x) && x >= 0 && has(k, i) ? x : null)])), // fewest touches. 0 is a number like any other: whoever rings the bell at once has touched nothing. null: nobody counted
   stickers: list(old.stickers), seen: list(old.seen), trod: list(old.trod), far: list(old.far), days: list(old.days), // seen: presents already unwrapped. trod: lines of the map the dot has walked. far: odd things met under the paper. days: 'yyyy-mm-dd:drops'
   tally: Object.fromEntries(Object.entries(old.tally ?? {}).filter(([, v]) => Number.isFinite(v))), // small counts: steps, owls, ...
   look: { who: 'dot', hat: 'none', nose: 'none', hand: 'none', trail: 'none', paper: 'plain', voice: 'wood', pen: 'ink', pet: null, ...(old.look && typeof old.look === 'object' ? old.look : {}), off: list(old.look?.off) }, // what the dot looks like. off: presents left at home
@@ -42,7 +46,7 @@ export const before = () => { const b = recall(BEFORE); return b && tidy(b); };
 export const roomDone = (w, i) => !!save.done[w]?.[i];
 export const worldDone = w => !!w.rooms?.length && w.rooms.every((_, i) => roomDone(w.id, i));
 export function finish(w, i) { (save.done[w] ??= [])[i] = true; keep(); }
-export function mark(w, i, bits, touches) { const M = save.marks[w] ??= [], B = save.best[w] ??= [], was = M[i] ?? 0; M[i] = was | bits; if (touches > 0) B[i] = Math.min(B[i] ?? Infinity, touches); keep(); return M[i] & ~was; } // says what is new
+export function mark(w, i, bits, touches) { const M = save.marks[w] ??= [], B = save.best[w] ??= [], was = M[i] ?? 0; M[i] = was | bits; if (Number.isFinite(touches)) B[i] = Math.min(B[i] ?? Infinity, touches); keep(); return M[i] & ~was; } // says what is new. touches: null where nobody counts them
 export function count(k, by = 1) { save.tally[k] = (save.tally[k] ?? 0) + by; keep(); return save.tally[k]; }
 export function add(list, x) { if (!save[list].includes(x)) { save[list].push(x); keep(); return true; } return false; }
 // The address bar follows along: worlds are opened on top of a map, so the browser's own Back leads there. from: which of the two maps lies underneath.
