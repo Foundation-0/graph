@@ -2,7 +2,7 @@ import { playWorld } from './lib.js';
 const node = (i, S) => S.nodes[i], snap = (p, s) => p.shot(`arrows-${s}-${p.page.viewportSize().width}`);
 const idle = p => p.until(() => !dot.g.stage.locked);
 const route = (p, a, b) => p.eval(async ([a, b]) => (await import('/js/graph.js')).shortestPath(dot.g.stage.graph(), a, b, { directed: true }), [a, b]);
-const says = (p, s) => p.until(s => document.getElementById('say').textContent.includes(s), s, 25000);
+const says = (p, s) => { const heard = p.until(s => document.getElementById('say').textContent.includes(s), s, 25000); heard.catch(() => {}); return heard; }; // a sentence is there for a moment only, perhaps while a picture is taken: call this before what leads to it, and await it afterwards
 const walk = async (p, w) => { for (const i of w.slice(1)) { await p.tap(node, i); await p.wait(90); } };
 await playWorld('arrows', {
   async 1(p) {
@@ -19,11 +19,11 @@ await playWorld('arrows', {
     await p.wait(1200); await snap(p, '2-home'); await p.until(() => dot.g.stage.edges.length === 13 && !dot.g.stage.locked, null, 20000); await p.wait(2600); await snap(p, '2-clouds');
     const bad = await p.eval(async () => { const G = await import('/js/graph.js'), g = dot.g.stage.graph(), ok = []; for (let k = 0; k < 2 ** 13; k++) if (G.isStrong({ n: g.n, edges: g.edges.map(([a, b], i) => k >> i & 1 ? [b, a] : [a, b]) })) ok.push(k); const fixes = []; for (let a = 0; a < 6; a++) for (let b = 6; b < 10; b++) fixes.push(G.bridges({ n: 10, edges: [...g.edges, [a, b]] }).length); return { ok: ok.length, bridges: G.bridges(g), fixes }; });
     if (bad.ok || bad.bridges.join() !== '12' || bad.fixes.some(x => x)) throw Error('two clouds: impossible with one bridge, possible with any second ' + JSON.stringify(bad));
-    await p.tap(mid, 12); await p.wait(2600); await snap(p, '2-others'); if (!phone) { await p.tap(mid, 1); await p.tap(mid, 9); } await p.bell(); // two broken streets on the laptop: the proof mends them first
-    await p.until(() => dot.g.stage.edges[12].hot, null, 20000); await p.wait(500); await snap(p, '2-apart'); await says(p, 'backwards'); await p.wait(500); await snap(p, '2-stuck'); await says(p, 'others are lost'); await p.wait(1900); await snap(p, '2-turned');
-    await p.until(() => dot.g.stage.opts.link, null, 30000); await p.wait(300); await p.drag(phone ? () => dot.world.level.hint()[0].from : (_, S) => S.nodes[4], phone ? () => dot.world.level.hint()[0].to : (_, S) => S.nodes[3]); await p.wait(200); if (phone ? await p.eval(() => dot.g.stage.edges.length !== 14) : await p.eval(() => dot.g.stage.edges.length !== 13)) throw Error('clouds only join each other');
+    await p.tap(mid, 12); await p.wait(2600); await snap(p, '2-others'); if (!phone) { await p.tap(mid, 1); await p.tap(mid, 9); } const back = says(p, 'backwards'), lost = says(p, 'others are lost'); await p.bell(); // two broken streets on the laptop: the proof mends them first
+    await p.until(() => dot.g.stage.edges[12].hot, null, 20000); await p.wait(500); await snap(p, '2-apart'); await back; await p.wait(500); await snap(p, '2-stuck'); await lost; await p.wait(1900); await snap(p, '2-turned');
+    await p.until(() => dot.g.stage.opts.link, null, 30000); await p.wait(300); await p.drag(phone ? () => dot.world.level.hint()[0].from : (_, S) => S.nodes[4], phone ? () => dot.world.level.hint()[0].to : (_, S) => S.nodes[3]); await p.wait(200); if (phone ? await p.eval(() => dot.g.stage.edges.length !== 14) : await p.eval(() => dot.g.stage.edges.length !== 13)) throw Error('clouds only join each other'); const parade = says(p, 'parade');
     if (!phone) { const [a, b] = await p.eval(() => dot.g.stage.edges[12].a.i < 6 ? [4, 9] : [9, 4]); await p.tap((i, S) => S.nodes[i], a); await p.tap((i, S) => S.nodes[i], b); await p.wait(1800); await snap(p, '2-same'); await p.tap(mid, 13); } // the same way as the bridge first, by two taps
-    await says(p, 'parade'); await p.wait(2600); await snap(p, '2-parade'); await p.page.setViewportSize(phone ? { width: 844, height: 390 } : { width: 1100, height: 760 }); await p.wait(300); await snap(p, '2-resized'); await p.page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1280, height: 800 });
+    await parade; await p.wait(2600); await snap(p, '2-parade'); await p.page.setViewportSize(phone ? { width: 844, height: 390 } : { width: 1100, height: 760 }); await p.wait(300); await snap(p, '2-resized'); await p.page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1280, height: 800 });
   },
   async 3(p) {
     for (const [i, s] of [[1, 'super'], [5, 'tie'], [3, 'shoes']]) { await p.tap(node, i); await p.wait(700); await snap(p, `3-${s}`); await idle(p); await p.wait(100); }
