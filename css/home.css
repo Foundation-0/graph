@@ -10,7 +10,7 @@
 #home .it.not { background: #e6b57c; border-style: dashed; } #home .it.not canvas { filter: brightness(0); opacity: .42; } #home .it small { position: absolute; left: 50%; bottom: 3px; padding: 0 6px 1px; transform: translateX(-50%); background: var(--paper); border: 2px solid var(--ink); border-radius: 9px; font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
 body.home #foot { bottom: var(--bar, 92px); min-height: 0; padding-bottom: 10px; pointer-events: none; } body.home #foot > * { pointer-events: none; }
 #b-home { position: relative; } #home-new { position: absolute; right: -7px; top: -7px; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border: 2.5px solid var(--ink); border-radius: 11px; background: #ff4f9a; font-size: 13px; line-height: 16px; font-weight: 800; text-align: center; }
-#b-home:has(#home-new:not([hidden])) { animation: come 1.3s ease-in-out infinite; background: var(--hot); }
+#b-home:has(#home-new:not([hidden])) { animation: nod 1.3s ease-in-out infinite; background: var(--hot); }
 @media (max-width: 560px) { #home .sum { font-size: 15px; padding: 5px 12px 6px; } #maphud { gap: 5px; left: 10px; } #maphud > .b:not(#b-end) { width: 44px; height: 44px; padding: 6px; } }
 @media (max-width: 350px) { #maphud { gap: 3px; left: 8px; } #maphud > .b:not(#b-end) { width: 38px; height: 38px; padding: 5px; } }
 @media (max-height: 500px) { #home .sum { top: 8px; font-size: 14px; } #home-map { top: 5px; } }
