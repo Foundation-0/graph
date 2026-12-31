@@ -176,4 +176,14 @@ export const NOTES = {
     ['cut your own colour. who has nothing left to cut has lost.', 'both sides are the same, with the colours swapped. so whoever goes second can always answer in the mirror. then they always have a move left, and never lose.', 'what hangs in the air falls'],
     ['the ice melts behind you. do not get stuck.', 'you walk along a path and never visit a dot twice. whoever cuts off a large piece of the floor for themselves has more steps left than the other.', 'the ice melts behind you'],
   ],
+  // ── the garden
+  stars: [
+    ['pull a thread from one dot to another. make three different stars.', 'jumping two on is the same as jumping five back. jumping three on is the same as four back. so seven dots have only three stars, and the plain ring is the laziest of them.', 'seven dots and a needle.'],
+    ['find three rings whose stars never fall into pieces.', 'a star falls into pieces when the needle comes home too early. on a ring of five, seven or eleven it never does. those numbers have something in common. ask on, and you will see what.', 'now with any number of dots.'],
+    ['make a star that falls into pieces. then pull the pieces apart.', 'every piece is the same jump, only begun somewhere else. so all pieces are equally long, and they share the dots out fairly. that only works if the number can be shared out.', 'twelve dots.'],
+  ],
+  seeds: [
+    ['pull the red knob until every row is full.', 'eight, nine and ten fill a whole rectangle. seven leaves somebody over, however wide the rows are. numbers like that are called prime. there is no largest one: euclid knew that 2300 years ago.', 'eight dots, in rows.'],
+    ['give everybody a hand to hold. but nobody may dance in a ring.', 'go from hand to hand. nobody can be reached twice, because they are held only once. sooner or later nobody new is left, and the only free place is where you began.', 'one hand gives, one hand takes.'],
+  ],
 };
