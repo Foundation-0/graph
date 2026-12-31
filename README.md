@@ -74,6 +74,12 @@ room sees the touches being counted, and how many are left for the best way. On 
 copper, silver or gold, and a world where every room is swift is known by heart. A worse walk never takes a point away. The
 bottle keeps the whole list, under *rooms*.
 
+**The dot at home.** The points bring parcels, and the parcels bring furniture: a cushion for the first room, then a stool,
+a clock, a lamp, a bed. The little house at the top of the map leads there. Things come out of the shelf, and stand, hang and
+lie wherever you put them. Touch them, and they do something, and the dot comes to try them. Whoever knows a whole world by
+heart gets one more thing, and that one does at home what its world is about: hooks that shake hands and never count to an odd
+number, a rug from one thread, a lantern with six corners in which there is always a triangle.
+
 The **pointing hand** shows a next move, but not at once. It waits for three tries of your own, and after every time it has
 helped, for three more. The three dots under it fill up as you try.
 
@@ -123,6 +129,7 @@ To look without playing everything first: press the key on the map (*every door 
 | `js/duet/` | the table for two and its rooms. `boards.js`, `maths.js` and `rules.js`: what can be solved and what is fair, no drawing |
 | `js/game.js`, `world.js`, `map.js`, `title.js`, `finale.js`, `words.js`, `save.js` | clock, rooms, map, beginning, end, cabinet of words, memory |
 | `js/worlds/<id>.js` | one file per world, with helpers beside it |
+| `js/home/` | the dot at home: what comes when (`things.js`), the pictures, the room |
 | `js/mastery.js`, `par.js` | steady, smooth, swift: what a room is worth, and the measured numbers behind it |
 | `js/garden/index.js` | the garden as a list: what grows where, which question leads to which room, and what is said on the way back up |
 | `js/garden/map.js`, `ground.js`, `<id>.js`, `stars-maths.js`, `shapes.js`, `cube-maths.js`, `ways-maths.js` | the place, its hills and soil, the flowers and the seeds, and what is behind them without any drawing: the arithmetic of stars, tiles, solids, leaves, cubes and ways |

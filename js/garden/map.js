@@ -10,6 +10,7 @@ import { save, keep, url } from '../save.js';
 import { sound } from '../sound.js';
 import { wear } from '../world.js';
 import { tell } from '../feats.js';
+import { badge } from '../home/badge.js';
 import { TRAIL } from '../wardrobe.js';
 import { ASKS, PLOT, asked, asks, isGarden, kind, known, part, solved, trail, wonder } from './index.js';
 import { hills, soil } from './ground.js';
@@ -22,7 +23,7 @@ export const plots = () => Object.keys(PLOT).filter(here);
 export const garden = {
   live: true, at: null, // live: a sticker may come and sit here
   enter(at, { side = false, won = false } = {}) {
-    g.setPal(pal); sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; wear(); $('maphud').hidden = false; $('b-out').hidden = false; $('b-key').hidden = $('b-day').hidden = $('b-end').hidden = true; if (!save.sown) { save.sown = true; keep(); }
+    g.setPal(pal); sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; wear(); $('maphud').hidden = false; $('b-out').hidden = false; $('b-key').hidden = $('b-day').hidden = $('b-end').hidden = true; badge(); this.leaving = false; /* somebody may have gone elsewhere on the way out */ if (!save.sown) { save.sown = true; keep(); }
     this.at = here(at) ? at : here(this.at) ? this.at : plots()[0]; this.cur = this.at; this.key1 = false; this.path = []; this.leg = null; this.target = null; this.near = null; this.tale = null; this.step = 0; this.idle = 0; this.still = 0; this.prints = []; this.pokes = 0; this.touched = false; this.squash = 0; this.shake = null; this.openness ??= {}; this.slide = side && map.N ? 0 : 1; this.resize(); this.cam = this.whole(); this.goal = null; this.list(); url('#garden'); tell('map', { map: 'garden', hour: new Date().getHours() });
     if (!this.at) return; const n = this.N[this.at]; this.x = n.fx; this.y = n.fy;
     if (side) { this.x = g.full.x - 70; this.y = this.grass(this.x); g.tween(this, { slide: 1 }, g.calm ? .01 : 1.3); this.leg = this.stroll([{ x: this.x, y: this.y }, { x: n.fx, y: n.fy }], this.at); g.after(1.5, () => { if (!this.touched) g.say(this.fresh() ? 'the map goes on. here is a garden.' : ''); }); if (this.fresh()) g.after(4.6, () => { if (!this.touched && !g.veil) { g.say('touch a flower.'); this.point(); } }); return; }
@@ -30,7 +31,7 @@ export const garden = {
   },
   leave() { this.hush(); $('maphud').hidden = true; $('b-out').hidden = true; $('b-key').hidden = false; $('c').style.cursor = ''; },
   fresh: () => !plots().some(solved),
-  out() { if (this.leaving || g.veil) return; this.leaving = true; this.hush(); g.ghost(null); g.say(''); this.near = null; this.goal = this.whole(); sound.whoosh(.4); if (!map.N) { this.leaving = false; return g.iris(0, 0, map.paper.ground, () => g.go(map, 'dot')); } map.repaper(); g.setPal(pal); g.tween(this, { slide: 0 }, g.calm ? .01 : 1.1).then(() => { this.leaving = false; g.go(map, null, { beside: true }); }); },
+  out() { if (this.leaving || g.veil) return; this.leaving = true; this.hush(); g.ghost(null); g.say(''); this.near = null; this.goal = this.whole(); sound.whoosh(.4); if (!map.N) { this.leaving = false; return g.iris(0, 0, map.paper.ground, () => g.go(map, 'dot')); } map.repaper(); g.setPal(pal); g.tween(this, { slide: 0 }, g.calm ? .01 : 1.1).then(() => { if (g.going) return; this.leaving = false; g.go(map, null, { beside: true }); }); },
   // ── where things are
   grass(x) { const F = g.full; return this.G + Math.sin((x - F.x) / F.w * 9) * this.R * .16 + Math.sin((x - F.x) / F.w * 23 + 2) * this.R * .06; },
   resize() {

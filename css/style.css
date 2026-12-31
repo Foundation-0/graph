@@ -43,6 +43,7 @@ button:focus-visible, #c:focus-visible { outline: 4px dashed var(--ink); outline
 #b-hint[data-wait="0"] i { background: var(--ink); opacity: 0; transition: background .15s, opacity .3s .6s; } #b-hint:not([data-wait="0"]) svg { opacity: .3; } #b-hint[data-wait="2"] i:nth-of-type(1), #b-hint[data-wait="1"] i:nth-of-type(-n+2) { background: var(--ink); }
 #b-hint.shut { animation: shut .35s; } @keyframes shut { 20%, 60% { transform: translateX(-5px) rotate(-5deg); } 40%, 80% { transform: translateX(5px) rotate(5deg); } }
 @keyframes come { 50% { transform: translateX(7px) rotate(4deg); } }
+@keyframes nod { 50% { transform: rotate(-6deg); } } /* on the spot, for buttons in a row: on a phone the next one is 5 pixels away */
 #b-nope { background: var(--paper) !important; padding: 5px 12px 0 !important; transform-origin: 50% 0; }
 #b-nope svg { height: 40px !important; } #b-nope span { display: block; font-size: 15px; margin-left: -6px; margin-right: -6px; font-weight: 800; line-height: 1; margin-top: 1px; color: var(--ink); }
 #b-nope:hover svg { animation: ring .3s linear infinite; transform-origin: 50% 0; }
@@ -62,7 +63,7 @@ button:focus-visible, #c:focus-visible { outline: 4px dashed var(--ink); outline
 @keyframes drop { from { transform: translate(-50%, -140%) rotate(6deg); } }
 /* the ink bottle, the page of the day */
 #b-ink, #b-day { position: relative; } #ink-level { fill: var(--ink); stroke: none; transition: transform 1s ease-out; } #ink-new { position: absolute; right: -7px; top: -7px; min-width: 22px; height: 22px; padding: 0 5px; border: 2.5px solid var(--ink); border-radius: 11px; background: #ff4f9a; font-size: 13px; line-height: 17px; font-weight: 800; text-align: center; }
-#b-ink:has(#ink-new:not([hidden])) { animation: come 1.3s ease-in-out infinite; background: var(--hot); }
+#b-ink:has(#ink-new:not([hidden])) { animation: nod 1.3s ease-in-out infinite; background: var(--hot); }
 #day-n { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 14px; line-height: 1; font-weight: 800; } #b-day.done { background: var(--hot); }
 /* the words you caught */
 #words { position: fixed; inset: 0; overflow-y: auto; background: #ff5fa2; padding: 74px 16px 40px; }

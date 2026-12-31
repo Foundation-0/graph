@@ -38,6 +38,8 @@ export const g = {
   party() { const F = this.full; for (let k = 0; k < 6; k++) this.after(k * .13, () => this.sparks(lerp(F.x + F.w * .12, F.x + F.w * .88, Math.random()), lerp(F.y + F.h * .2, F.y + F.h * .7, Math.random()), 18)); },
   // Grow a colour over everything, swap what is underneath, let go.
   iris(x, y, color, swap, { hold = 0 } = {}) { if (this.veil) return; this.veil = { x, y, r: 0, R: Math.hypot(this.full.w, this.full.h), color, a: 1, t: 0, hold, swap }; sound.whoosh(); },
+  // Somebody has chosen where to go, and the colour is closing already. Whoever arrives only now, at the end of a slide or a walk, or because a file came late, stays where they are: the newest wish counts.
+  get going() { return !!this.veil?.swap; },
   // Rich scenery on twos, like film: draw(ctx, t) fills a sheet of its own a few times a second, and the sheet is shown every frame. For whole-screen things that nobody drags.
   film(name, fps, draw) {
     const f = this.films[name] ??= { ctx: document.createElement('canvas').getContext('2d') }, c = f.ctx.canvas, k = this.dpr * this.s, { width: w, height: h } = canvas, at = Math.floor(this.t * fps), size = [w, h, k, this.ox, this.oy].join();

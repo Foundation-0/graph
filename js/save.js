@@ -7,6 +7,8 @@ export function older(o) {
   const done = Object.fromEntries(Object.entries(o.done ?? {}).map(([id, v]) => { if (!Array.isArray(v)) return [id, v]; const out = []; v.forEach((x, i) => { out[shift(id, i)] = x; }); return [id, [...out]]; }));
   return { ...o, done, bells: list(o.bells).map(b => { const [, id, k] = b.match(/^(\w+)-(\d+)$/) ?? []; return id ? `${id}-${shift(id, k - 1) + 1}` : b; }) };
 }
+// A home: {at: {stool: [x, y]}, wall, floor}. What nobody has here is kept all the same: it may be from a later game.
+function rooms(o) { const word = x => typeof x === 'string' && /^[a-z]{1,20}$/.test(x); return { at: Object.fromEntries(Object.entries(o?.at ?? {}).filter(([k, p]) => word(k) && Array.isArray(p) && p.length === 2 && p.every(x => Number.isFinite(x) && Math.abs(x) < 1e4)).slice(0, 120)), wall: word(o?.wall) ? o.wall : 'plain', floor: word(o?.floor) ? o.floor : 'boards' }; }
 // Levels of one's own (js/worlds/levels.js). They travel in links that anybody can write, so nothing is believed.
 export const SHELF = 60; // with so many on it, no new one is made or taken in. Two shelves laid together may hold more, and there is no number at which one is dropped: whatever is missing after the first two were laid together is missing when the third one comes. How heavy a memory can be says js/luggage.js
 // Which level it is: where it comes from, and what it asks. Once its drawing or its question is changed it is another one, also if it comes from the same place. This is its address as well (#mine-…), all of it: anything shorter could be the same for two of them, and somebody could draw a second one so that it is.
@@ -29,6 +31,7 @@ export function tidy(old) {
   tally: Object.fromEntries(Object.entries(old.tally ?? {}).filter(([, v]) => Number.isFinite(v))), // small counts: steps, owls, ...
   look: { who: 'dot', hat: 'none', nose: 'none', hand: 'none', trail: 'none', paper: 'plain', voice: 'wood', pen: 'ink', pet: null, ...Object.fromEntries(Object.entries(old.look && typeof old.look === 'object' ? old.look : {}).filter(([, v]) => v === null || typeof v === 'string')), off: list(old.look?.off) }, // what the dot looks like. off: presents left at home
   day: typeof old.day === 'string' ? old.day : null, fell: old.fell === true, woken: old.woken === true, sown: old.sown === true, // has been under the paper; has seen the end of it; has been in the garden
+  home: rooms(old.home), // where the things at home are, and what is on the wall and the floor (js/home/)
   made: levels(old.made),
   words: list(old.words), bells: list(old.bells), woke: list(old.woke), muted: old.muted === true, open: old.open === true, met: old.met === true, at: typeof old.at === 'string' ? old.at : 'dot',
   };

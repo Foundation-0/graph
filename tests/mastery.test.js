@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, aim, all, known, medal, most, pace, points, smooth, swift, tier } from '../js/mastery.js';
+import { TIERS, aim, all, known, least, medal, most, pace, points, smooth, swift, tier } from '../js/mastery.js';
 import { PAR } from '../js/par.js';
 import { fromFile, merge, pack, toFile, unpack } from '../js/luggage.js';
 import { finish, mark, save, tidy } from '../js/save.js';
@@ -50,5 +50,9 @@ test('two memories on top of each other: nobody loses a point', () => {
 });
 test('in the garden there is nothing to hurry for: no tiers, no points, and nobody writes down a best', () => {
   for (const { id } of BEDS) { assert.equal(most(id), 0, id); finish(id, 0); mark(id, 0, 7, null); assert.equal(save.best[id][0], undefined); assert.equal(tidy(JSON.parse(JSON.stringify(save))).best[id][0] ?? null, null); assert.equal(tier(save, id, 0), 0); assert.equal(known(save, id), false); assert.equal(pace(id, 0, 0), 0); assert.equal(aim(id, 0, 0), 0); }
+});
+test('a best that somebody carried into the garden is shown to nobody, and a bell rung at once keeps its 0', () => {
+  const there = tidy({ v: 2, done: { seeds: [true], arrows: [0, 0, 0, true] }, marks: { seeds: [7], arrows: [0, 0, 0, 7] }, best: { seeds: [0], arrows: [0, 0, 0, 0] } }), here = tidy({ v: 2, done: { seeds: [true, true] }, marks: { seeds: [3, 3] } });
+  for (const s of [merge(here, there), merge(there, here)].map(s => tidy(JSON.parse(JSON.stringify(s))))) { assert.equal(least(s, { id: 'seeds', garden: true }, 0), undefined); assert.equal(least(s, { id: 'seeds', garden: true }, 1), undefined, 'not null either: null is less than one touch'); assert.equal(least(s, { id: 'arrows' }, 3), 0); assert.equal(least(s, { id: 'walk' }, 0), undefined); }
 });
 test('a line behind the dot for every point', () => { for (const t of [0, 1, 2, 3]) assert.equal(medal(t).match(/<path/g)?.length ?? 0, t); });

@@ -12,6 +12,7 @@ import { TRAIL, PAPERS } from './wardrobe.js';
 import { sound } from './sound.js';
 import { wear } from './world.js';
 import { badge } from './day.js';
+import { badge as parcels, fresh } from './home/badge.js';
 import { burst, gaze } from './deep/cut.js';
 import { BEDS } from './garden/index.js';
 
@@ -29,7 +30,7 @@ export const map = {
   repaper() { pal.ground = this.paper.ground; if (g.scene === this) g.setPal(pal); },
   enter(at, { up = false, beside = false } = {}) { // up: out of the hole. beside: back from next door
     if (beside) at = ATLAS[this.at]?.id;
-    this.repaper(); g.setPal(pal); this.past = []; this.prints = []; this.pokes = 0; this.lead = null; this.sunk = false; $('b-key').hidden = false; badge(); $('b-day').hidden = !save.met && ATLAS.filter(a => done(a.id)).length < 2; $('maphud').hidden = false; $('b-end').hidden = !allDone(); wear(); this.at = Math.max(0, ix(at ?? save.at)); this.path = []; this.leg = this.target = this.way = null; this.step = 0; this.cur = this.at; this.key1 = false; this.idle = 0; this.still = 0; this.past.push(this.at);
+    this.repaper(); g.setPal(pal); this.past = []; this.prints = []; this.pokes = 0; this.lead = null; this.sunk = false; $('b-key').hidden = false; badge(); $('b-day').hidden = !save.met && ATLAS.filter(a => done(a.id)).length < 2; $('maphud').hidden = false; $('b-end').hidden = !allDone(); wear(); this.at = Math.max(0, ix(at ?? save.at)); this.path = []; this.leg = this.target = this.way = null; this.step = 0; this.cur = this.at; this.key1 = false; this.idle = 0; this.still = 0; this.past.push(this.at); parcels();
     this.awake = new Set(ATLAS.map(a => a.id).filter(id => isOpen(id) && (save.woke.includes(id) || progress(id) || id === 'dot' || id === 'playground'))); this.waking.clear(); this.pause = .9; // the rest wake up while you watch
     this.resize(); this.list(); url('#map'); tell('map', { map: 'above', hour: new Date().getHours() });
     const down = save.fell || save.met || save.open; this.gap = down ? save.fell || save.open || save.woke.includes('hole') || g.t < 5 ? 1 : 0 : -1; if (up && this.hole) { this.x = this.hole.x; this.y = this.hole.y; this.leg = { a: -1, b: this.at, f: 0, leap: 1 }; sound.boing(); }
@@ -38,6 +39,7 @@ export const map = {
     if (allDone() && !save.met) { const show = () => { if (g.scene !== this || g.veil) return; if ($('maphud').inert || g.layer) return g.after(1, show); save.met = true; keep(); g.finale(); }; g.after(2.4, show); } // whoever hurries off meanwhile gets it next time
     else if (progress('dot') >= 2 && !ATLAS.some(a => a.id !== 'dot' && progress(a.id))) g.say('a map. dots and lines. you know what this is.');
     else if (this.gap === 0) g.after(sprout ? 7 : 1.6, () => { if (g.scene === this) { add('woke', 'hole'); g.tween(this, { gap: 1 }, 1.2, ease.back); sound.slide([90, 60, 210], .7, .3, 'triangle'); g.say('that dot was not there before.'); } });
+    else g.after(sprout ? 7 : 1.4, () => { if (g.scene === this && !g.veil && !g.layer && !$('say').textContent && fresh()) g.say('a parcel came for you. look at home, up there.'); });
   },
   leave() { $('b-day').hidden = true; $('maphud').hidden = true; $('c').style.cursor = ''; },
   // As large as the screen allows: r shrinks until no name, body or row of pips touches another.
