@@ -150,6 +150,7 @@ To look without playing everything first: press the key on the map (*every door 
 npm test                    # the mathematics, the board, the playground
 npm run play                # plays every room with a real pointer, laptop and phone size (needs Playwright)
 npm run play walk trees     # only these worlds
+WITH=firefox npm run play   # the same in Firefox
 ```
 
 The font is [Shantell Sans](https://shantellsans.com) (SIL Open Font License, `fonts/OFL.txt`).

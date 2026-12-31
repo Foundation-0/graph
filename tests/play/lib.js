@@ -2,12 +2,14 @@
 import { createRequire } from 'node:module';
 import { serve } from '../../tools/serve.js';
 
-const { chromium } = createRequire(import.meta.url)('playwright'); // require, so a global install works too
+const browsers = createRequire(import.meta.url)('playwright'); // require, so a global install works too
+export const WITH = process.env.WITH || 'chromium'; // WITH=firefox plays in that one
+const SOUND = { chromium: { args: ['--autoplay-policy=no-user-gesture-required'] }, firefox: { firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 } } }; // music without being asked for
 
 const SLOW = 3; // the game's clock counts at most 1/24 second a picture, so on a busy machine it runs behind ours. Waiting longer hides nothing: what never comes still fails
-const H = new Date().getUTCHours() - 12, NOON = `Etc/GMT${H < 0 ? '' : '+'}${H}`; // it is noon when a playthrough starts, and it goes on from there: between midnight and five the map has something of its own to say
+const H = new Date().getUTCHours() - 12, NOON = H ? `Etc/GMT${H < 0 ? '' : '+'}${H}` : 'UTC'; // it is noon when a playthrough starts, and it goes on from there: between midnight and five the map has something of its own to say
 let shared; // one server and one browser per process
-const engine = () => shared ??= (async () => { const { server, port } = await serve(), browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); return { server, port, browser }; })();
+const engine = () => shared ??= (async () => { const { server, port } = await serve(), browser = await browsers[WITH].launch(SOUND[WITH]); return { server, port, browser }; })();
 export async function shut() { if (!shared) return; const { server, browser } = await shared; shared = null; await browser.close(); server.closeAllConnections?.(); server.close(); }
 
 export async function open(hash = '', { width = 1280, height = 800, touch = false, speed = 1, shots = process.env.SHOTS } = {}) {
