@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DROPS, drops, dayDrops, ink, level, marksOf, owns } from '../js/score.js';
 import { STICKERS } from '../js/stickers.js';
 import { KINDS, LOOKS, STEPS, key } from '../js/looks.js';
+import { GLASSES, HATS, THINGS, covered } from '../js/closet.js';
 import * as G from '../js/graph.js';
 
 const blank = (o = {}) => ({ done: {}, marks: {}, best: {}, words: [], bells: [], stickers: [], far: [], days: [], look: { who: 'dot', trail: 'none', off: [], pet: null }, tally: {}, trod: [], ...o });
@@ -22,7 +23,11 @@ test('the bottle', () => { assert.deepEqual(level(0, [60, 90]), { from: 0, to: 6
 test('looks: one of each, all of them can be had', () => {
   assert.equal(new Set(LOOKS.map(key)).size, LOOKS.length); assert.equal(new Set(STEPS).size, STEPS.length, 'one present at a time');
   const have = new Set(STICKERS.map(s => s.id)); for (const l of LOOKS) { assert(KINDS[l.kind], l.kind); assert(l.name && l.say, key(l)); if (l.by.sticker) assert(have.has(l.by.sticker), key(l)); assert(l.name === l.name.toLowerCase()); }
-  for (const k of ['who', 'trail', 'pen', 'paper', 'voice']) assert(LOOKS.some(l => l.kind === k && owns(l.by, blank(), 0, () => false)), `${k}: something to begin with`);
+  for (const k of ['who', 'hat', 'nose', 'hand', 'trail', 'pen', 'paper', 'voice']) assert(LOOKS.some(l => l.kind === k && owns(l.by, blank(), 0, () => false)), `${k}: something to begin with`);
+});
+test('the closet: a picture for every name, and a name for every picture', () => {
+  for (const [kind, all] of Object.entries({ hat: HATS, nose: GLASSES, hand: THINGS })) assert.deepEqual(LOOKS.filter(l => l.kind === kind && l.id !== 'none').map(l => l.id).sort(), Object.keys(all).sort(), kind);
+  assert(!covered('dot', {})); assert(!covered('dot', { hat: 'none' })); assert(covered('dot', { hat: 'duck' })); assert(!covered('walk', { hat: 'duck' })); assert(covered('disguises', { hand: 'net' }));
 });
 test('stickers: one of each, and each says how', () => {
   assert.equal(new Set(STICKERS.map(s => s.id)).size, STICKERS.length);

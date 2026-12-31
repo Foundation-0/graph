@@ -94,7 +94,7 @@ To look without playing everything first: press the key on the map (*every door 
 | `js/worlds/<id>.js` | one file per world, with helpers beside it |
 | `js/score.js`, `stickers.js`, `looks.js` | what counts, what can be earned, what can be worn: plain lists, no drawing |
 | `js/pens.js` | what lines and dots are drawn with: crayon, thread, vines, chains... |
-| `js/feats.js`, `wardrobe.js`, `album-art.js`, `album.js` | news that travels to the stickers, the pictures, and the book they are kept in |
+| `js/feats.js`, `wardrobe.js`, `closet.js`, `album-art.js`, `album.js` | news that travels to the stickers, the pictures, and the book they are kept in |
 | `js/luggage.js`, `suitcase.js` | the memory, packed for a journey: how it is folded and laid on top of another one, and the page where that is done |
 | `js/day.js`, `day-maths.js` | the page of the day |
 | `js/deep/plane.js`, `map.js`, `fall.js`, `waken.js` | the second map: its geometry, itself, the way in, the end of it |
