@@ -10,12 +10,14 @@ export function older(o) {
 // Anything may be in there: keep only what makes sense, in the shape it has today. Also for what somebody carried here from elsewhere (js/luggage.js).
 export function tidy(old) {
   old = old && typeof old === 'object' ? old : {}; if (!(Number(old.v) >= 2)) old = older(old); // a 2 is a 2, also when somebody wrote "2"
+  // What it took to solve a room belongs to a room that is solved. A mark or a number without that would lift the first win, or somebody else's (see merge in js/luggage.js), to something nobody did.
+  const has = (id, i) => old.done?.[id]?.[i] === true || !!(old.marks?.[id]?.[i] & 1);
   return {
   v: 2, // rooms as numbered since the late ones came
   done: Object.fromEntries(Object.entries(old.done ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(x => x === true)])),
   // 1 found the way, 2 nobody showed it, 4 in few touches. A bitmask per room (js/score.js)
-  marks: Object.fromEntries(Object.entries(old.marks ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(x => x & 7)])),
-  best: Object.fromEntries(Object.entries(old.best ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(x => x > 0 ? x : null)])), // fewest touches
+  marks: Object.fromEntries(Object.entries(old.marks ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map((x, i) => has(k, i) ? x & 7 : 0)])),
+  best: Object.fromEntries(Object.entries(old.best ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map((x, i) => Number.isFinite(x) && x >= 0 && has(k, i) ? x : null)])), // fewest touches. 0 is a number like any other: whoever rings the bell at once has touched nothing. null: nobody counted
   stickers: list(old.stickers), seen: list(old.seen), trod: list(old.trod), far: list(old.far), dug: list(old.dug), days: list(old.days), // seen: presents already unwrapped. trod: lines of the map the dot has walked. far: odd things met under the paper. dug: questions followed in the garden, 'from>to'. days: 'yyyy-mm-dd:drops'
   tally: Object.fromEntries(Object.entries(old.tally ?? {}).filter(([, v]) => Number.isFinite(v))), // small counts: steps, owls, ...
   look: { who: 'dot', hat: 'none', nose: 'none', hand: 'none', trail: 'none', paper: 'plain', voice: 'wood', pen: 'ink', pet: null, ...(old.look && typeof old.look === 'object' ? old.look : {}), off: list(old.look?.off) }, // what the dot looks like. off: presents left at home
@@ -37,7 +39,7 @@ export const before = () => { const b = recall(BEFORE); return b && tidy(b); };
 export const roomDone = (w, i) => !!save.done[w]?.[i];
 export const worldDone = w => !!w.rooms?.length && w.rooms.every((_, i) => roomDone(w.id, i));
 export function finish(w, i) { (save.done[w] ??= [])[i] = true; keep(); }
-export function mark(w, i, bits, touches) { const M = save.marks[w] ??= [], B = save.best[w] ??= [], was = M[i] ?? 0; M[i] = was | bits; if (touches > 0) B[i] = Math.min(B[i] ?? Infinity, touches); keep(); return M[i] & ~was; } // says what is new
+export function mark(w, i, bits, touches) { const M = save.marks[w] ??= [], B = save.best[w] ??= [], was = M[i] ?? 0; M[i] = was | bits; if (Number.isFinite(touches)) B[i] = Math.min(B[i] ?? Infinity, touches); keep(); return M[i] & ~was; } // says what is new. touches: null where nobody counts them
 export function count(k, by = 1) { save.tally[k] = (save.tally[k] ?? 0) + by; keep(); return save.tally[k]; }
 export function add(list, x) { if (!save[list].includes(x)) { save[list].push(x); keep(); return true; } return false; }
 // The address bar follows along: worlds are opened on top of a map, so the browser's own Back leads there. from: which of the two maps lies underneath.

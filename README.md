@@ -62,11 +62,17 @@ moment, and doors that stay open as long as somebody stands on the plate. The ot
 **against each other**: undo the same knot faster, a way across or none, cut only your own colour, and thin ice. Whoever
 wins gets a point, and who begins changes every round.
 
-Nothing can be lost and nothing is graded, but the dot does keep count. It is made of **ink**, and finding things out makes
-more of it: three drops in every room (you got there · nobody showed you how · in few touches), and more for words, bells
+Nothing can be lost, and the dot keeps count. It is made of **ink**, and finding things out makes
+more of it: three drops in every room (you got there · nobody showed you how · swiftly), and more for words, bells
 and whole worlds. A full bottle tips over and something falls out: somebody else to walk as, something to leave behind,
 something else to draw all the lines and dots with, other paper under the map, another voice. **Stickers** are for things
 worth having done. Some say how. Some only hum.
+
+**Steady, smooth, swift.** Getting through a room at all is steady, and worth one point. With few touches it is smooth: two
+points. With hardly more touches than it needs it is swift: three points. The first time nobody mentions it. Whoever comes back to a
+room sees the touches being counted, and how many are left for the best way. On the map the small dots over every world are
+copper, silver or gold, and a world where every room is swift is known by heart. A worse walk never takes a point away. The
+bottle keeps the whole list, under *rooms*.
 
 The **pointing hand** shows a next move, but not at once. It waits for three tries of your own, and after every time it has
 helped, for three more. The three dots under it fill up as you try.
@@ -110,6 +116,7 @@ To look without playing everything first: press the key on the map (*every door 
 | `js/duet/` | the table for two and its rooms. `boards.js`, `maths.js` and `rules.js`: what can be solved and what is fair, no drawing |
 | `js/game.js`, `world.js`, `map.js`, `title.js`, `finale.js`, `words.js`, `save.js` | clock, rooms, map, beginning, end, cabinet of words, memory |
 | `js/worlds/<id>.js` | one file per world, with helpers beside it |
+| `js/mastery.js`, `par.js` | steady, smooth, swift: what a room is worth, and the measured numbers behind it |
 | `js/garden/index.js` | the garden as a list: what grows where, which question leads to which room, and what is said on the way back up |
 | `js/garden/map.js`, `ground.js`, `<id>.js`, `stars-maths.js`, `shapes.js`, `cube-maths.js`, `ways-maths.js` | the place, its hills and soil, the flowers and the seeds, and what is behind them without any drawing: the arithmetic of stars, tiles, solids, leaves, cubes and ways |
 | `js/score.js`, `stickers.js`, `looks.js` | what counts, what can be earned, what can be worn: plain lists, no drawing |

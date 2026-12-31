@@ -37,7 +37,7 @@
 <div id="grain" aria-hidden="true"></div>
 <div id="hud" hidden>
   <button id="b-map" class="b" aria-label="Back to the map"><svg viewBox="0 0 40 40"><path d="M8 28 18 10 32 16 26 31Z"/><circle cx="8" cy="28" r="5"/><circle cx="18" cy="10" r="5"/><circle cx="32" cy="16" r="5"/><circle cx="26" cy="31" r="5"/></svg></button>
-  <div id="pips" role="group" aria-label="Rooms in this world"></div>
+  <div id="way"><div id="pips" role="group" aria-label="Rooms in this world"></div><p id="pace" role="img" hidden></p></div>
   <button id="b-again" class="b" aria-label="Start this room again"><svg viewBox="0 0 40 40"><path d="M31 14A13 13 0 1 0 33 23"/><path d="M33 6v9h-9"/></svg></button>
   <button id="b-hint" class="b" aria-label="Show me a move"><svg viewBox="0 0 40 40"><path d="M15 21V9a3 3 0 0 1 6 0v10c5-1 11 0 11 5 0 7-3 11-9 11-6 0-8-3-13-10-2-3 2-6 5-4Z"/></svg><i></i><i></i><i></i></button>
 </div>
@@ -60,6 +60,7 @@
 </div>
 <div id="asks" role="group" aria-label="What do you want to know?" hidden></div>
 <div id="tally" role="img" hidden></div>
+<p id="heard" role="status"></p>
 <div id="toast" role="status" hidden></div>
 <div id="words" hidden></div>
 <div id="album" hidden></div>
