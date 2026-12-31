@@ -9,6 +9,7 @@ import { save, tidy } from '../js/save.js';
 import { merge } from '../js/luggage.js';
 import { ink } from '../js/score.js';
 import * as M from '../js/garden/stars-maths.js';
+import * as G from '../js/garden/shapes.js';
 
 const W = Object.fromEntries(await Promise.all(BEDS.map(async b => [b.id, (await import(`../js/garden/${b.id}.js`)).default]))), all = BEDS.flatMap(b => W[b.id].rooms.map((_, i) => `${b.id}-${i + 1}`)), words = s => s.split(/\s+/).length, forget = () => { save.done = {}; save.marks = {}; save.dug = []; save.open = false; };
 
@@ -44,3 +45,16 @@ test('a thread that always jumps equally far comes home, and what is left over h
   const same = (a, b) => { const E = T => new Set(T.flatMap(L => L.map((v, i) => [v, L[(i + 1) % L.length]].sort((p, q) => p - q).join())).values()); assert.deepEqual([...E(a)].sort(), [...E(b)].sort()); }; for (let n = 5; n < 20; n++) for (let k = 1; k < n; k++) same(M.threads(n, k), M.threads(n, n - k)); // jumping k on is jumping n - k back
 });
 test('rings that never break are exactly the numbers that only make a line', () => { const prime = n => n > 1 && !Array.from({ length: n - 2 }, (_, i) => i + 2).some(d => n % d === 0); for (let n = 5; n < 200; n++) { assert.equal(M.whole(n), prime(n), n); assert.equal(M.widths(n).length === 0, prime(n), n); } assert.deepEqual([5, 6, 7, 8, 9, 10, 11, 12].filter(M.whole), [5, 7, 11]); assert.deepEqual(M.widths(12), [2, 3, 4, 6]); });
+
+// ── corners
+test('what closes round a dot, what folds, and that there is nothing else', () => {
+  assert.deepEqual(G.WAYS.map(G.key).sort(), ['333333', '33336', '33344', '3366', '3446', '4444', '666']); assert.deepEqual(G.SOLIDS.map(({ n, k, faces }) => [n, k, faces]), [[3, 3, 4], [3, 4, 8], [3, 5, 20], [4, 3, 6], [5, 3, 12]]);
+  for (let n = 7; n < 99; n++) assert(3 * G.corner(n) > G.FULL, 'three of anything bigger are already too much'); const near = (a, b) => assert(Math.abs(a - b) < 1e-6, `${a} ${b}`), len = (a, b) => Math.hypot(...a.map((x, j) => x - b[j]));
+  for (const { n, k } of G.SOLIDS) { const F = G.solid(n, k), R = Math.hypot(...F[0][0]); for (const P of F) P.forEach((p, i) => { near(Math.hypot(...p), R); near(len(p, P[(i + 1) % n]), 1); }); const V = new Set(F.flat().map(p => p.map(x => Math.round(x * 1e3) + 0).join())); assert.equal(V.size, F.length * n / k); assert.equal(V.size - F.length * n / 2 + F.length, 2, 'euler'); }
+  for (const n of [3, 4, 6]) { const F = G.floor(n, 5), area = n / 4 / Math.tan(Math.PI / n), full = Math.PI * 25 / area; assert(Math.abs(F.length / full - 1) < .06, `${n}: ${F.length} of ${full}`); }
+});
+test('six lie flat, seven can not', () => {
+  const grow = k => { const L = new G.Leaf(k); if (k > 6) L.P.forEach((p, i) => { p[2] = i ? Math.sin(i / 7 * Math.PI * 4) * .16 : 0; }); L.relax(200); for (const v of [...L.rim]) { L.close(v, k); L.relax(60); } L.relax(400); return L; }, flat = grow(6), wavy = grow(7), high = L => Math.max(...L.P.map(p => Math.abs(p[2])));
+  assert.equal(flat.P.length, 19); assert.equal(wavy.P.length, 29); for (const [L, k] of [[flat, 6], [wavy, 7]]) { assert(L.strain() < .12, `${k}: ${L.strain()}`); for (let v = 0; v <= k; v++) assert.equal(L.count(v), k); assert.equal(L.P.length - L.E.length + L.T.length, 1, 'one piece without holes'); } assert(high(flat) < .01); assert(high(wavy) > .3);
+});
+test('once round any fence is one whole turn', () => { let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; for (let k = 0; k < 300; k++) { const n = 3 + k % 7, Q = Array.from({ length: n }, (_, i) => { const a = (i + rnd() * .8) / n * Math.PI * 2, r = .3 + rnd(); return { x: Math.cos(a) * r, y: Math.sin(a) * r }; }); const wide = Q.every((q, i) => { const p = Q[(i + 1) % n]; return q.x * p.y - q.y * p.x > 0; }); if (wide) assert(Math.abs(G.turns(Q).reduce((a, b) => a + b, 0) - 1) < 1e-9); } });

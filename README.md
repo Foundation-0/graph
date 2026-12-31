@@ -43,8 +43,9 @@ that nobody needs to ask why. On the way back up the answers are said again, fro
 
 | in the garden | what you find out there |
 |---|---|
+| corners | what fits round a dot, what folds up when there is a gap, what goes wavy when there is too much, and the corners of any triangle, torn off |
 | stars | a needle that always jumps equally far: which stars are one thread, which fall into pieces, and what that has to do with sharing twelve dots |
-| seeds | dots in rows, and which numbers only make a line · one hand gives and one takes, and why that always makes rings |
+| seeds | dots in rows, and which numbers only make a line · one hand gives and one takes, and why that always makes rings · once round any fence is one whole turn |
 
 **What is this about?** Every room of every world, and every room for two, has a question mark on its speech line. It
 opens a card that says what to do, and once the room is solved, why it is so. The room waits meanwhile. Whoever is new
@@ -108,7 +109,7 @@ To look without playing everything first: press the key on the map (*every door 
 | `js/game.js`, `world.js`, `map.js`, `title.js`, `finale.js`, `words.js`, `save.js` | clock, rooms, map, beginning, end, cabinet of words, memory |
 | `js/worlds/<id>.js` | one file per world, with helpers beside it |
 | `js/garden/index.js` | the garden as a list: what grows where, which question leads to which room, and what is said on the way back up |
-| `js/garden/map.js`, `ground.js`, `<id>.js`, `stars-maths.js` | the place, its hills and soil, the flowers and the seeds, and the arithmetic of stars |
+| `js/garden/map.js`, `ground.js`, `<id>.js`, `stars-maths.js`, `shapes.js` | the place, its hills and soil, the flowers and the seeds, and what is behind them without any drawing: the arithmetic of stars, tiles, solids and leaves |
 | `js/score.js`, `stickers.js`, `looks.js` | what counts, what can be earned, what can be worn: plain lists, no drawing |
 | `js/pens.js` | what lines and dots are drawn with: crayon, thread, vines, chains... |
 | `js/feats.js`, `wardrobe.js`, `closet.js`, `pets.js`, `album-art.js`, `album.js` | news that travels to the stickers, the pictures, and the book they are kept in |
