@@ -105,6 +105,7 @@ const apart = g => {
     down(p) { if (st.mode === 'sew') return; if (st.mode === 'pull') { const q = near(p); if (q && q.d < 46) { st.hold = { r: q.r, p, x: 0, y: 0 }; q.r.P.forEach(d => S.boop(L.N[d], .7)); g.sound.pluck(3); } } return true; },
     move(p) { const H = st.hold; if (!H) return st.mode !== 'sew'; H.x = p.x - H.p.x; H.y = p.y - H.p.y; for (const d of H.r.P) { const n = L.N[d]; n.hx = n.sx + H.x; n.hy = n.sy + H.y; } return true; },
     up() { const H = st.hold; st.hold = null; if (!H) return st.mode !== 'sew'; lay(H.r); return true; }, // a tap is enough, too
+    lost() { const H = st.hold; st.hold = null; for (const d of H?.r.P ?? []) { const n = L.N[d]; n.hx = n.sx; n.hy = n.sy; } return st.mode !== 'sew'; }, // it springs back into the star
     under(c) {
       const b = box(); c.strokeStyle = '#6975f0'; c.lineWidth = 4; c.setLineDash([3, 13]); c.lineCap = 'round'; c.beginPath(); c.roundRect(b.x - b.c * 3.05, b.y - b.c * 3.05, b.c * 6.1, b.c * 6.1, 40); c.stroke(); c.setLineDash([]);
       slots.forEach((long, i) => { const { x, y } = strip(i), rows = 12 / long, f = ease.back(clamp((g.t - (made.get(long) ?? 1e9)) * 2.5)); slot(c, x, y, 46, i + 2); for (let a = 0; a < rows; a++) for (let j = 0; j < long; j++) { if (f <= 0) continue; c.fillStyle = THREAD[a % 6]; c.beginPath(); c.arc(x + (j - (long - 1) / 2) * 11.5, y + (a - (rows - 1) / 2) * 11.5, 4.6 * f, 0, TAU); c.fill(); } if (f <= 0) text(c, '?', x, y + 2, 34, { color: '#7f8af2', weight: 800 }); }); L.under(c, 9);

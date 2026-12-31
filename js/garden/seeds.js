@@ -20,9 +20,10 @@ const inrows = g => {
   deal(8); g.say('eight dots, in rows.');
   const side = () => { const { c, x, y } = G(), h = Math.ceil(st.n / st.w); return { x: x + c * st.w + c * .1, y: y + c * h / 2 }; };
   return {
-    down(p) { if (st.busy) return true; st.hold = { d: p.x - side().x, on: dist(p, side()) < 90 || Math.abs(p.x - side().x) < 50 }; if (!st.hold.on) st.hold.d = 0; st.hold.x = p.x; return true; },
+    down(p) { if (st.busy) return true; st.hold = { d: p.x - side().x, on: dist(p, side()) < 90 || Math.abs(p.x - side().x) < 50 }; if (!st.hold.on) st.hold.d = 0; st.hold.x = p.x; st.hold.w = st.w; return true; },
     move(p) { const H = st.hold; if (!H) return true; if (!H.on && Math.abs(p.x - H.x) < 14) return true; H.on = true; const { c, x } = G(); width(Math.round((p.x - H.d - x) / c)); return true; }, // anywhere will do, the side comes along
     up() { if (st.hold) { st.hold = null; check(); } return true; },
+    lost() { const H = st.hold; st.hold = null; if (H) { width(H.w); st.still = 9; } return true; }, // as wide as before, and nobody has asked whether that is full
     key(k) { const d = { ArrowLeft: -1, ArrowRight: 1 }[k]; if (!d || st.busy) return false; width(st.w + d); g.sound.tick(); return true; },
     update(dt) { const was = st.still; st.still += dt; if (!st.hold && was < .8 && st.still >= .8 && !st.proof) check(); },
     under(c) {

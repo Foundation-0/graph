@@ -43,7 +43,7 @@ export const world = {
   // A room calls g.win() when it is solved. say: closing line. words: ids to catch. quiet: skip the cheering.
   win({ say, words = [], quiet = false } = {}) {
     if (this.won) return; this.won = true; this.lock(); const more = words.filter(id => add('words', id)), { w, i } = this, last = i === w.rooms.length - 1, was = worldDone(w); finish(w.id, i); g.ghost(null);
-    const { n: used, par, of } = this.level.count?.() ?? { n: this.touches, par: this.par }, bits = FOUND | (this.help ? 0 : OWN) | ((w.neat ? w.neat(i) : used <= par) ? NEAT : 0) /* neat: a world may have a better idea than few touches */, fresh = mark(w.id, i, bits, used), news = { id: w.id, room: i, bits, touches: used, // a room may count something else than touches: count: () => ({ n, par, of })
+    const { n: used, par, of } = this.level.count?.() ?? { n: this.touches, par: this.par }, bits = FOUND | (this.help ? 0 : OWN) | ((w.neat ? w.neat(i) : used <= par) ? NEAT : 0) /* neat: a world may have a better idea than few touches */, fresh = mark(w.id, i, bits, w.garden ? 0 : used) /* nobody counts touches in the garden, so there is no best either */, news = { id: w.id, room: i, bits, touches: used, // a room may count something else than touches: count: () => ({ n, par, of })
       secs: g.t - this.since, stayed: g.t - this.came, fresh, pair: together() }; this.pips(); w.won?.(marksOf(save, w.id, i));
     if (w.guest); else if (this.help) { save.tally.streak = 0; keep(); } else if (fresh & OWN) count('streak');
     if (!was && worldDone(w)) { this.due = true; if (w.pet) { save.look.pet = w.id; keep(); } } // a present is due: also to those who press again first
@@ -79,7 +79,9 @@ export const world = {
   tried(p) { if (this.won || this.ringing) return; const l = this.last, t = performance.now(); this.last = { p, t }; /* real time: the game's own clock is slow where the machine is */ if (p && l?.p && t - l.t < 1e3 && dist(p, l.p) < 40) return; this.tries++; this.lock(); },
   // Was that touch an attempt at something? A finger on bare ground is not, unless bare ground does something here, or the room looks after its own touching and nobody can tell.
   meant() { const S = g.stage, L = this.level ?? {}; if (!S || L.down || L.move || L.up || S.on.move) return true; const P = S.press; return !S.locked && !!P && !!(P.n || P.e || S.opts.cut || S.on.tapEmpty); },
-  down(p) { this.touch(); const own = this.level?.down?.(p) === true; if (!own) g.stage?.down(p); if (own || this.meant()) this.tried(p); }, move(p) { if (this.level?.move?.(p) !== true) g.stage?.move(p); }, up(p) { if (this.level?.up?.(p) !== true) g.stage?.up(p); },
+  down(p) { this.touch(); const own = this.level?.down?.(p) === true; if (!own) g.stage?.down(p); if (own || this.meant()) this.tried(p); }, move(p) { if (this.level?.move?.(p) !== true) g.stage?.move(p); },
+  // lost: the finger was taken away, not lifted. A room that holds something itself, outside of the Stage, puts it back in `lost`, and nothing has happened.
+  up(p, lost) { const L = this.level; if ((lost && L?.lost ? L.lost(p) : L?.up?.(p)) !== true) g.stage?.up(p); },
   key(k) { if (k === 'Escape' && !(g.stage?.carry || g.stage?.sel || g.stage?.cursor)) { this.home(); return true; } if (k === 'Enter' && this.next && !g.stage?.cursor) { this.next(); return true; } if (k === 'n' && !$('b-nope').hidden) { this.nope(); return true; } if (k === 'Enter' || k === ' ') { this.touch(); const n = g.stage?.cursor; this.tried({ x: n?.x ?? 0, y: n?.y ?? 0 }); } return this.level?.key?.(k) || this.grow(k) || g.stage?.key(k); },
   // By keyboard: a chosen dot, and an arrow towards nobody, pulls out a line with somebody new on it.
   grow(k) {
