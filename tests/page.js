@@ -3,10 +3,10 @@
 import { any } from './nopage.js';
 
 let focused = {}; // where the keys go: to the page, unless a test puts a finger on the tab key (`tab`)
-const ears = {}, el = { getContext: () => any, setPointerCapture() {}, focus() { focused = {}; }, style: {}, width: 0, height: 0, addEventListener: (k, f) => (ears[k] ??= []).push(f) }, spoken = { textContent: '', classList: { add() {}, remove() {} }, offsetWidth: 0, offsetTop: 0 }, status = { textContent: '' };
+const ears = {}, el = { getContext: () => any, setPointerCapture() {}, focus() { focused = {}; }, style: {}, width: 0, height: 0, addEventListener: (k, f) => (ears[k] ??= []).push(f) }, spoken = { textContent: '', classList: { add() {}, remove() {} }, offsetWidth: 0, offsetTop: 0 }, status = { textContent: '' }, counter = { hidden: true, append() {}, setAttribute() {} };
 const win = {}, later = setTimeout; let next = [], now = 0;
 globalThis.setTimeout = (...a) => later(...a).unref(); // a sticker may wait for its moment for ever. The test does not
-Object.assign(globalThis, { innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, location: { hash: '' }, requestAnimationFrame: f => { next.push(f); }, cancelAnimationFrame() {}, addEventListener: (k, f) => { (win[k] ??= new Set()).add(f); }, removeEventListener: (k, f) => { win[k]?.delete(f); }, document: new Proxy({}, { get: (_, k) => k === 'getElementById' ? id => id === 'c' ? el : id === 'say' ? spoken : id === 'heard' ? status : any : k === 'hidden' ? false : any }) });
+Object.assign(globalThis, { innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, location: { hash: '' }, requestAnimationFrame: f => { next.push(f); }, cancelAnimationFrame() {}, addEventListener: (k, f) => { (win[k] ??= new Set()).add(f); }, removeEventListener: (k, f) => { win[k]?.delete(f); }, document: new Proxy({}, { get: (_, k) => k === 'getElementById' ? id => id === 'c' ? el : id === 'say' ? spoken : id === 'heard' ? status : id === 'pace' ? counter : any : k === 'hidden' ? false : any }) });
 const { g, start } = await import('../js/game.js'), { world } = await import('../js/world.js');
 let id = 0; const fire = (type, p, extra = {}) => { const q = g.pixel(p); for (const f of ears[type] ?? []) f({ pointerId: id, pointerType: 'touch', button: 0, clientX: q.x, clientY: q.y, preventDefault() {}, ...extra }); };
 export const said = () => spoken.textContent, heard = () => status.textContent; // heard: what whoever cannot see the screen is told
