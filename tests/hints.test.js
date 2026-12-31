@@ -20,8 +20,18 @@ test('rivers, the saw: after the last cut the hand has nothing left to show, and
   const { g, L, wait } = open(rivers.rooms[2]); wait(1); let cuts = 0; for (let h; (h = L.hint()).length; cuts++) { assert(cuts < 9, 'it goes round in circles'); L.down(h[0].from); L.up(h[0].from); }
   assert(cuts > 1); assert.equal(g.won, 0, 'it was asked in the second before the bell'); wait(1.5); assert.equal(g.won, 1);
 });
+const drum = () => { const { g, L, wait } = open(tide), said = []; g.say = s => said.push(s); g.sound = any; wait(.1); return { g, L, wait, all: L.live().length, last: () => said.at(-1), cut(e) { const p = L.middle(e)(); L.st.aim = null; assert.equal(L.pick(p), e); L.down(p); L.up(p); }, dull: () => L.live().filter(e => !L.torn().includes(e) && L.pick(L.middle(e)()) === e), alone() { assert(L.st.pure > .95 && L.st.loud > .3, 'the slowest song, and nothing else'); } }; };
 test('the drum: wrong lines grow back, whoever goes on guessing is shown where to look, and three right ones win', () => {
-  const { g, L, wait } = open(tide), said = []; g.say = s => said.push(s); g.sound = any; wait(.1); const all = L.live().length, cut = e => { const p = L.middle(e)(); L.st.aim = null; assert.equal(L.pick(p), e); L.down(p); L.up(p); }, dull = () => L.live().filter(e => !L.torn().includes(e) && L.pick(L.middle(e)()) === e);
-  for (let k = 1; k <= 6; k++) { cut(dull()[k]); assert.equal(L.live().length, all - 1); if (k % 3) assert.match(said.at(-1), /strike a dot first|same colour/); else assert.match(said.at(-1), new RegExp(`^${all} lines, .*who moves together`)); wait(1.5); assert.equal(L.live().length, all, 'it is back'); assert.equal(L.st.cuts, 0); if (k % 3 === 0) assert(L.st.pure > .95 && L.st.loud > .3, 'the slowest song, and nothing else'); }
+  const { g, L, wait, all, last, cut, dull, alone } = drum();
+  for (let k = 1; k <= 6; k++) { cut(dull()[k]); assert.equal(L.live().length, all - 1); if (k % 3) assert.match(last(), /strike a dot first|same colour/); else assert.equal(last(), `${all} lines, and three of them count. watch who moves together.`); wait(1.5); assert.equal(L.live().length, all, 'it is back'); assert.equal(L.st.cuts, 0); if (k % 3 === 0) alone(); }
   for (let k = 0; k < 3; k++) { cut(L.torn()[0]); wait(.5); } wait(3); assert.equal(g.won, 1);
+});
+test('the drum: lines that are away for a moment still count, however fast somebody cuts, and those cut for good do not', () => {
+  const left = ['three of them count', 'two of them count', 'one of them counts'];
+  for (const pause of [0, .1, .165]) { // three in one go, and three so close together that the first grows back right after the third
+    const { g, L, wait, all, last, cut, dull, alone } = drum();
+    for (let done = 0; done < 3; done++) { const before = L.torn().length; assert.equal(before, 3 - done); for (let k = 0; k < 3; k++) { if (k && pause) wait(pause); cut(dull()[k * 5]); assert.equal(L.torn().length, before, 'a wrong line changes nothing about the right ones'); } assert.equal(last(), `${all - done} lines, and ${left[done]}. watch who moves together.`); wait(.1); alone(); wait(1.5); assert.equal(L.live().length, all - done, 'they are all back'); alone(); cut(L.torn()[0]); assert.equal(L.st.cuts, done + 1); wait(.5); }
+    wait(3); assert.equal(g.won, 1);
+  }
+  const { g, L, wait, all, cut, dull } = drum(); cut(dull()[0]); cut(L.torn()[0]); cut(dull()[3]); cut(L.torn()[0]); assert.equal(L.live().length, all - 4); wait(1); assert.equal(L.live().length, all - 2, 'right and wrong in one go: only the wrong ones come back'); assert.equal(g.won ?? 0, 0); cut(L.torn()[0]); wait(3); assert.equal(g.won, 1);
 });
