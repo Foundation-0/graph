@@ -1,5 +1,5 @@
 // Some rooms are won by ringing the bell and touching nothing at all. That is swift, and it stays swift.
-import { enter, finger, g, run, said, world } from './page.js';
+import { enter, finger, g, heard, run, said, world } from './page.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import arrows from '../js/worlds/arrows.js';
@@ -17,4 +17,8 @@ test('the bell, at once: nought touches, three points, and no worse walk changes
 test('and ringing after many touches is only steady', async () => {
   Object.assign(save, tidy({ v: 2 })); await enter(arrows, 3); for (let i = 0; i < 40; i++) finger.tap({ x: g.full.x + 20, y: g.full.y + 20 }); await ring(); assert.equal(save.best.arrows[3], 40); assert.equal(tier(save, 'arrows', 3), 1);
   await enter(arrows, 3); await ring(); assert.equal(save.best.arrows[3], 0); assert.equal(tier(save, 'arrows', 3), 3);
+});
+test('whoever only listens is told how it went, also where there are no tiers', async () => {
+  Object.assign(save, tidy({ v: 2 })); const win = async (w, i, touches, help) => { await enter(w, i); assert.equal(heard(), ''); world.touches = touches; world.help = help; world.win({ say: 'yes.' }); await run(1.5); const s = heard(); world.leave(); assert.equal(heard(), '', 'and then no more'); return s; };
+  const room = () => ({ par: 5 }), day = { id: 'day', name: '', guest: true, pal: arrows.pal, words: [], rooms: [room] }; assert.equal(await win(day, 0, 4), 'found it, by yourself, 4 touches'); assert.equal(await win(day, 0, 1), 'found it, by yourself, 1 touch'); assert.equal(await win(day, 0, 9, true), 'found it, with a hand, 9 touches. neat is 5'); assert.match(await win(arrows, 0, 40), /^steady \+1, by yourself, 40 touches\. smooth is \d+$/);
 });
