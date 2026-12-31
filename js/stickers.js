@@ -2,10 +2,12 @@
 // on: which bits of news to listen to (see tell in js/feats.js). Whatever the save alone can prove listens at the map as well, for those who did it before there were stickers. when(d, x): d is the news, x = {save, G, done, atlas, links, deep, worlds}.
 // say: what it says once you have it. how: the clue before. No DOM and no drawing in here; the pictures are in js/album-art.js.
 import * as G from './graph.js';
+import { tier } from './mastery.js';
 
 const twins = (g, h) => g.n === h.n && g.edges.length === h.edges.length && !!G.isomorphism(g, h), drawn = make => (d) => d.own && twins(d.graph, make());
 const HOUSE = () => ({ n: 5, edges: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3], [3, 4], [4, 2]] }), FISH = () => ({ n: 6, edges: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [4, 5], [5, 0]] });
 const K33 = () => G.make.bipartite(3, 3), full = (x, id, bit) => x.worlds[id]?.rooms?.length > 0 && x.worlds[id].rooms.every((_, i) => (x.save.marks[id]?.[i] ?? 0) & bit);
+const swift = (x, id) => (x.worlds[id]?.rooms ?? []).map((_, i) => tier(x.save, id, i) === 3); // by the tier and not by the third drop, which means something else where nobody counts touches
 const here = (x, L) => L.every(a => x.worlds[a.id]); // nothing can be said about all of them while one is ill
 const bells = (x, L) => L.reduce((s, a) => s + (x.worlds[a.id]?.bells ?? 0), 0), rung = (x, L) => x.save.bells.filter(b => L.some(a => a.id === b.replace(/-\d+$/, ''))).length;
 const words = L => x => here(x, L(x)) && L(x).every(a => (x.worlds[a.id]?.words ?? []).every(w => x.save.words.includes(w.id)));
@@ -17,8 +19,8 @@ export const STICKERS = [
   { id: 'nope', name: 'nope', say: 'you said no, and you were right.', how: 'ring the bell when something cannot be done.', on: 'bell', when: d => d.truth === true },
   { id: 'chorus', name: 'a chorus of no', say: 'every impossible thing up here, proved impossible.', how: 'ring every bell on the paper map.', on: 'bell map', when: (d, x) => here(x, upper(x)) && rung(x, upper(x)) >= bells(x, upper(x)) },
   { id: 'barehand', name: 'bare hands', say: 'ten rooms in a row, and nobody showed you.', how: 'ten rooms in a row without the pointing hand.', on: 'win', when: (d, x) => (x.save.tally.streak ?? 0) >= 10 },
-  { id: 'feather', name: 'feather', say: 'twenty-five rooms, hardly touched.', how: 'be swift in twenty-five rooms.', on: 'win', when: (d, x) => Object.entries(x.save.marks).flatMap(([id, M]) => x.worlds[id] ? M : []).filter(m => m & 4).length >= 25 },
-  { id: 'spotless', name: 'spotless', say: 'one world, and not a drop left in it.', how: 'swift in every room of one world, and nobody showed you.', on: 'win', when: (d, x) => full(x, d.id, 1) && full(x, d.id, 2) && full(x, d.id, 4) },
+  { id: 'feather', name: 'feather', say: 'twenty-five rooms, hardly touched.', how: 'be swift in twenty-five rooms.', on: 'win', when: (d, x) => Object.keys(x.worlds).flatMap(id => swift(x, id)).filter(Boolean).length >= 25 },
+  { id: 'spotless', name: 'spotless', say: 'one world, and not a drop left in it.', how: 'swift in every room of one world, and nobody showed you.', on: 'win', when: (d, x) => full(x, d.id, 2) && swift(x, d.id).every(Boolean) },
   { id: 'mule', name: 'mule', say: 'you stayed until it gave in.', how: 'do not give up on a room for a long time.', on: 'win', when: d => d.stayed > 420 },
   { id: 'blink', name: 'blink', say: 'it was over before it began.', how: 'solve a room in seven seconds.', on: 'win', when: d => d.secs < 7 && d.touches > 0 },
   { id: 'pair', name: 'four hands', say: 'a line needs two.', how: 'solve a room with somebody next to you.', on: 'win', when: d => d.pair === true },

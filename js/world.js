@@ -37,7 +37,7 @@ export const world = {
   room(i, hello) {
     const { w } = this; g.clear(); if (i !== this.i || this.won) { this.help = false; this.came = g.t; this.tries = 0; this.last = null; } /* beginning again is not a way to forget the hand, unless it is solved already */ this.i = i; this.touches = 0; this.since = g.t; tally(null); this.won = this.ringing = g.rush = false; this.next = null; g.setPal(w.pal); sound.scale = w.scale ?? [0, 2, 4, 7, 9]; sound.root = w.root ?? 50; g.seed = i * 31 + w.id.length * 7;
     $('b-next').hidden = $('b-nope').hidden = true; g.say(''); g.stage = null; this.level = null;
-    const L = w.rooms[i](g) ?? {}; this.level = L; $('b-nope').hidden = !L.nope; $('b-hint').hidden = !L.hint; this.lock(); this.pips(); this.again = !w.guest && roomDone(w.id, i); this.pace(); why.enter(w, i, { solved: roomDone(w.id, i), bell: !!L.nope }); url(`#${w.id}-${i + 1}`);
+    const L = w.rooms[i](g) ?? {}; this.level = L; $('b-nope').hidden = !L.nope; $('b-hint').hidden = !L.hint; this.lock(); this.pips(); this.again = !w.guest && roomDone(w.id, i); this.told = 0; this.pace(); why.enter(w, i, { solved: roomDone(w.id, i), bell: !!L.nope }); url(`#${w.id}-${i + 1}`);
     if (hello) g.shout(w.name, { sec: 1 });
   },
   pips() { const { w, i } = this; $('pips').replaceChildren(...w.rooms.map((_, k) => { const b = document.createElement('button'), done = roomDone(w.id, k), t = tier(save, w.id, k); b.className = done ? `done ${TIERS[t] || (marksOf(save, w.id, k) === 7 ? 'full' : '')}` : ''; if (k === i) b.setAttribute('aria-current', 'step'); b.disabled = !(done || k === i || w.free || save.open || (k && roomDone(w.id, k - 1))); b.setAttribute('aria-label', `Room ${k + 1}${done ? `, ${TIERS[t] || 'solved'}` : ''}`); b.onclick = () => g.iris(0, 0, w.pal.ground, () => this.room(k)); return b; })); },
@@ -80,6 +80,7 @@ export const world = {
   pace() {
     const el = $('pace'), { w, i, touches: n } = this, s = swift(w.id, i), t = pace(w.id, i, n); el.hidden = !this.again || this.won || !s; if (el.hidden) return;
     const of = t === 3 ? s : t === 2 ? smooth(s) : 0, b = document.createElement('b'); b.textContent = of ? `${n} / ${of}` : n; el.innerHTML = medal(t); el.append(b); el.className = TIERS[t]; el.setAttribute('aria-label', `${n} touches. ${of ? `${TIERS[t]} is ${of} or fewer` : TIERS[t]}`);
+    if (t !== this.told) { this.told = t; hear(of ? `${TIERS[t]}: up to ${of} touches` : TIERS[t]); } // whoever only listens hears when it changes, not every touch
   },
   // One more try. Drumming on one spot is a single try, however long it goes on.
   tried(p) { if (this.won || this.ringing) return; const l = this.last, t = performance.now(); this.last = { p, t }; /* real time: the game's own clock is slow where the machine is */ if (p && l?.p && t - l.t < 1e3 && dist(p, l.p) < 40) return; this.tries++; this.lock(); },
@@ -105,10 +106,11 @@ $('b-next').onclick = () => { sound.unlock(); $('c').focus({ preventScroll: true
 // What it was worth, under the picture: how it went and what that adds, whether anybody helped, and how few touches the next one up takes. o: null hides it.
 // A page of the day has no tiers. It has three drops of ink instead: found it, by yourself, in few touches.
 const DROP = '<svg viewBox="0 0 30 38"><path d="M15 3C19 11 27 17 27 25a12 11 0 0 1-24 0C3 17 11 11 15 3Z"/></svg>';
+const hear = s => { $('heard').textContent = s; };
 export function tally(o) {
-  const el = $('tally'); if (!o) { el.hidden = true; return; }
+  const el = $('tally'); if (!o) { el.hidden = true; hear(''); return; }
   const { bits, fresh, touches, par, best, of = 'touch', tier = 0, was = 0, aim = 0, known } = o, n = k => `${k} ${of}${k === 1 ? '' : of.endsWith('ch') ? 'es' : 's'}`, say = ['found it', bits & OWN ? 'by yourself' : 'with a hand', bits & NEAT ? n(touches) : `${n(touches)}. neat is ${par}`], more = tier ? Math.max(0, tier - was) : 0, up = more > 0;
-  if (tier) { say[0] = TIERS[tier] + (up ? ` +${more}` : tier < was ? ' this time' : ''); say[2] = tier < was ? `${n(touches)}. your best is ${best}` : aim ? `${n(touches)}. ${TIERS[tier + 1]} is ${aim}` : n(touches); if (known) say.push(`you know ${known} by heart`); }
+  if (tier) { say[0] = TIERS[tier] + (up ? ` +${more}` : tier < was ? ' this time' : ''); say[2] = tier < was && best < touches ? `${n(touches)}. your best is ${best}` : aim ? `${n(touches)}. ${TIERS[tier + 1]} is ${aim}` : n(touches); if (known) say.push(`you know ${known} by heart`); hear(say.join(', ')); }
   el.replaceChildren(...say.map((str, k) => { const s = document.createElement('span'), i = document.createElement('i'), b = [FOUND, OWN, NEAT][k], lit = tier && k !== 1 ? k ? k > 2 : up : fresh & b; s.className = (bits & b ? 'got' : '') + (lit ? ' new' : ''); s.style.setProperty('--k', k); s.innerHTML = tier && k !== 1 ? k === 2 ? '' : medal(k ? 3 : tier) : DROP; i.textContent = str; s.append(i); return s; })); el.setAttribute('aria-label', say.join(', ')); el.title = best < touches ? `your best: ${n(best)}` : ''; perch(); el.hidden = false;
   for (let k = 0; k < (tier ? more : 3); k++) if (tier || fresh & [FOUND, OWN, NEAT][k]) g.after(.25 + k * .22, () => sound.drop(k)); // one for every point, or for every drop
   if (known) g.after(1.1, () => sound.chord([0, 2, 4, 7], .1));

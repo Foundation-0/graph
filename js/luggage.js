@@ -46,7 +46,7 @@ export function merge(here, came) {
   const both = k => [...new Set([...A[k], ...B[k]])], days = new Map(); for (const d of both('days')) { const at = d.split(':')[0]; if (!days.has(at) || dayDrops(d) > dayDrops(days.get(at))) days.set(at, d); }
   const plain = tidy({}).look, worn = Object.fromEntries(Object.entries(B.look).filter(([k, v]) => k !== 'off' && v !== plain[k])); // it comes as it was dressed when it left
   return { ...A,
-    done: each('done', (a, b) => !!(a || b)), marks: each('marks', (a, b) => (a ?? 0) | (b ?? 0)), best: each('best', (a, b) => a && b ? Math.min(a, b) : a || b || null),
+    done: each('done', (a, b) => !!(a || b)), marks: each('marks', (a, b) => (a ?? 0) | (b ?? 0)), best: each('best', (a, b) => a == null ? b ?? null : b == null ? a : Math.min(a, b)),
     ...Object.fromEntries(['stickers', 'seen', 'trod', 'far', 'words', 'bells', 'woke'].map(k => [k, both(k)])), days: [...days.values()].sort(),
     tally: Object.fromEntries([...Object.entries(A.tally), ...Object.entries(B.tally)].map(([k]) => [k, Math.max(A.tally[k] ?? 0, B.tally[k] ?? 0)])),
     look: { ...A.look, ...worn, off: B.look.off.length ? B.look.off : A.look.off }, day: late, fell: A.fell || B.fell, woken: A.woken || B.woken, met: A.met || B.met, at: Object.keys(B.done).length ? B.at : A.at };

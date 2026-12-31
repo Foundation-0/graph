@@ -8,8 +8,8 @@ export const TIERS = ['', 'steady', 'smooth', 'swift']; // the place in the list
 export const swift = (id, i) => PAR[id]?.[i] ?? 0; // rooms without a number (the page of the day, the table for two) have no tiers
 export const smooth = n => n && Math.max(n + 2, Math.ceil(n * 1.5)); // half as many again, and where there is next to nothing to touch, two more
 export const pace = (id, i, used) => !swift(id, i) ? 0 : used <= swift(id, i) ? 3 : used <= smooth(swift(id, i)) ? 2 : 1; // what a walk of so many touches is worth
-// The best somebody has done in a room so far. 0: not been there. Whoever was neat once stays swift, also when the number is measured again later.
-export function tier(save, id, i) { const m = marksOf(save, id, i), b = save.best[id]?.[i]; return !(m & FOUND) || !swift(id, i) ? 0 : m & NEAT ? 3 : b > 0 ? pace(id, i, b) : 1; }
+// The best somebody has done in a room so far. 0: not been there. Whoever was neat once stays swift, also when the number is measured again later. Only swift is kept like that: when a number gets smaller, somebody's smooth may be steady again.
+export function tier(save, id, i) { const m = marksOf(save, id, i), b = save.best[id]?.[i]; return !(m & FOUND) || !swift(id, i) ? 0 : m & NEAT ? 3 : b == null ? 1 : pace(id, i, b); } // b may be 0: the bell, at once
 export const aim = (id, i, t) => t >= 3 ? 0 : t === 2 ? swift(id, i) : smooth(swift(id, i)); // how few touches the next one up takes
 
 export const most = id => 3 * (PAR[id]?.length ?? 0);
