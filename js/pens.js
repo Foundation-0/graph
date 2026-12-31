@@ -52,8 +52,8 @@ export const PENS = {
   },
   // It was only a stick when you got here.
   vine: {
-    line(c, P, pts, { color, w, line, edge, seed }) {
-      stroke(c, P, line, w + edge * 2); stroke(c, P, color, w); const L = flat(pts), s = 5 + w * .85, Q = new Path2D(); if (L < 70) return;
+    line(c, P, pts, o) {
+      plain(c, P, o); if (o.w > WIDE) return; /* no leaves: they would hang over whatever is written on it */ const { w, line, seed } = o, L = flat(pts), s = 5 + w * .85, Q = new Path2D(); if (L < 70) return;
       every(Math.max(33, w * 3.6), 34 + (seed % 5) * 2, L - 32, (x, y, dx, dy, k) => { const q = k % 2 ? 1 : -1, nx = -dy * q, ny = dx * q, bx = x + nx * w * .4, by = y + ny * w * .4, tx = bx + (nx * .85 + dx * .75) * s * 1.7, ty = by + (ny * .85 + dy * .75) * s * 1.7; Q.moveTo(bx, by); Q.quadraticCurveTo(bx + nx * s * 1.35, by + ny * s * 1.35, tx, ty); Q.quadraticCurveTo(bx + dx * s * 1.25, by + dy * s * 1.25, bx, by); });
       stroke(c, Q, line, 5); c.fillStyle = '#4fae3c'; c.fill(Q);
     },

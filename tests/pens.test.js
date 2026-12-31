@@ -29,7 +29,7 @@ test('a line wobbles as its dots do: both, or neither', () => {
 });
 test('pens with a pattern leave wide lines alone, whatever their colour', () => {
   const draw = (id, color, w) => { take(id); const c = sheet(); rope(c, P.long, { color, w, seed: 2, amp: 0 }); return c.log; };
-  for (const id of ['wax', 'thread', 'metro', 'chain']) for (const color of ['#15110d', '#fffdf6', '#ff5136']) { assert.deepEqual(draw(id, color, 19), draw('ink', color, 19), `${id}, ${color}`); assert.notDeepEqual(draw(id, color, 7), draw('ink', color, 7), `${id}, ${color}, thin`); } take('ink');
+  for (const id of ['wax', 'thread', 'metro', 'chain', 'vine']) for (const color of ['#15110d', '#fffdf6', '#ff5136']) { assert.deepEqual(draw(id, color, 19), draw('ink', color, 19), `${id}, ${color}`); assert.notDeepEqual(draw(id, color, 7), draw('ink', color, 7), `${id}, ${color}, thin`); } take('ink');
 });
 test('a colour is as dark as it is, however it is written', () => {
   const on = color => { take('wax'); const c = sheet(); rope(c, P.long, { color, w: 7, seed: 2 }); return c.log.at(-1)[1]; }; // the wax on top is dark on light colours and light on dark ones

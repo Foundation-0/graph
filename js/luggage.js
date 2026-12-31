@@ -48,7 +48,7 @@ export async function fromFile(text) {
 // Levels to give away: one, or a whole shelf of them. What somebody has reached in them stays at home.
 export const LEVEL = '#level-';
 const bare = L => L.map(({ id, name, goal, code, pots, rev }) => ({ id, name, goal, code, pots, rev }));
-const arrived = o => { if (!Array.isArray(o?.levels)) fail('strange'); load({ levels: o.levels }); /* as heavy as what may leave, whatever it was wrapped in */ const L = tidy({ v: 2, made: bare(o.levels.filter(l => l && typeof l === 'object')) }).made; if (!L.length) fail('strange'); return L.map(l => ({ ...l, came: true })); };
+const arrived = o => { if (!Array.isArray(o?.levels)) fail('strange'); load({ levels: o.levels }); /* as heavy as what may leave, whatever it was wrapped in */ const L = tidy({ v: 2, made: bare(o.levels.filter(l => l && typeof l === 'object')) }).made; if (!L.length) fail('strange'); load({ levels: bare(L) }); /* and with everything it did not say: what comes in can leave again */ return L.map(l => ({ ...l, came: true })); };
 export const give = L => fold({ levels: bare(L) });
 export const take = async code => arrived(await unfold(code));
 export const levelsFile = (L, date) => { const o = { levels: bare(L) }; return paper(o, o, date); };

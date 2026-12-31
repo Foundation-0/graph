@@ -14,7 +14,7 @@ const smile = (c, x, y, w, o, col = INK) => { const Q = new Path2D(); if (o.mood
 function legs(c, xs, y, t, o, { w = .11, toe = .14, col = INK } = {}) { const L = xs.map((x, i) => { const p = t * 13 + (i % 2) * Math.PI + (i >> 1) * .5; return [x, x + (o.walking ? Math.sin(p) * .14 : 0), 1 - w / 2 - (o.walking ? Math.max(0, Math.cos(p)) * .14 : 0)]; }); for (const [k, q] of [[.17, PAPER], [0, INK], ...(col === INK ? [] : [[-.06, col]])]) for (const [x, a, b] of L) line(c, new Path2D(`M${x} ${y}L${a} ${b}H${a + toe}`), w + k, q); }
 const bob = (t, o, h = .06) => o.walking ? -Math.abs(Math.sin(t * 13)) * h * 1.6 : Math.sin(t * 2.4) * h * .3;
 
-export const PETS = {
+export const PETS = { __proto__: null, // looked up by names out of a save, which may be anything
   duckling(c, t, o) {
     legs(c, [-.16, .14], .6, t, o, { w: .13, toe: .18, col: ORG }); c.translate(0, bob(t, o)); if (o.walking) c.rotate(Math.sin(t * 13) * .06); cut(c, 'M-.86 .02C-.7 .2-.5 .06-.34 .08C-.2-.1-.18-.16-.16-.34C-.12-.94 .72-.94 .7-.32C.68-.06 .5 .02 .52 .16C.6 .66 .2 .78-.14 .76C-.62 .74-.9 .44-.86 .02Z', YEL); cut(c, 'M.62-.42Q.98-.46 1-.26Q.8-.1 .58-.2Z', ORG, { lw: .07, edge: .1 }); line(c, 'M-.42 .3Q-.14 .5 .12 .24', .08, '#d9a400'); look(c, .36, -.46, .15, t, o); thin(c, 'M.2-.86Q.16-1 .04-1.02M.26-.87Q.3-1 .24-1.06', .06);
   },

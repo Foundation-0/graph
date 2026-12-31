@@ -41,7 +41,7 @@ const plane = fine => stamp(fine ? 640 : 128, 1, c => { const E = PLANE(); E.fac
 function everything(c, r, turn) { c.save(); c.rotate(turn); c.drawImage(r > 24 ? FINE() : COARSE(), -r, -r, 2 * r, 2 * r); c.restore(); }
 
 const HEADS = ['#ff5136', '#ffd400', '#00b8a9', '#ff5fa2', '#3f6bff', '#86d63f', '#ff9326', '#b79cff', '#7ed9ff', '#fffdf6'];
-export const WHO = {
+export const WHO = { __proto__: null, // looked up by names out of a save, which may be anything
   // Kasimir painted one in 1915. It has cracked a little since, and is not amused.
   square(c, r, t, o) {
     c.rotate(-.05 + (o.walking ? Math.sin(o.step) * .1 : Math.sin(t * 1.1) * .02)); const w = i => hash(i, boil.f) * r * .02 * boil.amp, q = r * .9, B = new Path2D(`M${-q + w(1)} ${-q + w(2)}L${q + w(3)} ${-q * .96 + w(4)}L${q * .97 + w(5)} ${q * .93 + w(6)}L${-q * .96 + w(7)} ${q * .9 + w(8)}Z`); skin(c, r, B, INK);
@@ -106,7 +106,7 @@ export const WHO = {
   peter(c, r, t, o) {
     const at = (i, q = i < 5 ? .86 : .42) => { const a = -TAU / 4 + (i % 5) * TAU / 5, b = o.walking ? Math.abs(Math.sin(o.step + i * 1.3)) * .06 : Math.sin(t * 2 + i * 1.7) * .02; return [Math.cos(a) * q * r, (Math.sin(a) * q - b + .02) * r]; }, L = new Path2D(), Q = Array.from({ length: 10 }, (_, i) => at(i)); for (let i = 0; i < 5; i++) for (const [a, b] of [[i, (i + 1) % 5], [i, i + 5], [i + 5, (i + 2) % 5 + 5]]) { L.moveTo(...Q[a]); L.lineTo(...Q[b]); }
     hips(c, r, [-.5, .68], [.5, .68]); pen(c, r * .36, PAPER); c.stroke(L); pen(c, r * .12); c.stroke(L); const m = Math.max(1, Math.hypot(o.lk.x, o.lk.y)), wow = o.mood === 'wow' ? 1.25 : 1;
-    Q.forEach(([x, y], i) => { const q = r * (i < 5 ? .265 : .215), shut = o.mood === 'sleep' || (t * .8 + i * .43) % 4.3 < .16; saw(c, x + o.dir * q * .08, y - q * .12, q * .6); c.beginPath(); c.arc(x, y, q + r * .1, 0, TAU); c.fillStyle = i < 5 ? PAPER : INK; if (i < 5) c.fill(); c.beginPath(); c.arc(x, y, q, 0, TAU); c.fillStyle = HEADS[i]; c.fill(); pen(c, r * .07); c.stroke(); if (r < 13) return; for (const k of [-1, 1]) { const X = x + k * q * .42 + o.dir * q * .08, Y = y - q * .12; if (shut) { pen(c, r * .035); c.beginPath(); c.moveTo(X - q * .24, Y); c.lineTo(X + q * .24, Y); c.stroke(); continue; } c.fillStyle = '#fff'; c.beginPath(); c.arc(X, Y, q * .36 * wow, 0, TAU); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(X + o.lk.x / m * q * .14, Y + o.lk.y / m * q * .14, q * .22, 0, TAU); c.fill(); } if (r > 22) { pen(c, r * .035); c.beginPath(); if (o.mood === 'happy') c.arc(x, y + q * .35, q * .32, 0, Math.PI); else if (o.mood === 'wow') c.arc(x, y + q * .6, q * .14, 0, TAU); else if (o.mood === 'sad') c.arc(x, y + q * .8, q * .28, 1.2 * Math.PI, 1.8 * Math.PI); else c.arc(x, y + q * .3, q * .26, .2 * Math.PI, .8 * Math.PI); c.stroke(); } });
+    Q.forEach(([x, y], i) => { const q = r * (i < 5 ? .265 : .215), shut = o.mood === 'sleep' || (t * .8 + i * .43) % 4.3 < .16; saw(c, x + o.dir * q * .08, y - q * .12, q * .6); /* one for the whole head, and also where the heads are too small for eyes: nobody takes their glasses off to walk away */ c.beginPath(); c.arc(x, y, q + r * .1, 0, TAU); c.fillStyle = i < 5 ? PAPER : INK; if (i < 5) c.fill(); c.beginPath(); c.arc(x, y, q, 0, TAU); c.fillStyle = HEADS[i]; c.fill(); pen(c, r * .07); c.stroke(); if (r < 13) return; for (const k of [-1, 1]) { const X = x + k * q * .42 + o.dir * q * .08, Y = y - q * .12; if (shut) { pen(c, r * .035); c.beginPath(); c.moveTo(X - q * .24, Y); c.lineTo(X + q * .24, Y); c.stroke(); continue; } c.fillStyle = '#fff'; c.beginPath(); c.arc(X, Y, q * .36 * wow, 0, TAU); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(X + o.lk.x / m * q * .14, Y + o.lk.y / m * q * .14, q * .22, 0, TAU); c.fill(); } if (r > 22) { pen(c, r * .035); c.beginPath(); if (o.mood === 'happy') c.arc(x, y + q * .35, q * .32, 0, Math.PI); else if (o.mood === 'wow') c.arc(x, y + q * .6, q * .14, 0, TAU); else if (o.mood === 'sad') c.arc(x, y + q * .8, q * .28, 1.2 * Math.PI, 1.8 * Math.PI); else c.arc(x, y + q * .3, q * .26, .2 * Math.PI, .8 * Math.PI); c.stroke(); } });
   },
   // Half asleep, which for a moon is the right amount.
   moon(c, r, t, o) {
@@ -164,7 +164,7 @@ const FLOWERS = once(() => Array.from({ length: 21 }, (_, k) => stamp(110, 1.7, 
 const TILES = once(() => [[BLOOD, '#a81f1a'], [BRASS, '#b98400'], [VERDIGRIS, '#0f6f5c'], [LAPIS, '#1c36a0'], [ROSE, '#c9466b']].map(C => stamp(110, 1.4, c => {
   const Q = Array.from({ length: 7 }, (_, i) => { const a = i / 7 * TAU, q = i % 2 ? 1.13 : .9; return [Math.cos(a) * q, Math.sin(a) * q]; }), O = new Path2D('M' + Q.map(p => p.join(' ')).join('L') + 'Z'); pen(c, .34, BONE); c.stroke(O); c.fillStyle = C[0]; c.fill(O); c.fillStyle = C[1]; c.beginPath(); for (let i = 0; i < 6; i += 2) { c.moveTo(0, 0); c.lineTo(...Q[i]); c.lineTo(...Q[i + 1]); c.closePath(); } c.fill(); pen(c, .11, COAL); c.stroke(O); pen(c, .07, COAL); c.beginPath(); for (const p of Q) { c.moveTo(0, 0); c.lineTo(...p); } c.stroke();
 })));
-export const TRAIL = {
+export const TRAIL = { __proto__: null,
   prints(c, x, y, r, { k, age, dir }) { const f = gone(age, .5), s = r * .6; if (f <= 0) return; c.globalAlpha *= f; c.translate(x, y + (k % 2 ? .42 : -.34) * r); c.scale(s * dir, s); c.rotate(k % 2 ? .1 : -.1); c.fillStyle = '#ffd400'; c.fill(SOLE()); pen(c, .1, '#a87900'); c.stroke(SOLE()); if (age < .5) { c.fillStyle = '#fff3a8'; c.beginPath(); c.ellipse(.62, -.1, .16, .1, .4, 0, TAU); c.fill(); } if (k % 3 === 0) { c.fillStyle = '#ffd400'; c.beginPath(); c.ellipse(-.3 + hash(k, 2) * .8, (k % 2 ? .9 : -.95), .14, .12, 0, 0, TAU); c.fill(); c.stroke(); } },
   flowers(c, x, y, r, { k, age, t }) {
     const s = r * (.62 + .2 * (hash(k, 1) + 1) / 2) * pop(age) * gone(age, .84), w = Math.sin(t * 1.4 + k) * .12; if (s <= .2) return; c.translate(x + hash(k, 5) * r * .2, y + (k % 2 ? .4 : -.38) * r); c.scale(s, s); c.rotate(k + w); c.drawImage(FLOWERS()[k % 21], -1.7, -1.7, 3.4, 3.4);
@@ -211,7 +211,7 @@ export function tour(w, h) {
   return best;
 }
 const KNIGHT = once(() => new Path2D('M-26 40C-26 22-8 14-6-4C-14 2-22 8-30 6C-38 2-38-8-30-14C-20-24-16-34-8-40L-4-50L4-40C28-34 34-2 28 40Z'));
-export const PAPERS = {
+export const PAPERS = { __proto__: null,
   plain: { ground: '#fbf6ea', faint: '#15110d' },
   squared: { ground: '#fafaf3', faint: '#1c2c5a', back(c, F) {
     const R = rule('squared', F, r => { const s = 36, G = new Path2D(), M = new Path2D(), x0 = Math.ceil(F.x / s) * s, y0 = Math.ceil(F.y / s) * s; for (let x = x0, i = 0; x < F.x + F.w; x += s, i++) stroke(G, x, F.y, x, F.y + F.h, i); for (let y = y0, i = 0; y < F.y + F.h; y += s, i++) stroke(G, F.x, y, F.x + F.w, y, i + 200); const m = F.x + Math.min(F.w * .09, s * 2.5); stroke(M, m, F.y, m, F.y + F.h, 5, 1); stroke(M, m + 5, F.y, m + 5, F.y + F.h, 6, 1); const W = [['7×8=54', 0], ['2E=Σd', 1], ['12:0='], ['1+1=1', 0], ['3²+4²=5²', 1], ['x=x', 1], ['13×7=28', 0], ['V−E+F=2', 1], ['½ dot', 0], ['√2=1.4', 0], ['n(n−1)/2'], ['6÷2(1+2)=']]; return { G, M, S: spots(F, 210, r).map((p, i) => ({ x: Math.round(p.x / s) * s, y: (Math.round(p.y / s) + .5) * s, w: W[i % W.length][0], ok: W[i % W.length][1], k: i })) }; });

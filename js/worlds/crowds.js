@@ -44,7 +44,7 @@ function rain(g) {
   return {
     hint, resize: () => { const o = dots.map(d => [d.hx, d.hy]); scatter(); dots.forEach((d, i) => { d.x += d.hx - o[i][0]; d.y += d.hy - o[i][1]; }); Object.assign(nimbus, sky()); },
     down(p) { if (phase === 'done' && g.scene.won) again(); if (runs && p.y > F().floor + 10) { if (phase === 'bet') { drag = true; place(p.x); } } else if (!placed) { g.sound.no(); g.say('first a guess. slide him along.'); g.ghost(hint()); } else { hold = true; if (++taps === 4 && lines.length < 12) g.say('press, and keep holding.'); } return true; },
-    move(p) { if (drag) place(p.x); return true; }, up() { if (hold && lines.length < 12) g.after(1, () => { if (!hold && placed && lines.length < 12) g.ghost(hint()); }); drag = hold = false; return true; }, // whoever only taps is shown how long a finger can stay
+    move(p) { if (drag) place(p.x); return true; }, up() { if (hold && lines.length < 12) g.after(1, () => { if (!hold && placed && lines.length < 12 && !g.scene.won) g.ghost(hint()); }); drag = hold = false; return true; }, // whoever only taps is shown how long a finger can stay
     key(k) { if (k === 'ArrowLeft' || k === 'ArrowRight') { if (runs && phase === 'bet') place(X(bet + (k === 'ArrowLeft' ? -8 : 8))); return true; } if (k === ' ' || k === 'Enter') { if (phase === 'done' && g.scene.won) again(); if (placed) spaced = .6; else place(X(120)); return true; } },
     update(dt) {
       spaced -= dt; const wet = (hold || spaced > 0) && (phase === 'bet' || phase === 'rain') && placed; pour += ((wet ? 1 : 0) - pour) * Math.min(1, dt * 7); if (wet) { if (!held) acc = 1; phase = 'rain'; held += dt; acc += dt * (woke ? 38 : Math.min(15, 3 + held * 4)); while (acc > 1) { acc--; drop(); } }

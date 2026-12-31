@@ -1,9 +1,13 @@
+import './nopage.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DROPS, drops, dayDrops, ink, level, marksOf, owns } from '../js/score.js';
 import { STICKERS } from '../js/stickers.js';
 import { KINDS, LOOKS, STEPS, key } from '../js/looks.js';
-import { GLASSES, HATS, THINGS, covered } from '../js/closet.js';
+import { CROWN, GLASSES, HATS, THINGS, accessories, covered } from '../js/closet.js';
+import { PAPERS, TRAIL, WHO } from '../js/wardrobe.js';
+import { map } from '../js/map.js';
+import { save } from '../js/save.js';
 import { PETS } from '../js/pets.js';
 import * as G from '../js/graph.js';
 import { PAR } from '../js/par.js';
@@ -30,6 +34,9 @@ test('looks: one of each, all of them can be had', () => {
 test('the closet: a picture for every name, and a name for every picture', () => {
   for (const [kind, all] of Object.entries({ hat: HATS, nose: GLASSES, hand: THINGS, pet: PETS })) assert.deepEqual(LOOKS.filter(l => l.kind === kind && l.id !== 'none').map(l => l.id).sort(), Object.keys(all).sort(), kind);
   assert(!covered('dot', {})); assert(!covered('dot', { hat: 'none' })); assert(covered('dot', { hat: 'duck' })); assert(!covered('walk', { hat: 'duck' })); assert(covered('disguises', { hand: 'net' }));
+});
+test('a name that every object knows is nothing to wear, and no paper to draw a map on', () => { // what somebody has on comes out of a save, and a save out of a link
+  for (const id of ['constructor', 'toString', '__proto__', 'nobody at all']) { for (const all of [WHO, TRAIL, PAPERS, CROWN, PETS]) assert.equal(all[id], undefined, id); assert.deepEqual(accessories({ hat: id, nose: id, hand: id }), { hat: undefined, nose: undefined, hand: undefined }); const was = save.look.paper; save.look.paper = id; assert.equal(map.paper, PAPERS.plain); save.look.paper = was; }
 });
 test('stickers: one of each, and each says how', () => {
   assert.equal(new Set(STICKERS.map(s => s.id)).size, STICKERS.length);

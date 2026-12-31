@@ -129,7 +129,7 @@ new ResizeObserver(perch).observe($('say'));
 export function reveal(w, x, done, { from = { x: 0, y: 0 } } = {}) { // w needs only a pal: presents out of the bottle come this way too
   const pal = { ...w.pal, ground: x.ground ?? w.pal.hues[0] }, make = from => new Letters(x.word ?? x.id, g.full.w * .84, g.full.h * .2, { top: 130, from });
   g.iris(from.x, from.y, pal.ground, () => {
-    g.jobs.clear(); $('hud').hidden = true; $('b-next').hidden = $('b-nope').hidden = true; g.say(x.say); let L = make(g.calm ? .1 : 1), W = g.full.w, over = false; const born = g.t;
+    g.jobs.clear(); g.ghost(null); $('hud').hidden = true; $('b-next').hidden = $('b-nope').hidden = true; g.say(x.say); let L = make(g.calm ? .1 : 1), W = g.full.w, over = false; const born = g.t;
     const end = () => { if (over || g.t - born < .5) return; over = true; sound.pop(4); $('b-next').hidden = true; $('hud').hidden = g.scene !== world; done(); };
     g.after(.9, () => { if (!over && g.layer === layer) { $('b-next').hidden = false; world.next = end; } });
     const layer = g.layer = {
@@ -143,7 +143,7 @@ export function reveal(w, x, done, { from = { x: 0, y: 0 } } = {}) { // w needs 
 // The end of a world: the hero grows something new.
 function present(w, done) {
   g.iris(0, 0, w.pal.ground, () => {
-    g.jobs.clear(); const old = outfit(x => x !== w && worldDone(x), w.id), all = outfit(x => x === w || worldDone(x), w.id), born = g.t; let on = false, over = false; $('hud').hidden = true; g.say(w.pet ? 'something followed you.' : 'a present.');
+    g.jobs.clear(); g.ghost(null); const old = outfit(x => x !== w && worldDone(x), w.id), all = outfit(x => x === w || worldDone(x), w.id), born = g.t; let on = false, over = false; $('hud').hidden = true; g.say(w.pet ? 'something followed you.' : 'a present.');
     const end = () => { if (over || g.t - born < 1.6) return; over = true; $('b-next').hidden = true; done(); };
     g.after(1.1, () => { on = true; sound.win(); g.sparks(0, 0, 40); }); g.after(2, () => { $('b-next').hidden = false; world.next = end; });
     g.layer = {
