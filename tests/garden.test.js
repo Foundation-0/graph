@@ -10,6 +10,7 @@ import { merge } from '../js/luggage.js';
 import { ink } from '../js/score.js';
 import * as M from '../js/garden/stars-maths.js';
 import * as G from '../js/garden/shapes.js';
+import * as Q from '../js/garden/cube-maths.js';
 
 const W = Object.fromEntries(await Promise.all(BEDS.map(async b => [b.id, (await import(`../js/garden/${b.id}.js`)).default]))), all = BEDS.flatMap(b => W[b.id].rooms.map((_, i) => `${b.id}-${i + 1}`)), words = s => s.split(/\s+/).length, forget = () => { save.done = {}; save.marks = {}; save.dug = []; save.open = false; };
 
@@ -58,3 +59,9 @@ test('six lie flat, seven can not', () => {
   assert.equal(flat.P.length, 19); assert.equal(wavy.P.length, 29); for (const [L, k] of [[flat, 6], [wavy, 7]]) { assert(L.strain() < .12, `${k}: ${L.strain()}`); for (let v = 0; v <= k; v++) assert.equal(L.count(v), k); assert.equal(L.P.length - L.E.length + L.T.length, 1, 'one piece without holes'); } assert(high(flat) < .01); assert(high(wavy) > .3);
 });
 test('once round any fence is one whole turn', () => { let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; for (let k = 0; k < 300; k++) { const n = 3 + k % 7, Q = Array.from({ length: n }, (_, i) => { const a = (i + rnd() * .8) / n * Math.PI * 2, r = .3 + rnd(); return { x: Math.cos(a) * r, y: Math.sin(a) * r }; }); const wide = Q.every((q, i) => { const p = Q[(i + 1) % n]; return q.x * p.y - q.y * p.x > 0; }); if (wide) assert(Math.abs(G.turns(Q).reduce((a, b) => a + b, 0) - 1) < 1e-9); } });
+
+// ── cubes
+test('every pull doubles the dots, and hung up by any corner the rows are the same', () => {
+  for (let d = 0; d < 6; d++) { const E = Q.edges(d); assert.equal(E.length, Q.lines(d)); for (const [a, b] of E) assert.equal(Q.bits(a ^ b), 1); if (d) assert.equal(Q.lines(d), 2 * Q.lines(d - 1) + Q.dots(d - 1), 'twice the old lines, and one for every dot'); for (let t = 0; t < 2 ** d; t++) { const R = Q.rows(d, t).map(r => r.length); assert.equal(R.reduce((a, b) => a + b), 2 ** d); assert.deepEqual(R, Q.rows(d).map(r => r.length)); } }
+  assert.deepEqual([2, 3, 4].map(d => Q.rows(d).map(r => r.length).join()), ['1,2,1', '1,3,3,1', '1,4,6,4,1']);
+});

@@ -45,7 +45,8 @@ that nobody needs to ask why. On the way back up the answers are said again, fro
 |---|---|
 | corners | what fits round a dot, what folds up when there is a gap, what goes wavy when there is too much, and the corners of any triangle, torn off |
 | stars | a needle that always jumps equally far: which stars are one thread, which fall into pieces, and what that has to do with sharing twelve dots |
-| seeds | dots in rows, and which numbers only make a line · one hand gives and one takes, and why that always makes rings · once round any fence is one whole turn |
+| cubes | a dot pulled into a line, a square, a cube, and on; lines that each change one thing; and why a cube hung up by a corner has rows of 1, 3, 3, 1 |
+| seeds | dots in rows, and which numbers only make a line · one hand gives and one takes, and why that always makes rings · once round any fence is one whole turn · guess one of eight, sixteen, thirty-two with a few yes or no |
 
 **What is this about?** Every room of every world, and every room for two, has a question mark on its speech line. It
 opens a card that says what to do, and once the room is solved, why it is so. The room waits meanwhile. Whoever is new
@@ -109,7 +110,7 @@ To look without playing everything first: press the key on the map (*every door 
 | `js/game.js`, `world.js`, `map.js`, `title.js`, `finale.js`, `words.js`, `save.js` | clock, rooms, map, beginning, end, cabinet of words, memory |
 | `js/worlds/<id>.js` | one file per world, with helpers beside it |
 | `js/garden/index.js` | the garden as a list: what grows where, which question leads to which room, and what is said on the way back up |
-| `js/garden/map.js`, `ground.js`, `<id>.js`, `stars-maths.js`, `shapes.js` | the place, its hills and soil, the flowers and the seeds, and what is behind them without any drawing: the arithmetic of stars, tiles, solids and leaves |
+| `js/garden/map.js`, `ground.js`, `<id>.js`, `stars-maths.js`, `shapes.js`, `cube-maths.js` | the place, its hills and soil, the flowers and the seeds, and what is behind them without any drawing: the arithmetic of stars, tiles, solids, leaves and cubes |
 | `js/score.js`, `stickers.js`, `looks.js` | what counts, what can be earned, what can be worn: plain lists, no drawing |
 | `js/pens.js` | what lines and dots are drawn with: crayon, thread, vines, chains... |
 | `js/feats.js`, `wardrobe.js`, `closet.js`, `pets.js`, `album-art.js`, `album.js` | news that travels to the stickers, the pictures, and the book they are kept in |
