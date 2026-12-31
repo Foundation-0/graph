@@ -1,4 +1,4 @@
-// How few touches count as neat, room by room. Measured, not guessed: every playthrough in tests/play finishes every room at least this lightly (tools/par.js).
+// How few touches count as swift, room by room. Measured, not guessed: every playthrough in tests/play finishes every room at least this lightly (tools/par.js).
 export const PAR = {
   arrows: [24, 15, 14, 8, 4, 5],
   chase: [5, 5, 14, 18, 23, 10],

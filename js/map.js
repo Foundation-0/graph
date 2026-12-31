@@ -6,7 +6,7 @@ import { INK, PAPER, blob, boil, print, rope, smooth, squiggle, text } from './i
 import { bfs } from './graph.js';
 import { TAU, clamp, dist, lerp, ease, rng, toSegment } from './util.js';
 import { save, keep, url, add, count, worldDone, roomDone } from './save.js';
-import { marksOf } from './score.js';
+import { HUE, known, most, points, tier } from './mastery.js';
 import { tell } from './feats.js';
 import { TRAIL, PAPERS } from './wardrobe.js';
 import { sound } from './sound.js';
@@ -51,7 +51,7 @@ export const map = {
   list() {
     const el = $('list'); if (el.children.length !== ATLAS.length + 1) el.replaceChildren(...ATLAS.map((a, i) => { const b = document.createElement('button'); b.onfocus = () => { this.cur = i; this.key1 = true; this.idle = 0; }; b.onclick = () => { if (!g.veil && g.scene === this) { sound.unlock(); this.visit(i); } }; return b; }), Object.assign(document.createElement('button'), { onclick: () => { if (!g.veil && g.scene === this) { sound.unlock(); this.jump(); } } }));
     el.lastChild.hidden = !(save.fell || save.met || save.open); el.lastChild.textContent = 'a hole in the map';
-    ATLAS.forEach((a, i) => { const b = el.children[i], n = worlds[a.id]?.rooms?.length ?? 0, open = isOpen(a.id); b.textContent = open ? `${a.name}${n ? `, ${progress(a.id)} of ${n} rooms` : ''}` : `${a.name}, asleep`; b.setAttribute('aria-disabled', !open); });
+    ATLAS.forEach((a, i) => { const b = el.children[i], n = worlds[a.id]?.rooms?.length ?? 0, open = isOpen(a.id); b.textContent = open ? `${a.name}${n ? `, ${progress(a.id)} of ${n} rooms, ${points(save, a.id)} of ${most(a.id)} points` : ''}` : `${a.name}, asleep`; b.setAttribute('aria-disabled', !open); });
   },
   // Where one could go now: this world if it is unfinished, else the nearest open one that is.
   next() { const D = bfs(net, this.at).dist; let b = -1; ATLAS.forEach((a, i) => { if (worlds[a.id]?.rooms && isOpen(a.id) && !done(a.id) && (b < 0 || D[i] < D[b] || (D[i] === D[b] && progress(a.id) < progress(ATLAS[b].id)))) b = i; }); return b; },
@@ -141,10 +141,10 @@ export const map = {
     const { a } = n, w = worlds[a.id], k = n.r / 46, R0 = w?.rooms?.length ?? 0, fresh = !all && R0 && !progress(a.id), hov = awake && !all && g.pointer && dist(g.pointer, n) < n.r * 1.2, s = n.pop < 1 ? ease.elastic(n.pop) : 1, wake = this.waking.get(a.id);
     const x = n.x + (n.shake > 0 ? Math.sin(n.shake * 60) * 9 * n.shake * 2 : 0), y = n.y - n.hop - (fresh ? n.r * .3 * Math.max(0, Math.sin(t * 2.4 + i * 1.7)) ** 6 : 0), r = n.r * (hov ? 1.13 : 1) * s; // unvisited ones hop: pick me
     if (!awake) { const q = clamp((wake ?? -1) / WAKE); critter(ctx, { x: x + Math.sin(t * 50) * q * 5, y: n.y, r: n.r * (.72 + q * .25), color: q > .5 ? a.ground : '#e2d8c4', seed: i + 60, mood: q > .35 ? 'wow' : 'sleep' }, t); return; }
-    const P = blob(x, y, r, { seed: i + 3, shape: 'blob', n: 26 }); if (!small) { ctx.strokeStyle = PAPER; ctx.lineWidth = 14 * k; ctx.stroke(P); } // cut out like a sticker, so it reads on any patch
+    const P = blob(x, y, r, { seed: i + 3, shape: 'blob', n: 26 }); if (!small) { ctx.strokeStyle = !all && known(save, a.id) ? HOT : PAPER; ctx.lineWidth = 14 * k; ctx.stroke(P); } // cut out like a sticker, so it reads on any patch. From golden paper, if every room of it is known by heart
     print(ctx, P, { fill: a.ground, lw: 4.5 * k, off: 4 }); ctx.save(); ctx.clip(P); ctx.translate(x, y); ctx.scale(r / 100, r / 100); try { w.face ? w.face(ctx, t, w.pal) : critter(ctx, { x: 0, y: 0, r: 60, color: w.pal.hues?.[0], seed: i }, t); } catch (e) { if (!n.bad) { n.bad = true; console.error(e); } } ctx.restore(); if (a.id === 'dot') eye?.(ctx); ctx.strokeStyle = INK; ctx.lineWidth = 4.5 * k; ctx.stroke(P);
     if (small) return; text(ctx, a.name, x, n.y + n.r + 20 * k, 24 * k, { weight: 800, color: INK, outline: PAPER });
-    for (const [c, q] of [[PAPER, 9], [0, 5.4]]) for (let j = 0; j < R0; j++) { const f = -TAU / 4 + (j - (R0 - 1) / 2) * .33, px = x + Math.cos(f) * (r + 13 * k), py = y + Math.sin(f) * (r + 13 * k); ctx.beginPath(); ctx.arc(px, py, q * k, 0, TAU); ctx.fillStyle = c || (!roomDone(a.id, j) ? PAPER : marksOf(save, a.id, j) === 7 ? HOT : INK); ctx.fill(); if (!c) { ctx.strokeStyle = INK; ctx.lineWidth = 2.6 * k; ctx.stroke(); } }
+    for (const [c, q] of [[PAPER, 9], [0, 5.4]]) for (let j = 0; j < R0; j++) { const f = -TAU / 4 + (j - (R0 - 1) / 2) * .33, px = x + Math.cos(f) * (r + 13 * k), py = y + Math.sin(f) * (r + 13 * k); ctx.beginPath(); ctx.arc(px, py, q * k, 0, TAU); ctx.fillStyle = c || (!roomDone(a.id, j) ? PAPER : HUE[tier(save, a.id, j)]); ctx.fill(); if (!c) { ctx.strokeStyle = INK; ctx.lineWidth = 2.6 * k; ctx.stroke(); } }
   },
   hit(p) { let b = -1, d = Infinity; this.N.forEach((n, i) => { const q = dist(p, n); if (q < Math.max(n.r * 1.25, 26 / g.s) && q < d) { d = q; b = i; } }); return b; },
   down(p) { this.key1 = false; this.idle = this.still = 0; const still = !this.leg, side = this.N[this.at].x + this.r * 2.3 > g.full.x + g.full.w ? -1 : 1, me = still ? { x: this.x + this.r * 1.16 * side, y: this.y - this.r * .55 } : this;

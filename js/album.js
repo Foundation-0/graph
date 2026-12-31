@@ -8,9 +8,9 @@ import { critter, hero, heroFace } from './critter.js';
 import { fitSpell } from './letters.js';
 import { save, keep, add, roomDone, worldDone } from './save.js';
 import { KINDS, LOOKS, STEPS, key } from './looks.js';
-import { FOUND, NEAT, OWN, level, marksOf, owns } from './score.js';
+import { FOUND, OWN, level, marksOf, owns } from './score.js';
+import { TIERS, aim, all as total, medal, most, points, tier } from './mastery.js';
 import { STICKERS } from './stickers.js';
-import { PAR } from './par.js';
 import { ink, onInk, tell } from './feats.js';
 import { ATLAS, worlds } from './worlds/index.js';
 import { DEEP } from './deep/index.js';
@@ -211,12 +211,12 @@ const PAGE = {
   },
   // The quiet page.
   rooms(body) {
-    const key = make('p', 'key'); for (const s of ['found it', 'nobody showed it', 'few touches']) { const i = make('span'); i.innerHTML = DROP; i.append(s); key.append(i); } const h = make('h2', '', 'every room so far'), all = make('div', 'ledger'); body.append(h, key, all);
+    const key = make('p', 'key'), n = total(save), h = make('h2', '', 'every room so far'); for (const [pic, s] of [[medal(1), 'steady 1'], [medal(2), 'smooth 2'], [medal(3), 'swift 3'], [DROP, 'nobody showed it']]) { const i = make('span'); i.innerHTML = pic; i.append(s); key.append(i); } h.append(make('small', '', ` ${n} ${n === 1 ? 'point' : 'points'}`)); const all = make('div', 'ledger'); body.append(h, key, all);
     for (const a of [...ATLAS.filter(a => isOpen(a.id)), ...(save.fell ? DEEP.filter(a => deepOpen(a.id)) : [])]) {
-      const w = worlds[a.id], R = w?.rooms?.length; if (!R) continue; const s = make('section', w.deep ? 'below' : ''), h3 = make('h3'), row = make('div', 'row'), M = w.rooms.map((_, i) => marksOf(save, a.id, i)), sum = M.reduce((k, m) => k + !!(m & 1) + !!(m & 2) + !!(m & 4), 0); s.style.setProperty('--w', w.pal.ground); s.style.setProperty('--c', R); s.style.setProperty('--p', R > 5 ? Math.ceil(R / 2) : R); if (lum(w.pal.ground) < .3) s.classList.add('dim');
-      pic(h3, 216, (c, t) => { const P = blob(0, 0, 100, { seed: a.id.length, shape: 'blob', n: 26 }); c.strokeStyle = PAPER; c.lineWidth = 13; c.stroke(P); c.fillStyle = a.ground; c.fill(P); c.save(); c.clip(P); w.face?.(c, t, w.pal); c.restore(); c.strokeStyle = INK; c.lineWidth = 6; c.stroke(P); }); h3.append(make('span', '', a.name), make('small', '', sum === R * 3 ? 'every drop' : `${sum} of ${R * 3}`)); s.append(h3, row); all.append(s);
-      M.forEach((m, i) => { const b = make('button'), d = make('span', 'drops'), can = !!(m & FOUND) || i === 0 || save.open || roomDone(a.id, i - 1), par = PAR[a.id]?.[i], best = save.best[a.id]?.[i], say = !can ? 'asleep' : !(m & FOUND) ? 'not yet' : best ? `in ${best}` : '', neat = m & FOUND && par ? `neat ${par}` : ''; d.innerHTML = DROP.repeat(3); [FOUND, OWN, NEAT].forEach((q, j) => m & q && d.children[j].classList.add('got')); b.append(make('b', '', i + 1), d, make('small', '', say), make('small', 'neat', neat)); b.disabled = !can; b.dataset.key = `${a.id}-${i}`; if (m === 7) b.className = 'full';
-        b.setAttribute('aria-label', `${a.name}, room ${i + 1}. ${!can ? 'asleep' : !(m & FOUND) ? 'not yet solved' : `solved${m & OWN ? ', by yourself' : ', with a hand'}${best ? `, best ${best} touches` : ''}${m & NEAT ? ', neat' : par ? `, neat is ${par}` : ''}`}`); b.onclick = () => { if (g.veil) return; closeAlbum(false); $('c').focus({ preventScroll: true }); g.iris(0, 0, w.pal.ground, () => g.open(a.id, i)); }; row.append(b); });
+      const w = worlds[a.id], R = w?.rooms?.length; if (!R) continue; const s = make('section', w.deep ? 'below' : ''), h3 = make('h3'), row = make('div', 'row'), M = w.rooms.map((_, i) => marksOf(save, a.id, i)), sum = points(save, a.id), whole = sum === most(a.id); s.style.setProperty('--w', w.pal.ground); s.style.setProperty('--c', R); s.style.setProperty('--p', R > 4 ? Math.ceil(R / 2) : R); if (lum(w.pal.ground) < .3) s.classList.add('dim');
+      pic(h3, 216, (c, t) => { const P = blob(0, 0, 100, { seed: a.id.length, shape: 'blob', n: 26 }); c.strokeStyle = PAPER; c.lineWidth = 13; c.stroke(P); c.fillStyle = a.ground; c.fill(P); c.save(); c.clip(P); w.face?.(c, t, w.pal); c.restore(); c.strokeStyle = INK; c.lineWidth = 6; c.stroke(P); }); h3.append(make('span', '', a.name), make('small', '', whole ? 'known by heart' : `${sum} of ${most(a.id)}`)); s.append(h3, row); all.append(s);
+      M.forEach((m, i) => { const b = make('button'), d = make('span', 'drops'), can = !!(m & FOUND) || i === 0 || save.open || roomDone(a.id, i - 1), t = tier(save, a.id, i), up = aim(a.id, i, t), best = save.best[a.id]?.[i], say = !can ? 'asleep' : !(m & FOUND) ? 'not yet' : best ? `in ${best}` : '', next = t && up ? `${TIERS[t + 1]} ${up}` : ''; d.innerHTML = medal(t) + DROP; if (m & OWN) d.lastChild.classList.add('got'); b.append(make('b', '', i + 1), d, make('small', '', say), make('small', 'next', next)); b.disabled = !can; b.dataset.key = `${a.id}-${i}`; if (t) b.className = TIERS[t];
+        b.setAttribute('aria-label', `${a.name}, room ${i + 1}. ${!can ? 'asleep' : !(m & FOUND) ? 'not yet solved' : `${TIERS[t] || 'solved'}${m & OWN ? ', by yourself' : ', with a hand'}${best ? `, best ${best} touches` : ''}${next ? `, ${TIERS[t + 1]} is ${up}` : ''}`}`); b.onclick = () => { if (g.veil) return; closeAlbum(false); $('c').focus({ preventScroll: true }); g.iris(0, 0, w.pal.ground, () => g.open(a.id, i)); }; row.append(b); });
     }
   },
 };

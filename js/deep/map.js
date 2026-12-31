@@ -7,7 +7,7 @@ import { hero, critter } from '../critter.js';
 import { blob, text } from '../ink.js';
 import { TAU, clamp, dist, lerp } from '../util.js';
 import { save, keep, url, add, count, worldDone, roomDone } from '../save.js';
-import { marksOf } from '../score.js';
+import { HUE, known, most, points, tier } from '../mastery.js';
 import { sound } from '../sound.js';
 import { wear } from '../world.js';
 import { tell } from '../feats.js';
@@ -48,7 +48,7 @@ export const below = {
   leave() { $('maphud').hidden = true; $('b-up').hidden = true; $('b-key').hidden = false; $('c').style.cursor = ''; sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; },
   resize() { const F = g.full, tall = F.h > F.w * 1.05; this.c = { x: F.x + F.w / 2, y: F.y + F.h / 2 + (tall ? 6 / g.s : 0) }; this.R = tall ? Math.min(F.h * .43, F.w * .72) : Math.min(F.h * .485, F.w * .5); },
   list() {
-    const el = $('list'); el.replaceChildren(...DEEP.map(a => { const b = document.createElement('button'), n = worlds[a.id]?.rooms?.length ?? 0, open = deepOpen(a.id); b.textContent = open ? `${a.name}, ${progress(a.id)} of ${n} rooms` : `${a.name}, asleep`; b.setAttribute('aria-disabled', !open); b.onfocus = () => { this.cur = this.seat(a.id); this.key1 = true; this.idle = 0; }; b.onclick = () => { if (!g.veil && g.scene === this) { sound.unlock(); this.visit(this.seat(a.id)); } }; return b; }));
+    const el = $('list'); el.replaceChildren(...DEEP.map(a => { const b = document.createElement('button'), n = worlds[a.id]?.rooms?.length ?? 0, open = deepOpen(a.id); b.textContent = open ? `${a.name}, ${progress(a.id)} of ${n} rooms, ${points(save, a.id)} of ${most(a.id)} points` : `${a.name}, asleep`; b.setAttribute('aria-disabled', !open); b.onfocus = () => { this.cur = this.seat(a.id); this.key1 = true; this.idle = 0; }; b.onclick = () => { if (!g.veil && g.scene === this) { sound.unlock(); this.visit(this.seat(a.id)); } }; return b; }));
   },
   // ── where things are
   put(p) { const f = P.flat(P.move(this.M, p)), k = this.R * this.grow; return { x: this.c.x + f.x * k, y: this.c.y + f.y * k, s: P.size(f) }; }, // from the plane to the screen. s: how small it is there
@@ -147,8 +147,8 @@ export const below = {
     const Q = blob(x, y, r, { seed: o.v.world + 3, shape: 'blob', n: 26, amp: .014 }); ctx.strokeStyle = COAL; ctx.lineWidth = r * .34; ctx.stroke(Q);
     if (!up || !w) { const q = clamp((wake ?? -1) / WAKE); ctx.fillStyle = q > .5 ? a.ground : SOOT; ctx.fill(Q); ctx.strokeStyle = q > .5 ? BONE : '#6d6172'; ctx.lineWidth = Math.max(1.4, r * .05); ctx.stroke(Q); if (r > 7 * px) gaze(ctx, x, y, r * .55, { open: q > 0 ? q : .02, t, line: q > .3 ? BONE : '#8b7d88' }); return; }
     ctx.fillStyle = w.pal.ground; ctx.fill(Q); if (r > 5 * px) { ctx.save(); ctx.clip(Q); ctx.translate(x, y); ctx.scale(r / 100, r / 100); try { w.face?.(ctx, t, w.pal); } catch (e) { if (!o.v.bad) { o.v.bad = true; console.error(e); } } ctx.restore(); } ctx.strokeStyle = BONE; ctx.lineWidth = Math.max(1.6, r * .065); ctx.stroke(Q); if (r < 15 * px) return;
-    burst(ctx, x, y, r * 1.08, r * 1.24, 40, { color: BONE, w: r * .02, seed: o.v.world, rot: t * .05, a0: TAU * .02, a1: TAU * .48 });
-    for (let j = 0; j < n; j++) { const f = -TAU / 4 + (j - (n - 1) / 2) * .34, qx = x + Math.cos(f) * r * 1.2, qy = y + Math.sin(f) * r * 1.2, m = marksOf(save, a.id, j); ctx.beginPath(); ctx.arc(qx, qy, r * .1, 0, TAU); ctx.fillStyle = m === 7 ? BRASS : m ? BONE : COAL; ctx.fill(); ctx.strokeStyle = BONE; ctx.lineWidth = Math.max(1.2, r * .045); ctx.stroke(); }
+    burst(ctx, x, y, r * 1.08, r * 1.24, 40, { color: known(save, a.id) ? BRASS : BONE, w: r * .02, seed: o.v.world, rot: t * .05, a0: TAU * .02, a1: TAU * .48 });
+    for (let j = 0; j < n; j++) { const f = -TAU / 4 + (j - (n - 1) / 2) * .34, qx = x + Math.cos(f) * r * 1.2, qy = y + Math.sin(f) * r * 1.2, m = tier(save, a.id, j); ctx.beginPath(); ctx.arc(qx, qy, r * .1, 0, TAU); ctx.fillStyle = m ? HUE[m] : COAL; ctx.fill(); ctx.strokeStyle = BONE; ctx.lineWidth = Math.max(1.2, r * .045); ctx.stroke(); }
   },
   odd(ctx, o, t) { // something lies there. From afar only a glint
     const k = o.v.odd, met = save.far.includes(ODD[k].id), r = o.r * .16, px = 1 / g.s; if (r < 9 * px) { const f = .5 + .5 * Math.sin(t * 2 + k * 2); const q = new Path2D(), L = Math.max(5 * px, r * 1.6) * (.6 + f * .6); gouge(q, o.x - L, o.y, o.x + L, o.y, L * .16); gouge(q, o.x, o.y - L, o.x, o.y + L, L * .16); ctx.fillStyle = met ? '#9a8c86' : BRASS; ctx.fill(q); return; }
