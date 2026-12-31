@@ -39,19 +39,19 @@ export const world = {
     const L = w.rooms[i](g) ?? {}; this.level = L; $('b-nope').hidden = !L.nope; $('b-hint').hidden = !L.hint; this.lock(); this.pips(); why.enter(w, i, { solved: roomDone(w.id, i), bell: !!L.nope }); url(`#${w.id}-${i + 1}`);
     if (hello) g.shout(w.name, { sec: 1 });
   },
-  pips() { const { w, i } = this; $('pips').replaceChildren(...w.rooms.map((_, k) => { const b = document.createElement('button'), done = roomDone(w.id, k); b.className = done ? marksOf(save, w.id, k) === 7 ? 'done full' : 'done' : ''; if (k === i) b.setAttribute('aria-current', 'step'); b.disabled = !(done || k === i || w.free || save.open || (k && roomDone(w.id, k - 1))); b.setAttribute('aria-label', `Room ${k + 1}${done ? ', solved' : ''}`); b.onclick = () => g.iris(0, 0, w.pal.ground, () => this.room(k)); return b; })); },
+  pips() { const { w, i } = this; $('pips').replaceChildren(...w.rooms.map((_, k) => { const b = document.createElement('button'), done = roomDone(w.id, k); b.className = done ? marksOf(save, w.id, k) === 7 ? 'done full' : 'done' : ''; if (k === i) b.setAttribute('aria-current', 'step'); b.disabled = !(done || k === i || w.free || save.open || (w.may ? w.may(k) : k && roomDone(w.id, k - 1))); b.setAttribute('aria-label', `Room ${k + 1}${done ? ', solved' : ''}`); b.onclick = () => g.iris(0, 0, w.pal.ground, () => this.room(k)); return b; })); },
   // A room calls g.win() when it is solved. say: closing line. words: ids to catch. quiet: skip the cheering.
   win({ say, words = [], quiet = false } = {}) {
     if (this.won) return; this.won = true; this.lock(); const more = words.filter(id => add('words', id)), { w, i } = this, last = i === w.rooms.length - 1, was = worldDone(w); finish(w.id, i); g.ghost(null);
-    const { n: used, par, of } = this.level.count?.() ?? { n: this.touches, par: this.par }, bits = FOUND | (this.help ? 0 : OWN) | (used <= par ? NEAT : 0), fresh = mark(w.id, i, bits, used), news = { id: w.id, room: i, bits, touches: used, // a room may count something else than touches: count: () => ({ n, par, of })
+    const { n: used, par, of } = this.level.count?.() ?? { n: this.touches, par: this.par }, bits = FOUND | (this.help ? 0 : OWN) | ((w.neat ? w.neat(i) : used <= par) ? NEAT : 0) /* neat: a world may have a better idea than few touches */, fresh = mark(w.id, i, bits, used), news = { id: w.id, room: i, bits, touches: used, // a room may count something else than touches: count: () => ({ n, par, of })
       secs: g.t - this.since, stayed: g.t - this.came, fresh, pair: together() }; this.pips(); w.won?.(marksOf(save, w.id, i));
     if (w.guest); else if (this.help) { save.tally.streak = 0; keep(); } else if (fresh & OWN) count('streak');
     if (!was && worldDone(w)) { this.due = true; if (w.pet) { save.look.pet = w.id; keep(); } } // a present is due: also to those who press again first
-    g.after(quiet ? .4 : 1, () => !g.layer && this.next && !w.home && tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i] })); if (!w.guest) tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment
+    g.after(quiet ? .4 : 1, () => !g.layer && this.next && !w.home && tally({ bits, fresh, touches: used, par, of, best: save.best[w.id][i], third: w.garden && ['you asked', 'now ask'] })); if (!w.guest) tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment
     if (say) g.say(say); why.solved(); $('b-nope').hidden = true; if (!quiet) { sound.win(); g.stage?.cheer(); g.party(); }
     this.next = () => {
       this.next = null; g.ghost(null); $('b-next').hidden = true; const list = words.map(id => w.words.find(x => x.id === id)).filter(Boolean);
-      const go = () => { const x = list.shift(); tally(null); if (x) reveal(w, x, go); else if (this.due && (w.gift || w.pet)) { this.due = false; wear(); present(w, () => this.home()); } else if (last) this.home(); else g.iris(0, 0, w.pal.ground, () => { g.layer = null; this.room(i + 1); }); }; go();
+      const go = () => { const x = list.shift(); tally(null); if (x) reveal(w, x, go); else if (this.due && (w.gift || w.pet)) { this.due = false; wear(); present(w, () => this.home()); } else if (last || w.garden) this.home(); /* there the player says what comes next */ else g.iris(0, 0, w.pal.ground, () => { g.layer = null; this.room(i + 1); }); }; go();
     };
     g.after(quiet ? .2 : .7, () => { $('b-next').hidden = false; });
   },
@@ -100,7 +100,7 @@ $('b-next').onclick = () => { sound.unlock(); $('c').focus({ preventScroll: true
 const DROP = '<svg viewBox="0 0 30 38"><path d="M15 3C19 11 27 17 27 25a12 11 0 0 1-24 0C3 17 11 11 15 3Z"/></svg>';
 export function tally(o) {
   const el = $('tally'); if (!o) { el.hidden = true; return; }
-  const { bits, fresh, touches, par, best, of = 'touch' } = o, n = k => `${k} ${of}${k === 1 ? '' : of.endsWith('ch') ? 'es' : 's'}`, say = ['found it', bits & OWN ? 'by yourself' : 'with a hand', bits & NEAT ? n(touches) : `${n(touches)}. neat is ${par}`];
+  const { bits, fresh, touches, par, best, of = 'touch', third } = o, n = k => `${k} ${of}${k === 1 ? '' : of.endsWith('ch') ? 'es' : 's'}`, say = ['found it', bits & OWN ? 'by yourself' : 'with a hand', third ? third[bits & NEAT ? 0 : 1] : bits & NEAT ? n(touches) : `${n(touches)}. neat is ${par}`];
   el.replaceChildren(...[FOUND, OWN, NEAT].map((b, k) => { const s = document.createElement('span'), i = document.createElement('i'); s.className = (bits & b ? 'got' : '') + (fresh & b ? ' new' : ''); s.style.setProperty('--k', k); s.innerHTML = DROP; i.textContent = say[k]; s.append(i); return s; })); el.setAttribute('aria-label', say.join(', ')); el.title = best < touches ? `your best: ${n(best)}` : ''; perch(); el.hidden = false;
   [FOUND, OWN, NEAT].forEach((b, k) => { if (fresh & b) g.after(.25 + k * .22, () => sound.drop(k)); });
 }

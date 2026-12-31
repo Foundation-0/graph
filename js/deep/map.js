@@ -37,12 +37,13 @@ const paths = () => roads ??= new Set(DEEP.flatMap(a => a.way.map((_, k) => road
 export const below = {
   awake: new Set(), waking: new Map(), flood: {}, all: 0,
   seat: id => P.follow(weave(), DEEP.find(a => a.id === id)?.way ?? []),
-  enter(id, { fell = false } = {}) {
+  enter(id, { fell = false, left = false } = {}) {
     weave(); g.setPal(pal); sound.scale = [0, 1, 5, 7, 8]; sound.root = 45; wear(); $('maphud').hidden = false; $('b-up').hidden = false; $('b-key').hidden = $('b-day').hidden = true; $('b-end').hidden = !save.woken;
     const w = DEEP.find(a => a.id === (id ?? save.at)); this.at = this.seat(w?.id ?? 'lamps'); this.cur = this.at; this.key1 = false; this.path = []; this.leg = null; this.target = null; this.past = [this.at]; this.idle = 0; this.step = 0; this.prints = []; this.spin = null; this.way = null; this.pokes = 0;
     this.M = P.from(V[this.at].p); this.p = V[this.at].p; this.follow = true; this.drift = null; this.pause = fell ? 2.2 : .8;
     this.awake = new Set(DEEP.map(a => a.id).filter(k => deepOpen(k) && (save.woke.includes(k) || progress(k) || k === 'lamps'))); this.waking.clear(); this.resize(); this.list(); url('#deep'); tell('map', { map: 'below', hour: new Date().getHours() });
     if (fell) { this.grow = 0; g.after(1.2, () => g.say('under the paper.')); g.after(4.4, () => g.say('every dot here holds seven hands. count them.')); g.after(9, () => { if (!this.panned) { g.say('drag the dark. there is always more of it.'); g.ghost([{ from: { x: 0, y: this.R * .5 }, to: { x: this.R * .45, y: this.R * .15 } }]); } }); } else this.grow = 1;
+    $('b-up').classList.toggle('leaf', left || (!fell && !save.sown)); if (left) g.after(.7, () => { if (!this.leg) g.say(save.sown ? 'it will wait for you. so does the garden, upstairs.' : 'it will wait for you. upstairs, something is growing.'); }); // nothing down here is lost by going up
     this.due = deepDone() && !save.woken ? 3 : 0;
   },
   leave() { $('maphud').hidden = true; $('b-up').hidden = true; $('b-key').hidden = false; $('c').style.cursor = ''; sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; },
