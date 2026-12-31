@@ -33,7 +33,7 @@ The map is itself a graph. Finishing rooms wakes up the worlds next door and flo
 | rivers | how much fits through |
 | sixes | all friends, all strangers, and why complete chaos is impossible |
 | crowds | small worlds, and why your friends have more friends |
-| your turn | an empty page where any graph you draw can be asked questions |
+| your turn | an empty page where any graph you draw can be asked questions, or made into a level |
 
 **The map goes on to the side.** After two worlds something grows in over the edge of the map, and behind it is a garden. Nothing
 in there is harder than on the map. There is only more to wonder about. A flower is a pattern to play with, and all flowers are
@@ -86,9 +86,16 @@ helped, for three more. The three dots under it fill up as you try.
 There is also a **page of the day**: one small puzzle, the same one for everybody, new at midnight. The hard part is
 knowing when to stop, so you ring the bell when you think nobody can do better.
 
-**Take it with you.** Press the bottle, then the suitcase. Everything the dot remembers (rooms, drops, words, bells, stickers, clothes)
+**Make a level.** Draw something on *your turn*, press *make it a level*, and say what somebody should do with it: walk every line
+once, visit every dot once, fill every hand, cut the loops, untangle it, or paint it. The page says whether that can be done at all.
+If it cannot, that is a level too: the bell is the right answer. Levels stand on a shelf (*your levels*), where they can be played,
+changed, thrown away and given to somebody else, one or all of them, as a link or as a small JSON file. Whoever opens the link finds
+it on their own shelf. The suitcase carries the shelf as well.
+
+**Take it with you.** Press the bottle, then the suitcase. Everything the dot remembers (rooms, drops, words, bells, stickers, clothes, levels of your own)
 fits in a link or in a small JSON file. Open it on another phone or laptop and carry on. Where somebody has been playing already, the two are
-laid on top of each other and nothing is lost.
+laid on top of each other and nothing is lost. (A level of your own that was changed on one of them is there twice then, the old one and the
+new one. Throw away the one you do not want.)
 
 And after the ending there is a hole in the map.
 
@@ -130,6 +137,8 @@ To look without playing everything first: press the key on the map (*every door 
 | `js/pens.js` | what lines and dots are drawn with: crayon, thread, vines, chains... |
 | `js/feats.js`, `wardrobe.js`, `closet.js`, `pets.js`, `album-art.js`, `album.js` | news that travels to the stickers, the pictures, and the book they are kept in |
 | `js/luggage.js`, `suitcase.js` | the memory, packed for a journey: how it is folded and laid on top of another one, and the page where that is done |
+| `js/made.js`, `handover.js` | the shelf of one's own levels, the sheet where a drawing becomes one, and how links and files leave the page |
+| `js/worlds/levels.js`, `level-rooms.js` | what a level is and whether it can be done (no drawing), and the six rooms they are played in |
 | `js/day.js`, `day-maths.js` | the page of the day |
 | `js/deep/plane.js`, `map.js`, `fall.js`, `waken.js` | the second map: its geometry, itself, the way in, the end of it |
 | `js/deep/<id>.js`, `cut.js` | the worlds down there, and the knife they are cut with |

@@ -1,0 +1,45 @@
+/* The shelf of one's own levels, and the sheet on which a drawing becomes one. */
+#made { position: fixed; inset: 0; z-index: 6; overflow: hidden auto; overscroll-behavior: contain; padding: 22px 16px 96px; background: #c3a6ff; color: var(--ink); text-align: center; }
+#made.make { background: #ffd9a0; }
+#made .in { width: min(1080px, 100%); margin: 0 auto; }
+#made button, #made input { font: inherit; color: inherit; touch-action: manipulation; } #made button { cursor: pointer; }
+#made .close { position: fixed; left: 12px; top: 10px; z-index: 2; }
+#made h1 { margin: 0; padding: 0 56px; font-size: clamp(30px, 5vw, 50px); line-height: 1.04; font-weight: 800; text-wrap: balance; }
+#made p { margin: 8px auto 0; font-size: 20px; text-wrap: balance; }
+#made .row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-top: 16px; }
+#made .row button, #made .note button { min-height: 50px; padding: 6px 22px 9px; border: 3px solid var(--ink); border-radius: 26px 21px 28px 19px / 21px 28px 19px 26px; background: var(--paper); box-shadow: 4px 4px 0 var(--ink); font-weight: 800; font-size: 20px; transition: transform .12s; }
+#made .row .yes { background: var(--hot); } #made .row button:hover:enabled { transform: rotate(-1.5deg) scale(1.03); } #made .row button:active:enabled { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); } #made button:disabled { opacity: .4; cursor: default; box-shadow: none; }
+#made input[type=text], #made .link { min-width: 0; height: 50px; padding: 0 14px; border: 3px solid var(--ink); border-radius: 14px 17px 13px 16px; background: var(--paper); font-size: 18px; } #made .link { width: min(560px, 100%); font: 16px/1.2 ui-monospace, monospace; }
+
+/* the shelf: every level a little poster in the colour of its world */
+#made .all { display: grid; grid-template-columns: repeat(auto-fit, 246px); justify-content: center; gap: 20px 18px; margin-top: 26px; }
+#made .more { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 180px; border: 3px dashed var(--ink); border-radius: 26px 20px 28px 18px / 20px 28px 18px 26px; background: #fffdf659; font-size: 21px; font-weight: 800; } #made .more:only-child { grid-column: 1 / -1; width: min(246px, 70vw); margin: 0 auto; } #made .more:hover { background: var(--hot); } #made .more svg { width: 60px; height: 60px; fill: none; stroke: var(--ink); stroke-width: 3.6; stroke-linecap: round; }
+#made article { position: relative; display: flex; flex-direction: column; min-width: 0; border: 3px solid var(--ink); border-radius: 26px 20px 28px 18px / 20px 28px 18px 26px; background: var(--paper); box-shadow: 4px 4px 0 var(--ink); overflow: hidden; }
+#made .play { display: block; width: 100%; padding: 0; border: 0; border-bottom: 3px solid var(--ink); background: var(--w); } #made .play canvas { display: block; width: 100%; aspect-ratio: 1.35; transition: transform .16s; } #made .play:hover canvas { transform: scale(1.06) rotate(-1.5deg); }
+#made button:focus-visible, #made input:focus-visible { outline: 4px dashed var(--ink); outline-offset: 2px; } #made .play:focus-visible { outline-offset: -9px; }
+#made h2 { margin: 8px 8px 0; font-size: 21px; line-height: 1.1; font-weight: 800; overflow-wrap: anywhere; } #made article p { margin: 3px 10px 0; font-size: 16px; line-height: 1.2; }
+#made .tools { display: flex; justify-content: center; gap: 9px; margin-top: auto; padding: 9px 6px 12px; } #made .tools .b { width: 44px; height: 44px; box-shadow: 2px 2px 0 var(--ink); }
+#made .new::before { content: "new"; position: absolute; left: 10px; top: 9px; z-index: 1; padding: 1px 11px 4px; border: 3px solid var(--ink); border-radius: 14px 12px 15px 11px; background: var(--hot); font-weight: 800; transform: rotate(-6deg); }
+#made .solved::after { content: ""; position: absolute; right: 9px; top: 8px; width: 34px; height: 34px; border: 3px solid var(--ink); border-radius: 50% 46% 52% 48%; background: var(--hot) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5 9 14.5 15.5 6' fill='none' stroke='%2315110d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat; }
+#made .low { margin-top: 38px; } #made .low p { margin-top: 26px; } #made .low .row { margin-top: 10px; }
+
+/* making one */
+#made .draft { display: block; width: min(420px, 100%); height: clamp(130px, 24vh, 220px); margin: 4px auto 0; }
+#made .goals { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 10px; }
+#made .goals button { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 6px 6px 9px; border: 3px solid var(--ink); border-radius: 24px 19px 26px 17px / 19px 26px 17px 24px; background: var(--w); box-shadow: 4px 4px 0 var(--ink); transition: transform .12s; }
+#made .goals button:nth-child(2n) { border-radius: 18px 25px 17px 23px / 25px 18px 23px 17px; } #made .goals button:hover { transform: rotate(-1.5deg) scale(1.03); }
+#made .goals canvas { width: 100%; max-width: 128px; aspect-ratio: 1; pointer-events: none; } #made .goals b { padding: 1px 9px 3px; border-radius: 12px; background: var(--paper); font-size: 18px; line-height: 1.12; } #made .goals small { margin-top: 5px; font-size: 14.5px; line-height: 1.15; font-weight: 600; } #made .goals small:empty { display: none; }
+#made .goals [aria-pressed=true] { transform: translateY(-5px); outline: 5px solid var(--ink); outline-offset: 2px; box-shadow: none; } #made .goals [aria-pressed=true] b { background: var(--hot); }
+#made .goals [aria-disabled=true] { background: #fffdf680; border-style: dashed; box-shadow: none; } #made .goals [aria-disabled=true] canvas { opacity: .35; } #made .goals [aria-disabled=true] b { background: none; }
+#made.make .go button:disabled { visibility: hidden; } /* nothing to put there before somebody has said what to do with it */
+#made.make .note { position: static; margin: 16px auto 0; min-height: 0; transform: rotate(-.6deg); box-shadow: none; } #made.make .note.in { animation: none; }
+#made .pots { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 18px; font-size: 21px; } #made .pots[hidden] { display: none; } #made .pots b { min-width: 6em; }
+#made .name label { font-size: 20px; font-weight: 700; } #made .name input { width: min(300px, 66vw); margin-left: 4px; font-weight: 700; } #made .name .b { min-height: 0; width: 50px; height: 50px; padding: 6px; }
+
+/* what is being said stays in sight, however far down one is */
+#made .note { position: fixed; left: 50%; bottom: 16px; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 14px; width: max-content; max-width: min(640px, calc(100vw - 20px)); padding: 9px 20px 12px; border: 3px solid var(--ink); border-radius: 26px 22px 28px 20px / 22px 28px 20px 26px; background: var(--paper); box-shadow: 4px 4px 0 var(--ink); transform: translateX(-50%) rotate(-.6deg); } #made .note:empty { display: none; }
+#made .note p { margin: 0; font-weight: 700; line-height: 1.2; } #made .note button { min-height: 44px; font-size: 18px; background: var(--hot); box-shadow: 2px 2px 0 var(--ink); white-space: nowrap; } #made .note.in { animation: made-note .35s cubic-bezier(.2, 1.7, .5, 1); } @keyframes made-note { from { transform: translate(-50%, 60%) rotate(2deg); } }
+@media (max-width: 859px) { #made { padding: 14px 12px 104px; } #made h1 { min-height: 42px; font-size: 28px; padding: 0 48px; } #made.make { padding-bottom: 24px; } #made.make h1 { font-size: 25px; } #made .name span { position: absolute; clip-path: inset(50%); } #made .draft { height: clamp(90px, 16vh, 170px); } #made .close { left: 8px; top: 8px; } #made .goals { gap: 9px; } #made .goals canvas { max-width: 74px; } #made .goals b { font-size: 16px; padding: 1px 5px 3px; } #made .goals small { font-size: 13px; } #made p { font-size: 18px; } #made .row { gap: 9px; } #made .row button { font-size: 18px; padding: 5px 16px 8px; } #made h2 { font-size: 19px; } #made article p { font-size: 15px; } #made .all { gap: 14px 12px; } #made .tools { gap: 6px; } }
+@media (max-width: 599px) { #made .all { grid-template-columns: repeat(2, minmax(0, 1fr)); } #made .goals { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 350px) { #made .tools { gap: 2px; padding: 8px 0 11px; } }
+@media (prefers-reduced-motion: reduce) { #made .note.in { animation: none; } }

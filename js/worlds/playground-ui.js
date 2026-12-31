@@ -17,6 +17,7 @@ export const ICON = {
   redo: svg('<path d="M26 7l8 8-8 8M33 15H17a9 9 0 0 0 0 18h10"/>'),
   clear: svg('<path d="M9 5h15l8 8v22H9ZM24 5v8h8"/>'),
   share: svg('<path d="M4 19 36 5 26 34 18 23ZM18 23 36 5M18 23v11l4-6"/>'),
+  flag: svg('<path d="M10 36V5M10 7c8-5 12 4 21 0v14c-9 4-13-5-21 0"/>'), bin: svg('<path d="M7 12h26M15 12V7h10v5M11 12l2 22h14l2-22M18 18v10M23 18v10"/>'),
   snail: svg('<path d="M4 31h27c5 0 4-9 4-13M35 18l-3-6M35 18l3-6M8 31c-5-10 2-19 10-18 8 0 11 9 6 14-5 4-12 0-10-5 2-4 7-2 6 1"/>'),
   hare: svg('<path d="M23 16 15 3c-4 1-2 9 4 14M26 16 24 3c4-1 6 8 5 14M19 17c-9 0-15 6-14 15h20c9-1 12-6 10-11-2-3-5-4-8-4"/><circle cx="28" cy="22" r="1.800"/>'),
   less: svg('<path d="M9 20h22"/>'), more: svg('<path d="M9 20h22M20 9v22"/>'), shut: svg('<path d="M10 10l20 20M30 10 10 30"/>'),
@@ -28,6 +29,10 @@ export const CSS = `
 #pg .b[aria-pressed=true], #pg .b[aria-expanded=true] { background: var(--hot); transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
 #pg .b:disabled { opacity: .32; cursor: default; box-shadow: none; transform: none; }
 #pg-top { position: absolute; top: 10px; right: 72px; display: flex; gap: 8px; }
+#pg-make { position: absolute; top: 10px; left: 72px; display: flex; gap: 8px; }
+#pg-make button { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 16px 2px 10px; border: 3px solid var(--ink); border-radius: 24px 20px 26px 18px / 20px 26px 18px 24px; background: var(--paper); box-shadow: 3px 3px 0 var(--ink); font-size: 18px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: transform .12s; }
+#pg-make button:first-child { background: var(--hot); } #pg-make button:hover { transform: rotate(-1.5deg) scale(1.03); } #pg-make button:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+#pg-make svg { width: 27px; height: 27px; fill: none; stroke: var(--ink); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
 #pg-tools { position: absolute; left: 12px; top: 50%; transform: translateY(-54%); display: flex; flex-direction: column; gap: 9px; }
 #pg-tools .gap { height: 9px; }
 #pg-tools .b { width: 54px; height: 54px; }
@@ -60,12 +65,13 @@ export const CSS = `
 #pg-link input { flex: 1; min-width: 0; height: 44px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); padding: 0 10px; font-size: 16px; -webkit-user-select: text; user-select: text; }
 #foot.pg { bottom: var(--pg-foot, 100px); min-height: 0; padding: 0 12px; z-index: 5; }
 @media (max-width: 640px) and (min-height: 501px) {
-  #pg-top { top: 8px; right: 60px; gap: 6px; }
+  #pg-top { top: 8px; right: 60px; gap: 6px; } #pg-make { top: 60px; left: 8px; right: 8px; justify-content: center; } #pg-make button { height: 44px; padding: 0 clamp(8px, 4vw - 5px, 16px) 2px 8px; gap: 5px; font-size: clamp(15.5px, 4.4vw, 17px); }
   #pg-tools { left: 0; right: 0; top: auto; bottom: max(8px, env(safe-area-inset-bottom)); transform: none; flex-direction: row; justify-content: center; gap: 8px; } #pg-tools .b { width: 48px; height: 48px; } #pg-tools .gap { width: 4px; height: 0; }
   #pg-face { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 56px); display: grid; grid-template-columns: repeat(6, minmax(44px, 58px)); gap: 0 clamp(0px, 1vw - .5px, 4px); }
   #pg-song { top: 59px; } #pg-song input { width: 116px; }
   #pg-drawer { left: 8px; right: 8px; width: auto; top: auto; bottom: 66px; transform: none; gap: 7px; padding: 10px; animation-name: pg-up; } #pg-drawer button { font-size: 11.5px; padding-bottom: 5px; letter-spacing: -.2px; }
 }
+@media (max-width: 350px) { #pg-make svg { display: none; } }
 @keyframes pg-up { from { transform: translateY(80px) scale(.9); opacity: 0; } }
 @media (max-height: 500px) { #pg-top { top: 5px; } #pg-tools { transform: none; top: 56px; flex-flow: column wrap; height: calc(100vh - 60px); gap: 5px 5px; } #pg-tools .gap { display: none; } #pg-tools .b { width: 44px; height: 44px; } #pg-face { bottom: 3px; left: 62px; right: 4px; gap: 0; } #pg-face button { flex: 0 1 50px; min-width: 44px; } #pg-song { top: 4px; } #pg-drawer { grid-template-columns: repeat(8, 1fr); width: auto; right: 12px; left: 64px; padding: 8px; gap: 5px; } #pg-drawer button { font-size: 9px; } }
 @media (max-width: 380px) { #pg-drawer button { font-size: 9px; overflow: hidden; } #pg-tools { gap: 4px !important; } #pg-tools .b { width: 44px; height: 44px; } #pg-tools .gap { width: 0 !important; } }

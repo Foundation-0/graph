@@ -6,7 +6,7 @@ import * as G from '../graph.js';
 import { makeMap, roomiest, within } from './paint-map.js';
 import { peelMini, peelRoom } from './paint-peel.js';
 
-const RED = '#ff4059', BLUE = '#2f6bff', SUN = '#ffc91f', MINT = '#1fc98f', PINK = '#ff8ad0', PAINT = [RED, BLUE, SUN, MINT], GROUND = '#fff3e2', PLUM = '#8a45c9', SIX = [...PAINT, PINK, PLUM];
+const RED = '#ff4059', BLUE = '#2f6bff', SUN = '#ffc91f', MINT = '#1fc98f', PINK = '#ff8ad0', PAINT = [RED, BLUE, SUN, MINT], GROUND = '#fff3e2', PLUM = '#8a45c9', SIX = [...PAINT, PINK, PLUM]; export { SIX };
 const pal = { ground: GROUND, shade: ['#ffe8c9', '#fde0c2', '#fffaf0'], hues: [RED, BLUE, SUN, MINT, PINK] };
 
 // ── props
@@ -44,7 +44,7 @@ function advise(gr, colours, cols, firm = []) {
 // Pots, brush, drips, tempers. Every room that uses paint uses this.
 //   D: the dots that can be painted · flip: painting a dot its own colour switches it (otherwise it wipes clean)
 //   target(p): which dot is under p · changed(n): after every stroke
-function studio(g, S, D, { paints = PAINT, flip = false, target = p => { const n = S.hitNode(p); return n && n.pot === undefined ? n : null; }, changed, where, potR = 46 } = {}) {
+export function studio(g, S, D, { paints = PAINT, flip = false, target = p => { const n = S.hitNode(p); return n && n.pot === undefined ? n : null; }, changed, where, potR = 46 } = {}) {
   const st = { load: -1, drag: null, off: false, spots: [], sweep: null, pots: [] };
   D.forEach(n => { n.k ??= -1; if (n.k < 0) n.color = PAPER; n.wash = 1; });
   st.pots = paints.map((color, pot) => S.node({ x: 0, y: 0, r: potR, color, pot, fixed: true, seed: pot + 3, note: pot * 2 }));
@@ -76,7 +76,7 @@ function studio(g, S, D, { paints = PAINT, flip = false, target = p => { const n
     over(c) { if (st.off || st.load < 0) return; const p = g.pointer, k = st.load, q = st.pots[k]; if (p) { const near = st.drag || S.hitNode(p)?.pot === undefined; brush(c, p.x + (near ? 0 : 6), p.y - (near ? 0 : 20), paints[k], .95); } else { c.save(); c.beginPath(); c.rect(q.x - 200, q.y - 300, 400, 300 - q.r * .55); c.clip(); brush(c, q.x - 6, q.y - q.r * .4, paints[k], .9, .3); c.restore(); } },
   });
 }
-const hooks = (st, more = {}) => ({ down: st.down, move: st.move, up: st.up, under: st.under, over: st.over, hint: st.hint(), resize: st.layout, ...more });
+export const hooks = (st, more = {}) => ({ down: st.down, move: st.move, up: st.up, under: st.under, over: st.over, hint: st.hint(), resize: st.layout, ...more });
 
 // ── goldfish bowls
 function bowl(c, x, y, r, col, t, lit, back) {

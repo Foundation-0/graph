@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id), FIRST = 4.6, IDLE = 22, HUSH = 9, m
 let R = null, card = null; // R: the room we are in
 const STILL = { still: true, draw: (c, t) => g.scene?.draw(c, t), down: () => close(), up: (p, lost) => g.scene?.up?.(p, lost), /* a finger that was in the room already may let go */ key: k => { if (k === 'Escape' || k === 'Enter' || k === ' ') close(); return true; } }; // the room goes on being there, but its clock stands (see frame() in js/game.js)
 
-export function enter(w, i, { solved = false, bell = false } = {}) { close(false); const note = NOTES[w.id]?.[i], b = $('b-why'); R = note ? { w, i, bell, solved, todo: note[0], why: note[1], told: solved, idle: 0 } : null; b.hidden = !R; face(solved); }
+export function enter(w, i, { solved = false, bell = false } = {}) { close(false); const note = (w.notes ?? NOTES[w.id])?.[i], b = $('b-why'); R = note ? { w, i, bell, solved, todo: note[0], why: note[1], told: solved, idle: 0 } : null; b.hidden = !R; face(solved); }
 const face = now => { const b = $('b-why'); b.textContent = now ? 'why?' : '?'; b.classList.toggle('now', now); b.setAttribute('aria-label', now ? 'Why is that so?' : 'What is this room about?'); };
 export function solved() { if (!R) return; R.solved = R.won = true; face(true); if (card) fill(); } // letting go of a line can solve a room while the card is open
 export function leave() { close(false); R = null; $('b-why').hidden = true; }
@@ -22,7 +22,7 @@ export function update(dt) { // busy: a proof is going on, or somebody holds som
 function fill() { // whoever has solved it, today or long ago, is told why first
   const el = $('note'), box = make('div', 'card'), x = make('button', 'b close'); x.setAttribute('aria-label', 'Close'); x.innerHTML = '<svg viewBox="0 0 40 40"><path d="M11 11l18 18M29 11 11 29"/></svg>'; x.onclick = () => close();
   const part = (title, cls, ...text) => { const s = make('section', cls); s.append(make('h2', '', title), ...text.map(t => make('p', '', t))); return s; }, todo = part('what to do', 'todo', R.todo, ...R.bell ? ['if you are sure that it cannot be done, ring the bell.'] : []);
-  box.append(x, make('p', 'place', R.w.name ? `${R.w.name}, ${R.i + 1}` : ''), ...R.solved ? [part('why', 'why', R.why), todo] : [todo, part('why', 'why shut', 'solve it first. then it says so here.')]); el.replaceChildren(box); el.hidden = false; x.focus({ preventScroll: true });
+  box.append(x, make('p', 'place', R.w.title ?? (R.w.name ? `${R.w.name}, ${R.i + 1}` : '')), ...R.solved ? [part('why', 'why', R.why), todo] : [todo, part('why', 'why shut', 'solve it first. then it says so here.')]); el.replaceChildren(box); el.hidden = false; x.focus({ preventScroll: true });
 }
 export function open() {
   if (!R || card || (g.layer && g.layer !== STILL) || g.veil) return; sound.unlock(); sound.whoosh(.15); card = { from: document.activeElement }; g.layer = STILL; fill();
