@@ -47,7 +47,7 @@ export const garden = {
   },
   put(p, c = this.cam) { const F = g.full; return { x: (p.x - c.x) * c.k + F.x + F.w / 2, y: (p.y - c.y) * c.k + F.y + F.h / 2 }; },
   pick(p, c = this.cam) { const F = g.full; return { x: (p.x - F.x - F.w / 2) / c.k + c.x, y: (p.y - F.y - F.h / 2) / c.k + c.y }; },
-  hit(p) { const q = this.pick(p), k = this.cam.k; let b = null, d = Infinity; for (const n of Object.values(this.N)) { const s = Math.min(dist(q, n), n.kind === 'flower' ? dist(q, { x: n.x, y: this.G }) : 1e9); if (s < Math.max(n.r * 1.3, 25 / g.s / k) && s < d) { d = s; b = n.id; } } return b; },
+  hit(p, c = this.cam) { const q = this.pick(p, c), k = c.k; let b = null, d = Infinity; for (const n of Object.values(this.N)) { const s = Math.min(dist(q, n), n.kind === 'flower' ? dist(q, { x: n.x, y: this.G }) : 1e9); if (s < Math.max(n.r * 1.3, 25 / g.s / k) && s < d) { d = s; b = n.id; } } return b; },
   // A root from a to b: never quite straight.
   root(a, b) { const A = this.N[a], B = this.N[b], p = A.kind === 'flower' ? { x: A.x, y: this.G } : A, q = B.kind === 'flower' ? { x: B.x, y: this.G } : B, L = dist(p, q) || 1, nx = -(q.y - p.y) / L, ny = (q.x - p.x) / L, w = hash(A.seed, B.seed) * L * .12; return Array.from({ length: 9 }, (_, i) => { const f = i / 8, s = Math.sin(f * Math.PI) * w + Math.sin(f * 9 + A.seed) * this.R * .1 * Math.sin(f * Math.PI); return { x: lerp(p.x, q.x, f) + nx * s, y: lerp(p.y, q.y, f) + ny * s }; }); },
   // Where one can walk: along roots that somebody may ask about by now, and over the grass.
@@ -99,8 +99,9 @@ export const garden = {
   update(dt) {
     this.idle += dt; this.still += dt; if (this.shake && (this.shake.t -= dt) <= 0) this.shake = null; if (this.squash > 0) this.squash = Math.max(0, this.squash - dt * 1.6); this.grow = Math.min(1, (this.grow ?? 0) + dt * 1.5); for (const n of Object.values(this.N)) if (n.sq > 0) n.sq = Math.max(0, n.sq - dt * 1.8);
     for (const id of plots()) { const was = this.openness[id] ?? 0; this.openness[id] = was + ((solved(id) ? 1 : 0) - was) * Math.min(1, dt * 2.2); }
-    if (this.goal) { const f = 1 - Math.exp(-dt * 5), c = this.cam, o = this.goal; for (const k of ['x', 'y', 'k']) c[k] += (o[k] - c[k]) * f; if (Math.abs(c.k - o.k) < .003 && dist(c, o) < .6) { this.cam = { ...o }; this.goal = null; } }
-    if (this.leg && !this.near && !this.tale && this.wide.w > g.full.w) { this.goal = null; const o = this.whole(), c = this.cam, f = 1 - Math.exp(-dt * 4); for (const k of ['x', 'y', 'k']) c[k] += (o[k] - c[k]) * f; }
+    if (this.goal && !this.pan) { const f = 1 - Math.exp(-dt * 5), c = this.cam, o = this.goal; for (const k of ['x', 'y', 'k']) c[k] += (o[k] - c[k]) * f; if (Math.abs(c.k - o.k) < .003 && dist(c, o) < .6) { this.cam = { ...o }; this.goal = null; } }
+    if (this.leg && !this.near && !this.tale && !this.held && this.wide.w > g.full.w) { // whoever is dragging decides what is seen
+      this.goal = null; const o = this.whole(), c = this.cam, f = 1 - Math.exp(-dt * 4); for (const k of ['x', 'y', 'k']) c[k] += (o[k] - c[k]) * f; }
     if (this.idle > 6 && !this.leg && !this.near && !this.tale && !g.ghostly && this.slide === 1) { this.point(); this.idle = 0; }
     if (!this.leg && this.path.length) this.leg = this.legTo(this.path.shift());
     if (this.leg) {
@@ -148,14 +149,14 @@ export const garden = {
   },
   // ── hands
   down(p) {
-    this.key1 = false; this.idle = this.still = 0; if (this.slide < 1) return; this.touched = true; this.held = { p, x: this.cam.x }; this.pan = false;
+    this.key1 = false; this.idle = this.still = 0; if (this.slide < 1) return; this.touched = true; this.held = { p, cam: { ...this.cam } }; this.pan = false;
   },
-  up(p) { const H = this.held; this.held = null; if (!H) return; if (this.pan) { this.pan = false; return; } this.touch(H.p); },
-  touch(p) {
-    if (this.tale) { const id = this.tale.top; this.tale = null; return this.lean(kind(this.at) === 'seed' ? this.at : id); } /* heard it before */ const q = this.pick(p); if (!this.leg && dist(q, { x: this.x, y: this.y - this.R * .5 }) < this.R * .5) return this.poke();
-    const id = this.hit(p); if (id) { this.cur = id; if (this.near && this.near !== id) { const e = offered(this.near).find(e => e.to === id); if (e) return this.ask(e); } return this.visit(id); } this.away(); g.say('');
+  up(p, lost) { const H = this.held, was = this.pan; this.held = null; this.pan = false; if (H && !was && !lost) this.touch(H.p, H.cam); },
+  touch(p, cam = this.cam) { // cam: what was under the finger when it landed. The garden may have moved on since
+    if (this.tale) { const id = this.tale.top; this.tale = null; return this.lean(kind(this.at) === 'seed' ? this.at : id); } /* heard it before */ const q = this.pick(p, cam); if (!this.leg && dist(q, { x: this.x, y: this.y - this.R * .5 }) < this.R * .5) return this.poke();
+    const id = this.hit(p, cam); if (id) { this.cur = id; if (this.near && this.near !== id) { const e = offered(this.near).find(e => e.to === id); if (e) return this.ask(e); } return this.visit(id); } this.away(); g.say('');
   },
-  move(p) { if (this.slide < 1) return; const H = this.held; if (H && (this.pan || Math.abs(p.x - H.p.x) > 24) && this.wide.w > g.full.w) { if (!this.pan) { this.pan = true; g.ghost(null); this.away(); this.goal = null; this.cam = { ...this.whole(H.x) }; } this.cam.x = this.whole(H.x - (p.x - H.p.x)).x; return; } const id = this.hit(p); if (id !== this.hov) { this.hov = id; if (id && known(id)) sound.note(this.N[id].seed, .08, 0, .3); } $('c').style.cursor = id && known(id) ? 'pointer' : ''; },
+  move(p) { if (this.slide < 1) return; const H = this.held; if (H && (this.pan || Math.abs(p.x - H.p.x) > 24) && this.wide.w > g.full.w) { if (!this.pan) { this.pan = true; g.ghost(null); this.away(); this.goal = null; this.cam = { ...this.whole(H.cam.x) }; } this.cam.x = this.whole(H.cam.x - (p.x - H.p.x)).x; return; } const id = this.hit(p); if (id !== this.hov) { this.hov = id; if (id && known(id)) sound.note(this.N[id].seed, .08, 0, .3); } $('c').style.cursor = id && known(id) ? 'pointer' : ''; },
   key(k) {
     const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; this.still = this.idle = 0; if (this.slide < 1) return true; if (this.tale && (k === 'Enter' || k === ' ')) { this.tale = null; this.lean(this.at); return true; }
     if (D) { const c = this.N[this.cur], was = this.key1; this.key1 = true; let b = null, s = Infinity; for (const n of Object.values(this.N)) { if (n.id === this.cur || !known(n.id)) continue; const dx = n.x - c.x, dy = n.y - c.y, al = dx * D[0] + dy * D[1], off = Math.abs(dx * D[1]) + Math.abs(dy * D[0]); const v = al + off * 2 + (off > al ? 1e4 : 0); /* first whatever really lies that way */ if (al > 4 && v < s) { s = v; b = n.id; } } if (b ?? !was) { this.cur = b ?? this.cur; sound.tick(); } return true; }
