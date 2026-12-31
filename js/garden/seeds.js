@@ -37,12 +37,12 @@ const inrows = g => {
 
 // ── 2. one in, one out. Who gives one hand and takes one hand ends up in a ring
 const ringed = g => {
-  const S = g.newStage({ move: false, link: true, edge: { arrow: true, w: 9 } }), W = [[-.72, -.35], [-.3, -.78], [.24, -.5], [.76, -.72], [.6, .3], [-.02, .22], [-.55, .62]], st = { spin: 0, told: 0 };
+  const S = g.newStage({ move: false, link: true, edge: { arrow: true, w: 9 } }), W = [[-.72, -.35], [-.3, -.78], [.24, -.5], [.76, -.72], [.6, .3], [-.02, .22], [-.55, .62]], st = { spin: 0, told: 0, shut: 0 };
   W.forEach(([u, v], i) => { const at = () => g.tall ? g.place(v, u) : g.place(u * .86, v); const p = at(); S.node({ ...p, spot: at, sx: p.x, sy: p.y, color: pal.hues[i % 5], seed: i * 7 + 2, r: 36, note: i }); });
   const out = n => S.edges.find(e => e.a === n), into = n => S.edges.find(e => e.b === n), next = n => out(n)?.b;
   const ringOf = n => { const L = [n]; for (let q = next(n); q; q = next(q)) { if (q === n) return L; L.push(q); if (L.length > 9) break; } return null; }, last = n => { let q = n; for (let k = 0; k < 9 && next(q); k++) q = next(q); return q; }, first = n => { let q = n; for (let k = 0; k < 9 && into(q); k++) q = into(q).a; return q; };
   S.on.link = (a, b) => { if (out(a)) { g.say('that hand is taken already.'); return false; } if (into(b)) { g.say('somebody has them by the hand already.'); return false; } };
-  S.on.linked = e => { const R = ringOf(e.a); S.nodes.forEach(n => { n.mood = ringOf(n) ? 'happy' : 'calm'; }); if (!R) return; R.forEach((n, i) => g.after(i * .06, () => { S.hop(n, 220); g.sound.note(i, .2); })); const all = S.nodes.every(ringOf); g.after(.4, () => { if (!g.scene.won && !st.proof) g.say(all ? st.told++ ? 'rings again. nothing but rings.' : 'nobody is left out. but look: only rings.' : 'that is a ring. tap one of its lines to open it.'); }); };
+  S.on.linked = e => { const R = ringOf(e.a); S.nodes.forEach(n => { n.mood = ringOf(n) ? 'happy' : 'calm'; }); if (!R) return; st.shut++; R.forEach((n, i) => g.after(i * .06, () => { S.hop(n, 220); g.sound.note(i, .2); })); const all = S.nodes.every(ringOf); g.after(.4, () => { if (!g.scene.won && !st.proof) g.say(all ? st.told++ ? 'rings again. nothing but rings.' : 'nobody is left out. but look: only rings.' : 'that is a ring. tap one of its lines to open it.'); }); };
   S.on.unlink = () => {}; S.on.tapEdge = e => { S.snap(e); S.nodes.forEach(n => { n.mood = ringOf(n) ? 'happy' : 'calm'; }); };
   g.say('one hand gives, one hand takes.');
   return {
@@ -51,6 +51,7 @@ const ringed = g => {
     },
     update(dt) { if (!st.spin) return; st.spin = Math.min(1, st.spin + dt); const m = S.nodes.reduce((s, n) => ({ x: s.x + n.hx / S.nodes.length, y: s.y + n.hy / S.nodes.length }), { x: 0, y: 0 }), q = dt * .35 * st.spin; for (const n of S.nodes) { const x = n.hx - m.x, y = n.hy - m.y; n.hx = m.x + x * Math.cos(q) - y * Math.sin(q); n.hy = m.y + x * Math.sin(q) + y * Math.cos(q); } }, // they dance
     hint() {
+      if (st.shut > 2) { g.say('it always ends as a ring. is there any other way?'); return []; } // seen it often enough to say so
       const R = S.nodes.map(ringOf).find(Boolean); if (R) { const e = out(R[0]); return [{ from: () => S.at(e, .5) }]; }
       const L = S.nodes.filter(n => !into(n) && out(n)).map(n => [n, last(n)]).sort((a, b) => len(b[0]) - len(a[0]))[0], a = L ? L[1] : S.nodes[0], b = S.nodes.find(n => !into(n) && first(a) !== n && n !== a); if (b) return [{ from: a, to: b }]; g.say('one hand is left, and only one place for it.'); return [{ from: a, to: L[0] }];
     },
