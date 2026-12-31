@@ -6,7 +6,7 @@ import { NOTES } from './notes.js';
 
 const $ = id => document.getElementById(id), FIRST = 4.6, IDLE = 22, HUSH = 9, make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 let R = null, card = null; // R: the room we are in
-const STILL = { still: true, draw: (c, t) => g.scene?.draw(c, t), down: () => close(), up: p => g.scene?.up?.(p), /* a finger that was in the room already may let go */ key: k => { if (k === 'Escape' || k === 'Enter' || k === ' ') close(); return true; } }; // the room goes on being there, but its clock stands (see frame() in js/game.js)
+const STILL = { still: true, draw: (c, t) => g.scene?.draw(c, t), down: () => close(), up: (p, lost) => g.scene?.up?.(p, lost), /* a finger that was in the room already may let go */ key: k => { if (k === 'Escape' || k === 'Enter' || k === ' ') close(); return true; } }; // the room goes on being there, but its clock stands (see frame() in js/game.js)
 
 export function enter(w, i, { solved = false, bell = false } = {}) { close(false); const note = NOTES[w.id]?.[i], b = $('b-why'); R = note ? { w, i, bell, solved, todo: note[0], why: note[1], told: solved, idle: 0 } : null; b.hidden = !R; face(solved); }
 const face = now => { const b = $('b-why'); b.textContent = now ? 'why?' : '?'; b.classList.toggle('now', now); b.setAttribute('aria-label', now ? 'Why is that so?' : 'What is this room about?'); };

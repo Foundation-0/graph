@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { NOTES } from '../js/notes.js';
 import { PAR } from '../js/par.js';
 import { isDeep } from '../js/deep/index.js';
+import { BEDS } from '../js/garden/index.js';
 import { Stage } from '../js/stage.js';
 
 const all = Object.entries(NOTES).flatMap(([id, L]) => L.map(([todo, why], i) => ({ at: `${id}-${i + 1}`, todo, why }))), words = s => s.split(/\s+/).length;
@@ -13,11 +14,11 @@ const all = Object.entries(NOTES).flatMap(([id, L]) => L.map(([todo, why], i) =>
 test('no room is without a note, and no note without a room', () => {
   for (const [id, L] of Object.entries(PAR)) assert.equal(NOTES[id]?.length, L.length, id);
   const rooms = f => readFileSync(new URL(`../js/duet/${f}.js`, import.meta.url), 'utf8'); assert.ok(rooms('together').includes("id: 'together'") && NOTES.together.length === 7); assert.ok(rooms('against').includes('[untangle, shore, cutting, ice]') && NOTES.against.length === 4);
-  assert.deepEqual(Object.keys(NOTES).filter(id => !PAR[id]).sort(), ['against', 'together']);
+  assert.deepEqual(Object.keys(NOTES).filter(id => !PAR[id]).sort(), ['against', 'together', ...BEDS.map(b => b.id)].sort()); // nobody counts touches in the garden
 });
 // The third part of a note is a few words that only its room says. Files do not always list rooms in the order in which they were written, and a note must not end up next door.
 const tied = (id, says) => { assert.equal(says.length, NOTES[id].length, id); NOTES[id].forEach(([,, own], i) => { assert.ok(own?.length > 4, `${id}-${i + 1}: which room is it?`); assert.deepEqual(says.flatMap((s, k) => s.includes(own) ? [k + 1] : []), [i + 1], `${id}: the note on place ${i + 1} belongs to the room that says “${own}”`); }); };
-test('every note belongs to the room it stands in', async () => { for (const id of Object.keys(PAR)) tied(id, (await import(`../js/${isDeep(id) ? 'deep' : 'worlds'}/${id}.js`)).default.rooms.map(String)); });
+test('every note belongs to the room it stands in', async () => { for (const id of Object.keys(PAR)) tied(id, (await import(`../js/${isDeep(id) ? 'deep' : 'worlds'}/${id}.js`)).default.rooms.map(String)); for (const { id } of BEDS) tied(id, (await import(`../js/garden/${id}.js`)).default.rooms.map(String)); });
 // Rooms for two are often built by the same function, so their source tells nothing. They are opened instead, and what they say in the first seconds is written down.
 test('the same for every room for two', async () => {
   for (const id of ['together', 'against']) { const { default: w } = await import(`../js/duet/${id}.js`);

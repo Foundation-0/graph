@@ -66,6 +66,7 @@ Joy: `g.sparks(x,y,n,colors?)`, `g.shout('word')`, `S.pluck(e)`, `S.boop(n)`, `S
 - Accept *every* correct solution, not just the one you had in mind.
 - Smooth at 60fps on a phone: for more than ~60 dots draw plain shapes yourself in `under`, not critters; build paths once per frame, no per-dot shadows or filters.
 - Works by touch, mouse and keyboard (the Stage gives you keyboard for free if you use its nodes and callbacks).
+- Works when the finger is taken away (a call, a system swipe, a palm). The Stage forgets what it held by itself. If your own `down` remembers something, give the room a `lost()` next to `up()`: put it back, and count nothing. Without `lost`, `up` is called as if the finger had been lifted.
 - Works for two people at one screen (`js/two.js`). If the room leaves the touching to the Stage and has no `S.on.move`, both can hold something at once: remember who is held in `n.held`, not in a variable of your own. Any other room gets one hand at a time and needs nothing. If your own `down`, `move`, `up` or `S.on.move` remember nothing between one touch and the next, return `both: true`. `g.hand` is 0 or 1 while a touch is being handled. `HANDS=2 node tests/play/<id>.js` plays your rooms with two people taking turns.
 - Rooms only for two are in `js/duet/`. A world there is a guest: it is on no map, makes no ink, and `home` leads back to the table. `Walkers` are two heroes, each with its own person; `whose(p)` says which hand a finger at `p` belongs to; a hint may show two hands at once: `{from, to, k: 0, and: {from, to, k: 1}}`. Its board goes into `boards.js`, and `tests/duet.test.js` computes whether it can be solved. A game against each other goes into `against.js`: `game()` gives it turns, points and a rematch. Its rules go into `rules.js`, and `tests/versus.test.js` plays them to the end to see that nobody is given an advantage that does not change hands.
 - Terse, readable modern JS like the reference worlds. Comments say why.
@@ -94,6 +95,17 @@ Run `SHOTS=/some/dir JOBS=1 ROOM=3 node tests/play/<id>.js`, and **look at the p
 - **The map** (`js/map.js`) fits itself to the screen: `at` in `worlds/index.js` is all a world needs. A world opens when a neighbour has two rooms done, and wakes up in front of the player the next time the map is seen.
 - **The finale** (`js/finale.js`) begins by itself once every world is done, and the eye on the map plays it again. It flies out of the first dot's eye until only that dot is left, alone, as in room one. Then it is the player's move.
 - **Addresses:** `#walk-3`, `#map`, `#playground`. A world opened from the map sits on top of it in the browser's history, so Back goes to the map.
+
+## In the garden
+
+Next to the map (`js/garden/`). It makes the game wider, not steeper: for whoever is done with the map and not yet ready for the hole, or simply likes to know why.
+
+- **Not harder. Deeper.** Nothing that a player of the first four worlds could not do. No room is there to be difficult. It is there because somebody asked. If a room needs a clever move, make it smaller until it needs only looking.
+- **The player asks.** Nobody is sent to the next room. A solved room offers two or three questions that somebody who has just done it might really have, in their words, and they pick one, or none. Every flower can be picked first.
+- **Down to the ground.** A question that starts with why leads to a room *below*, with less in it than the one above. After two or three of them comes a seed. A seed is something you can see is true, like rows that are full or not. Before planting a new seed, see whether one of the old ones will do: that many flowers grow from few seeds is what the garden has to say.
+- **What to write:** a bed in `BEDS`; a place for every room in `PLOT`; the questions in `ASKS`. `because` belongs to the questions that lead down, and is the answer in one line. Read from the seed up to the flower, those lines have to make one explanation. A question without `because` leads sideways or back up, or to a room on the paper map that has the same root. `tests/garden.test.js` checks that every room can be reached by asking, that every way down ends at a seed, and that no reason goes round in a circle.
+- **The file** is a world like any other, with `signs`: one small picture for each room, `(ctx, t, pal) => {}`, inside a circle of radius ~100, which is how the room looks from outside. Seeds also have `truths`, one line each, said when somebody arrives at the bottom. Notes go into `js/notes.js` as usual.
+- **Three drops:** found it, by yourself, and *you asked*. Nobody counts touches in there, so there is no `par`.
 
 ## Under the paper
 

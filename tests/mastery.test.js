@@ -4,6 +4,7 @@ import { TIERS, aim, all, known, medal, most, pace, points, smooth, swift, tier 
 import { PAR } from '../js/par.js';
 import { fromFile, merge, pack, toFile, unpack } from '../js/luggage.js';
 import { finish, mark, save, tidy } from '../js/save.js';
+import { BEDS } from '../js/garden/index.js';
 
 const mem = (o = {}) => tidy({ v: 2, ...o }), rooms = Object.entries(PAR).flatMap(([id, L]) => L.map((n, i) => [id, i, n]));
 
@@ -46,5 +47,8 @@ test('nought touches are a number: whoever rings the bell at once has touched no
 test('two memories on top of each other: nobody loses a point', () => {
   const some = seed => { let x = seed; const r = () => (x = x * 16807 % 2147483647) / 2147483647, o = { done: {}, best: {}, marks: {} }; for (const [id, L] of Object.entries(PAR)) { o.done[id] = L.map(() => r() < .6); o.best[id] = L.map((n, i) => (o.done[id][i] ? r() < .9 : r() < .3) ? Math.floor(r() * n * 2.4) : null); o.marks[id] = L.map((n, i) => o.done[id][i] ? 1 | (o.best[id][i] !== null && o.best[id][i] <= n ? 4 : 0) : r() < .1 ? 6 : 0); /* some numbers and marks have no room to go with them */ } return mem(o); };
   for (let k = 1; k < 40; k++) { const a = some(k), b = some(k * 77 + 3), m = merge(a, b); for (const [id, i] of rooms) assert.equal(tier(m, id, i), Math.max(tier(a, id, i), tier(b, id, i)), `${id}-${i + 1}`); }
+});
+test('in the garden there is nothing to hurry for: no tiers, no points, and nobody writes down a best', () => {
+  for (const { id } of BEDS) { assert.equal(most(id), 0, id); finish(id, 0); mark(id, 0, 7, null); assert.equal(save.best[id][0], undefined); assert.equal(tidy(JSON.parse(JSON.stringify(save))).best[id][0] ?? null, null); assert.equal(tier(save, id, 0), 0); assert.equal(known(save, id), false); assert.equal(pace(id, 0, 0), 0); assert.equal(aim(id, 0, 0), 0); }
 });
 test('a line behind the dot for every point', () => { for (const t of [0, 1, 2, 3]) assert.equal(medal(t).match(/<path/g)?.length ?? 0, t); });

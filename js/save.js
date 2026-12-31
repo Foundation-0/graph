@@ -18,10 +18,10 @@ export function tidy(old) {
   // 1 found the way, 2 nobody showed it, 4 in few touches. A bitmask per room (js/score.js)
   marks: Object.fromEntries(Object.entries(old.marks ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map((x, i) => has(k, i) ? x & 7 : 0)])),
   best: Object.fromEntries(Object.entries(old.best ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map((x, i) => Number.isFinite(x) && x >= 0 && has(k, i) ? x : null)])), // fewest touches. 0 is a number like any other: whoever rings the bell at once has touched nothing. null: nobody counted
-  stickers: list(old.stickers), seen: list(old.seen), trod: list(old.trod), far: list(old.far), days: list(old.days), // seen: presents already unwrapped. trod: lines of the map the dot has walked. far: odd things met under the paper. days: 'yyyy-mm-dd:drops'
+  stickers: list(old.stickers), seen: list(old.seen), trod: list(old.trod), far: list(old.far), dug: list(old.dug), days: list(old.days), // seen: presents already unwrapped. trod: lines of the map the dot has walked. far: odd things met under the paper. dug: questions followed in the garden, 'from>to'. days: 'yyyy-mm-dd:drops'
   tally: Object.fromEntries(Object.entries(old.tally ?? {}).filter(([, v]) => Number.isFinite(v))), // small counts: steps, owls, ...
   look: { who: 'dot', hat: 'none', nose: 'none', hand: 'none', trail: 'none', paper: 'plain', voice: 'wood', pen: 'ink', pet: null, ...(old.look && typeof old.look === 'object' ? old.look : {}), off: list(old.look?.off) }, // what the dot looks like. off: presents left at home
-  day: typeof old.day === 'string' ? old.day : null, fell: old.fell === true, woken: old.woken === true, // has been under the paper; has seen the end of it
+  day: typeof old.day === 'string' ? old.day : null, fell: old.fell === true, woken: old.woken === true, sown: old.sown === true, // has been under the paper; has seen the end of it; has been in the garden
   words: list(old.words), bells: list(old.bells), woke: list(old.woke), muted: old.muted === true, open: old.open === true, met: old.met === true, at: typeof old.at === 'string' ? old.at : 'dot',
   };
 }

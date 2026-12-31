@@ -4,6 +4,7 @@ import { ATLAS, worlds } from './worlds/index.js';
 import { save } from './save.js';
 import { reveal } from './world.js';
 import { DEEP } from './deep/index.js';
+import { BEDS } from './garden/index.js';
 import { blob } from './ink.js';
 import { sound } from './sound.js';
 
@@ -11,7 +12,7 @@ const $ = id => document.getElementById(id), BELL = '<path d="M20 4v3M8 29c4-3 3
 let live = [], raf = 0, seen;
 export function openWords(back) { // back: {id, top}, the word we have just looked at
   if (g.scene?.path) { g.scene.path = []; g.scene.target = null; } // whoever was on the way stops at the next dot and waits
-  const places = [...ATLAS, ...(save.fell ? DEEP : [])], all = places.flatMap(a => (worlds[a.id]?.words ?? []).map(x => ({ w: worlds[a.id], x }))), got = new Set(save.words), have = all.filter(o => got.has(o.x.id)).length, el = $('words');
+  const places = [...ATLAS, ...(save.sown ? BEDS : []), ...(save.fell ? DEEP : [])], all = places.flatMap(a => (worlds[a.id]?.words ?? []).map(x => ({ w: worlds[a.id], x }))), got = new Set(save.words), have = all.filter(o => got.has(o.x.id)).length, el = $('words');
   const bells = places.reduce((s, a) => s + (worlds[a.id]?.bells ?? 0), 0);
   el.innerHTML = `<button class="b close" id="w-close" aria-label="Back"><svg viewBox="0 0 40 40"><path d="M10 10l20 20M30 10 10 30"/></svg></button><h1></h1><p class="bells" role="img"></p><div class="all"></div>`;
   el.querySelector('h1').textContent = have ? `${have} of ${all.length} words caught` : 'no words yet. go and catch some.';
