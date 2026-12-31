@@ -34,18 +34,20 @@ export const garden = {
   // ── where things are
   grass(x) { const F = g.full; return this.G + Math.sin((x - F.x) / F.w * 9) * this.R * .16 + Math.sin((x - F.x) / F.w * 23 + 2) * this.R * .06; },
   resize() {
-    const F = g.full, px = 1 / g.s, tall = F.h > F.w * 1.05, R = this.R = Math.min(F.w * .06, F.h * .078), top = F.y + 66 * px + R * 1.75, foot = F.y + F.h - 104 * px - R * .7; this.G = F.y + F.h * (tall ? .4 : .47); this.N = {};
-    for (const id of plots()) { const q = PLOT[id], x = lerp(F.x + R * 1.5, F.x + F.w - R * 1.5, q.x), k = kind(id), y = k === 'flower' ? lerp(this.G - R * 1.6, top, q.up) : lerp(this.G + R * 1.7, foot, q.down), r = R * (k === 'flower' ? .82 : k === 'seed' ? .84 : .74); this.N[id] = { id, x, y, r, kind: k, fx: k === 'flower' ? x + R * .55 : x + r * 1.05, fy: k === 'flower' ? this.grass(x + R * .55) : y + r * .1, seed: Object.keys(PLOT).indexOf(id) + 3 }; }
+    const F = g.full, px = 1 / g.s, tall = F.h > F.w * 1.05, R = this.R = Math.min(F.w * .06, F.h * .078), top = F.y + 66 * px + R * 1.75, foot = F.y + F.h - 104 * px - R * .7; this.G = F.y + F.h * (tall ? .4 : .47); this.N = {}; this.wide = { ...F, w: tall ? F.w * clamp(plots().filter(id => kind(id) === 'flower').length * .32, 1, 2.3) : F.w }; // on a phone there is more garden than screen: drag it
+    for (const id of plots()) { const q = PLOT[id], x = lerp(F.x + R * 1.5, F.x + this.wide.w - R * 1.5, q.x), k = kind(id), y = k === 'flower' ? lerp(this.G - R * 1.6, top, q.up) : lerp(this.G + R * 1.7, foot, q.down), r = R * (k === 'flower' ? .82 : k === 'seed' ? .84 : .74); this.N[id] = { id, x, y, r, kind: k, fx: k === 'flower' ? x + R * .55 : x + r * 1.05, fy: k === 'flower' ? this.grass(x + R * .55) : y + r * .1, seed: Object.keys(PLOT).indexOf(id) + 3 }; }
     this.cam = this.near ? this.fit(this.near) : this.whole(); this.goal = null; if (this.at && !this.leg) { const n = this.N[this.at]; this.x = n.fx; this.y = n.fy; } this.place();
   },
-  whole: () => ({ x: g.full.x + g.full.w / 2, y: g.full.y + g.full.h / 2, k: 1 }),
+  whole(x = this.x) { const F = g.full; return { x: clamp(x ?? 0, F.x + F.w / 2, F.x + this.wide.w - F.w / 2), y: F.y + F.h / 2, k: 1 }; }, // as much as fits, round whoever stands there
+  look(id) { this.goal = this.whole(this.N[id].x); },
+  seen(n) { const p = this.put(n, this.goal ?? this.cam); return Math.abs(p.x - g.full.x - g.full.w / 2) < g.full.w * .46; },
   fit(id, more) { // near enough to read, far enough to see where the questions lead
     const F = g.full, tall = F.h > F.w * 1.05, L = [id, ...more ?? offered(id).filter(e => here(e.to)).map(e => e.to)].map(i => this.N[i]), xs = L.map(n => n.x), ys = L.map(n => n.y), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], k = clamp(Math.min(F.w * .6 / (x1 - x0 + this.R), F.h * .44 / (y1 - y0 + this.R)), 1, tall ? 2.3 : 1.75);
-    return { k, x: clamp((x0 + x1) / 2, F.x + F.w / 2 / k, F.x + F.w - F.w / 2 / k), y: clamp((y0 + y1) / 2 + F.h * .02 / k, F.y + F.h / 2 / k, F.y + F.h - F.h / 2 / k) };
+    const half = F.w / 2 / k, m = this.N[id]; return { k, x: clamp(clamp((x0 + x1) / 2, m.x - half + this.R * 1.8, m.x + half - this.R * 1.8), F.x + half, F.x + this.wide.w - half), y: clamp((y0 + y1) / 2 + F.h * .02 / k, F.y + F.h / 2 / k, F.y + F.h - F.h / 2 / k) };
   },
   put(p, c = this.cam) { const F = g.full; return { x: (p.x - c.x) * c.k + F.x + F.w / 2, y: (p.y - c.y) * c.k + F.y + F.h / 2 }; },
   pick(p, c = this.cam) { const F = g.full; return { x: (p.x - F.x - F.w / 2) / c.k + c.x, y: (p.y - F.y - F.h / 2) / c.k + c.y }; },
-  hit(p) { const q = this.pick(p), k = this.cam.k; let b = null, d = Infinity; for (const n of Object.values(this.N)) { const s = Math.min(dist(q, n), n.kind === 'flower' ? dist(q, { x: n.x, y: this.G }) : 1e9); if (s < Math.max(n.r * 1.3, 25 / g.s / k) && s < d) { d = s; b = n.id; } } return b; },
+  hit(p, c = this.cam) { const q = this.pick(p, c), k = c.k; let b = null, d = Infinity; for (const n of Object.values(this.N)) { const s = Math.min(dist(q, n), n.kind === 'flower' ? dist(q, { x: n.x, y: this.G }) : 1e9); if (s < Math.max(n.r * 1.3, 25 / g.s / k) && s < d) { d = s; b = n.id; } } return b; },
   // A root from a to b: never quite straight.
   root(a, b) { const A = this.N[a], B = this.N[b], p = A.kind === 'flower' ? { x: A.x, y: this.G } : A, q = B.kind === 'flower' ? { x: B.x, y: this.G } : B, L = dist(p, q) || 1, nx = -(q.y - p.y) / L, ny = (q.x - p.x) / L, w = hash(A.seed, B.seed) * L * .12; return Array.from({ length: 9 }, (_, i) => { const f = i / 8, s = Math.sin(f * Math.PI) * w + Math.sin(f * 9 + A.seed) * this.R * .1 * Math.sin(f * Math.PI); return { x: lerp(p.x, q.x, f) + nx * s, y: lerp(p.y, q.y, f) + ny * s }; }); },
   // Where one can walk: along roots that somebody may ask about by now, and over the grass.
@@ -66,7 +68,7 @@ export const garden = {
   },
   poke() { this.squash = 1; sound.boing(); this.pokes++; if (this.pokes === 3) g.say('that tickles.'); if (this.pokes === 7) g.say('stop it.'); tell('poke', { n: this.pokes }); },
   next() { const L = plots().filter(id => known(id) && !solved(id)); return L.sort((a, b) => dist(this.N[a], this) - dist(this.N[b], this))[0] ?? null; },
-  point() { const id = this.next(); if (id) g.ghost([{ from: () => this.put(this.N[id]) }]); },
+  point() { const id = this.next(); if (!id) return; if (!this.seen(this.N[id])) this.look(id); g.ghost([{ from: () => this.put(this.N[id]) }]); },
   // ── closer, and the questions
   lean(id) { this.tale = null; this.near = id; this.goal = this.fit(id); this.path = []; const L = offered(id), first = !save.dug.length; g.say(!L.length ? 'nothing more to ask here. for now.' : kind(id) === 'seed' ? 'what else grows from this?' : first ? 'what do you want to know?' : L.every(asked) ? 'you have asked all of it. ask again, if you like.' : 'and what do you want to know now?'); this.offer(L); sound.whoosh(.2); },
   away() { if (!this.near && !this.tale) return; this.near = this.tale = null; this.goal = this.whole(); this.hush(); g.say(''); },
@@ -75,14 +77,14 @@ export const garden = {
     const el = $('asks'), id = this.near; el.replaceChildren(...L.map((e, i) => { const b = document.createElement('button'), far = !here(e.to); b.className = 'ask' + (far ? ' far' : '') + (asked(e) ? ' been' : ''); b.dataset.to = e.to; if (far) b.innerHTML = PIN; b.append(e.ask); b.style.setProperty('--k', i); b.onclick = () => { if (this.near === id) { sound.unlock(); this.ask(e); } }; b.onpointerenter = () => { this.hot = e; sound.note(i * 2 + 3, .1, 0, .3); }; b.onpointerleave = () => { this.hot = null; }; b.onfocus = () => { this.hot = e; }; b.onblur = () => { this.hot = null; }; return b; }), (() => { const b = document.createElement('button'); b.className = 'b replay'; b.innerHTML = AGAIN; b.setAttribute('aria-label', 'Play this room again'); b.style.setProperty('--k', L.length); b.onclick = () => { if (this.near === id && !this.leg && !g.veil) { sound.unlock(); this.dive(id); } }; return b; })());
     el.hidden = false; this.grow = 0; this.place(); L.forEach((_, i) => g.after(.35 + i * .12, () => sound.pluck(i * 2 + 2, .2)));
   },
-  place() { // every question sits as close as it can to the thing it leads to, and on top of nothing
-    const el = $('asks'); if (el.hidden || !this.near) return; const c = this.goal ?? this.cam, W = innerWidth, H = innerHeight, me = this.N[this.near], low = H - Math.max(92, $('foot').offsetHeight * .92), box = (n, f = 2) => ({ ...g.pixel(this.put(n, c)), w: n.r * c.k * g.s * f, h: n.r * c.k * g.s * f });
-    const m = box(me, 2.3), side = m.x - m.w / 2 - 66 > 0 ? -1 : 1, again = { x: m.x + side * (m.w / 2 + 34), y: m.y - m.h * .22, w: 58, h: 58 }, taken = [m, again, ...Object.values(this.N).filter(n => n !== me && known(n.id)).map(n => box(n))], rep = el.querySelector('.replay'); rep.style.left = `${again.x}px`; rep.style.top = `${again.y}px`;
+  place() { // every question sits as close as it can to the thing it leads to, and on top of nothing that matters now
+    const el = $('asks'); if (el.hidden || !this.near) return; const goals = new Set([...el.querySelectorAll('.ask')].map(b => b.dataset.to)), c = this.goal ?? this.cam, W = innerWidth, H = innerHeight, me = this.N[this.near], low = H - Math.max(92, $('foot').offsetHeight * .92), box = (n, f = 2) => ({ ...g.pixel(this.put(n, c)), w: n.r * c.k * g.s * f, h: n.r * c.k * g.s * f });
+    const m = box(me, 2.3), side = m.x - m.w / 2 - 66 > 0 ? -1 : 1, again = { x: m.x + side * (m.w / 2 + 34), y: m.y - m.h * .22, w: 58, h: 58 }, taken = [m, again, ...Object.values(this.N).filter(n => n !== me && known(n.id)).map(n => ({ ...box(n), dull: !goals.has(n.id) }))], rep = el.querySelector('.replay'); rep.style.left = `${again.x}px`; rep.style.top = `${again.y}px`;
     if (me.kind !== 'flower') taken.push({ x: m.x + m.w * .7, y: m.y, w: m.w * .7, h: m.h * .9 }); // whoever stands there
     const over = (a, b) => Math.max(0, (a.w + b.w) / 2 + 7 - Math.abs(a.x - b.x)) * Math.max(0, (a.h + b.h) / 2 + 7 - Math.abs(a.y - b.y));
-    this.tails = [...el.querySelectorAll('.ask')].map(b => { const n = this.N[b.dataset.to]; return { b, to: b.dataset.to, w: b.offsetWidth, h: b.offsetHeight, end: n ? box(n) : { x: 0, y: m.y - 40, w: 0, h: 0 } }; }).sort((a, b) => b.end.y - a.end.y); // from the bottom up: it is tightest there
+    this.tails = [...el.querySelectorAll('.ask')].map(b => { const n = this.N[b.dataset.to]; return { b, to: b.dataset.to, w: b.offsetWidth, h: b.offsetHeight, end: n ? (q => ({ ...q, x: clamp(q.x, 0, W) }))(box(n)) : { x: 0, y: m.y - 40, w: 0, h: 0 } }; }).sort((a, b) => b.end.y - a.end.y); // from the bottom up: it is tightest there
     for (const o of this.tails) { let best = Infinity; const x0 = o.w / 2 + 8, x1 = W - x0, y0 = 70 + o.h / 2, y1 = low - o.h / 2, e = o.end;
-      for (let i = 0; i <= 30; i++) for (let j = 0; j <= 48; j++) { const t = { x: lerp(x0, x1, i / 30), y: lerp(y0, y1, j / 48), w: o.w, h: o.h }, dx = Math.max(0, Math.abs(t.x - e.x) - (o.w + e.w) / 2), dy = Math.max(0, Math.abs(t.y - e.y) - (o.h + e.h) / 2), v = Math.hypot(dx, dy) + Math.abs(t.y - e.y) * .3 + taken.reduce((s, b) => s + over(t, b), 0) * 5; if (v < best) { best = v; o.x = t.x; o.y = t.y; } }
+      for (let i = 0; i <= 30; i++) for (let j = 0; j <= 48; j++) { const t = { x: lerp(x0, x1, i / 30), y: lerp(y0, y1, j / 48), w: o.w, h: o.h }, dx = Math.max(0, Math.abs(t.x - e.x) - (o.w + e.w) / 2), dy = Math.max(0, Math.abs(t.y - e.y) - (o.h + e.h) / 2), v = Math.hypot(dx, dy) + Math.abs(t.y - e.y) * .3 + taken.reduce((s, b) => { const q = over(t, b); return q ? s + (b.dull ? 120 + q * .1 : 2000 + q * 5) : s; }, 0); if (v < best) { best = v; o.x = t.x; o.y = t.y; } }
       taken.push(o); o.b.style.left = `${o.x}px`; o.b.style.top = `${o.y}px`; }
   },
   // At the bottom. Now everything that was asked on the way down is answered on the way up.
@@ -97,7 +99,9 @@ export const garden = {
   update(dt) {
     this.idle += dt; this.still += dt; if (this.shake && (this.shake.t -= dt) <= 0) this.shake = null; if (this.squash > 0) this.squash = Math.max(0, this.squash - dt * 1.6); this.grow = Math.min(1, (this.grow ?? 0) + dt * 1.5); for (const n of Object.values(this.N)) if (n.sq > 0) n.sq = Math.max(0, n.sq - dt * 1.8);
     for (const id of plots()) { const was = this.openness[id] ?? 0; this.openness[id] = was + ((solved(id) ? 1 : 0) - was) * Math.min(1, dt * 2.2); }
-    if (this.goal) { const f = 1 - Math.exp(-dt * 5), c = this.cam, o = this.goal; for (const k of ['x', 'y', 'k']) c[k] += (o[k] - c[k]) * f; if (Math.abs(c.k - o.k) < .003 && dist(c, o) < .6) { this.cam = { ...o }; this.goal = null; } }
+    if (this.goal && !this.pan) { const f = 1 - Math.exp(-dt * 5), c = this.cam, o = this.goal; for (const k of ['x', 'y', 'k']) c[k] += (o[k] - c[k]) * f; if (Math.abs(c.k - o.k) < .003 && dist(c, o) < .6) { this.cam = { ...o }; this.goal = null; } }
+    if (this.leg && !this.near && !this.tale && !this.held && this.wide.w > g.full.w) { // whoever is dragging decides what is seen
+      this.goal = null; const o = this.whole(), c = this.cam, f = 1 - Math.exp(-dt * 4); for (const k of ['x', 'y', 'k']) c[k] += (o[k] - c[k]) * f; }
     if (this.idle > 6 && !this.leg && !this.near && !this.tale && !g.ghostly && this.slide === 1) { this.point(); this.idle = 0; }
     if (!this.leg && this.path.length) this.leg = this.legTo(this.path.shift());
     if (this.leg) {
@@ -109,12 +113,12 @@ export const garden = {
   // ── picture
   draw(ctx, t) {
     const F = g.full, s = this.slide; if (s < 1) { const X = F.w * (1 - ease.inOut(s)); ctx.save(); ctx.translate(X - F.w, 0); ctx.fillStyle = map.paper.ground; ctx.fillRect(F.x, F.y, F.w, F.h); ctx.save(); ctx.beginPath(); ctx.rect(F.x, F.y, F.w, F.h); ctx.clip(); map.sheet(ctx, t); ctx.restore(); ctx.translate(F.w, 0); ctx.save(); ctx.beginPath(); ctx.rect(F.x, F.y, F.w, F.h); ctx.clip(); this.scene(ctx, t); this.me(ctx, t); ctx.restore(); ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(F.x, F.y); ctx.lineTo(F.x, F.y + F.h); ctx.stroke(); ctx.restore(); return; }
-    this.goal || this.tale || this.shake ? this.scene(ctx, t) : g.film('garden', 12, (c, t) => this.scene(c, t)); this.view(ctx, () => { this.pointed(ctx, t); this.me(ctx, t); }); this.tail(ctx);
+    this.goal || this.tale || this.shake || this.pan || (this.leg && this.wide.w > g.full.w) ? this.scene(ctx, t) : g.film('garden', 12, (c, t) => this.scene(c, t)); this.view(ctx, () => { this.pointed(ctx, t); this.me(ctx, t); }); this.tail(ctx);
   },
   view(ctx, f) { const F = g.full, c = this.cam; ctx.save(); ctx.translate(F.x + F.w / 2, F.y + F.h / 2); ctx.scale(c.k, c.k); ctx.translate(-c.x, -c.y); try { f(); } finally { ctx.restore(); } },
   scene(ctx, t) {
     this.view(ctx, () => {
-      hills(ctx, g.full, t, this); soil(ctx, g.full, t, this); const lit = new Set(this.tale?.lit), L = ASKS.filter(e => here(e.from) && here(e.to) && e.because), k = this.R / 60; // questions back up are the same roots, seen from below
+      hills(ctx, this.wide, t, this); soil(ctx, this.wide, t, this); const lit = new Set(this.tale?.lit), L = ASKS.filter(e => here(e.from) && here(e.to) && e.because), k = this.R / 60; // questions back up are the same roots, seen from below
       for (const e of L) { const on = asked(e), open = solved(e.from); if (!on && !open) continue; const P = this.root(e.from, e.to), hot = lit.has(e); if (on || solved(e.to)) rope(ctx, P, { color: hot ? HOT : ROOT, w: (hot ? 13 : 9) * k, edge: 3.4 * k, seed: this.N[e.to].seed }); else rope(ctx, P, { color: ROOT, w: 4.5 * k, edge: 0, line: null, dash: [2 * k, 11 * k], seed: this.N[e.to].seed }); }
       for (const n of Object.values(this.N)) n.kind === 'flower' ? this.flower(ctx, n, t) : this.bulb(ctx, n, t);
     });
@@ -145,10 +149,14 @@ export const garden = {
   },
   // ── hands
   down(p) {
-    this.key1 = false; this.idle = this.still = 0; if (this.slide < 1) return; this.touched = true; if (this.tale) { const id = this.tale.top; this.tale = null; return this.lean(kind(this.at) === 'seed' ? this.at : id); } /* heard it before */ const q = this.pick(p); if (!this.leg && dist(q, { x: this.x, y: this.y - this.R * .5 }) < this.R * .5) return this.poke();
-    const id = this.hit(p); if (id) { this.cur = id; if (this.near && this.near !== id) { const e = offered(this.near).find(e => e.to === id); if (e) return this.ask(e); } return this.visit(id); } this.away(); g.say('');
+    this.key1 = false; this.idle = this.still = 0; if (this.slide < 1) return; this.touched = true; this.held = { p, cam: { ...this.cam } }; this.pan = false;
   },
-  up() {}, move(p) { if (this.slide < 1) return; const id = this.hit(p); if (id !== this.hov) { this.hov = id; if (id && known(id)) sound.note(this.N[id].seed, .08, 0, .3); } $('c').style.cursor = id && known(id) ? 'pointer' : ''; },
+  up(p, lost) { const H = this.held, was = this.pan; this.held = null; this.pan = false; if (H && !was && !lost) this.touch(H.p, H.cam); },
+  touch(p, cam = this.cam) { // cam: what was under the finger when it landed. The garden may have moved on since
+    if (this.tale) { const id = this.tale.top; this.tale = null; return this.lean(kind(this.at) === 'seed' ? this.at : id); } /* heard it before */ const q = this.pick(p, cam); if (!this.leg && dist(q, { x: this.x, y: this.y - this.R * .5 }) < this.R * .5) return this.poke();
+    const id = this.hit(p, cam); if (id) { this.cur = id; if (this.near && this.near !== id) { const e = offered(this.near).find(e => e.to === id); if (e) return this.ask(e); } return this.visit(id); } this.away(); g.say('');
+  },
+  move(p) { if (this.slide < 1) return; const H = this.held; if (H && (this.pan || Math.abs(p.x - H.p.x) > 24) && this.wide.w > g.full.w) { if (!this.pan) { this.pan = true; g.ghost(null); this.away(); this.goal = null; this.cam = { ...this.whole(H.cam.x) }; } this.cam.x = this.whole(H.cam.x - (p.x - H.p.x)).x; return; } const id = this.hit(p); if (id !== this.hov) { this.hov = id; if (id && known(id)) sound.note(this.N[id].seed, .08, 0, .3); } $('c').style.cursor = id && known(id) ? 'pointer' : ''; },
   key(k) {
     const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; this.still = this.idle = 0; if (this.slide < 1) return true; if (this.tale && (k === 'Enter' || k === ' ')) { this.tale = null; this.lean(this.at); return true; }
     if (D) { const c = this.N[this.cur], was = this.key1; this.key1 = true; let b = null, s = Infinity; for (const n of Object.values(this.N)) { if (n.id === this.cur || !known(n.id)) continue; const dx = n.x - c.x, dy = n.y - c.y, al = dx * D[0] + dy * D[1], off = Math.abs(dx * D[1]) + Math.abs(dy * D[0]); const v = al + off * 2 + (off > al ? 1e4 : 0); /* first whatever really lies that way */ if (al > 4 && v < s) { s = v; b = n.id; } } if (b ?? !was) { this.cur = b ?? this.cur; sound.tick(); } return true; }

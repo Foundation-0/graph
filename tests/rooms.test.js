@@ -31,6 +31,10 @@ test('one more than fits: not if the finger was taken away', async () => { const
 test('seven round every dot: that is said of the dots inside, and it is true of them', () => { const L = new Leaf(7); for (let v = 1; v <= 7; v++) L.close(v, 7); const rim = new Set(L.rim); assert.equal(rim.size, 21); L.P.forEach((_, v) => rim.has(v) ? assert(L.count(v) < 7) : assert.equal(L.count(v), 7)); });
 
 const off = st => st.off.reduce((s, q) => s + q.w, 0) / Math.PI * 180, bite = L => L.hint()[0].from();
+test('half a turn: once one corner is off, a finger on a dot has hold of its corner', async () => {
+  const L = await enter(corners, 3), N = g.stage.nodes; finger.tap(bite(L)); await run(.4); const a = L.st.off[0].i, [b, c] = [0, 1, 2].filter(i => i !== a); finger.drag(N[b], { x: 300, y: 40 }, 'lost'); await run(.3); assert.equal(L.st.off.length, 1); finger.tap(N[a]); await run(.3); assert.equal(L.st.off.length, 1, 'that one is off already');
+  finger.tap(N[b]); await run(.4); assert.deepEqual(L.st.off.map(q => q.i), [a, b]); finger.drag(N[c], { x: 200, y: 60 }); await run(.4); near(off(L.st), 180); await run(1); assert.match(said(), /half a turn/);
+});
 test('half a turn: a corner that was not torn off is still there', async () => { const L = await enter(corners, 3); finger.drag(bite(L), { x: 300, y: 40 }, 'lost'); await run(.3); assert.equal(L.st.off.length, 0); assert(g.stage.nodes.every(n => !n.fixed)); finger.drag(g.stage.nodes[1], { x: g.stage.nodes[1].x - 60, y: 100 }); await run(.3); assert.equal(L.st.off.length, 0); });
 test('half a turn: nobody bends the triangle while it is in pieces', async () => {
   const L = await enter(corners, 3), N = g.stage.nodes, at = () => N.map(n => [n.x, n.y]).join(), before = at(); finger.tap(bite(L)); await run(.4); assert.equal(L.st.off.length, 1);

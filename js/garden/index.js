@@ -8,6 +8,7 @@ import { NEAT } from '../score.js';
 export const BEDS = [
   { id: 'corners', name: 'corners', ground: '#12a594' },
   { id: 'stars', name: 'stars', ground: '#3b49df' },
+  { id: 'marbles', name: 'marbles', ground: '#7a4fd3' },
   { id: 'cubes', name: 'cubes', ground: '#d9367d' },
   { id: 'seeds', name: 'seeds', ground: '#ffc861' },
 ];
@@ -15,8 +16,9 @@ export const BEDS = [
 export const PLOT = {
   'corners-1': { x: .1, up: .5 }, 'corners-2': { x: .03, down: .42 }, 'corners-3': { x: .17, down: .28 }, 'corners-4': { x: .12, down: .6 },
   'stars-1': { x: .36, up: .74 }, 'stars-2': { x: .3, down: .3 }, 'stars-3': { x: .42, down: .5 },
+  'marbles-1': { x: .7, up: .88 }, 'marbles-2': { x: .63, down: .34 }, 'marbles-3': { x: .7, down: .58 },
   'cubes-1': { x: .9, up: .62 }, 'cubes-2': { x: .82, down: .3 }, 'cubes-3': { x: .96, down: .4 },
-  'seeds-1': { x: .5, down: .86 }, 'seeds-2': { x: .25, down: .84 }, 'seeds-3': { x: .06, down: .9 }, 'seeds-4': { x: .88, down: .86 },
+  'seeds-1': { x: .5, down: .86 }, 'seeds-2': { x: .25, down: .84 }, 'seeds-3': { x: .06, down: .9 }, 'seeds-4': { x: .88, down: .86 }, 'seeds-5': { x: .62, down: .9 },
 };
 // The questions. ask: what somebody might wonder now. because: the same thing said on the way back up, from the seed to the flower; read one after the other they are an explanation.
 // A question may also lead to a room on the paper map, which has the same root.
@@ -36,6 +38,13 @@ export const ASKS = [
   { from: 'stars-2', to: 'seeds-1', ask: 'what do five, seven and eleven have in common?', because: 'only a line, so no star of it can break.' },
   { from: 'stars-3', to: 'seeds-1', ask: 'which numbers can be shared out?', because: 'no full rows, no fair shares.' },
   { from: 'stars-3', to: 'stars-1', ask: 'what was it like with seven?' },
+  { from: 'marbles-1', to: 'marbles-2', ask: 'why is there always a hill?', because: 'so the hill is where most ways end.' },
+  { from: 'marbles-1', to: 'seeds-4', ask: 'how does a marble decide?', because: 'at every nail a marble has one yes or no.' },
+  { from: 'marbles-2', to: 'marbles-3', ask: 'can i count them without walking?', because: 'row by row, the middle gets the most ways.' },
+  { from: 'marbles-2', to: 'seeds-5', ask: 'how can i be sure i have them all?', because: 'every way comes from the left or from the right.' },
+  { from: 'marbles-2', to: 'cubes-3', ask: 'where else is there one, three, three, one?' },
+  { from: 'marbles-3', to: 'seeds-5', ask: 'why is it enough to add two?', because: 'so each number is the two above it, together.' },
+  { from: 'marbles-3', to: 'marbles-1', ask: 'do the marbles know these numbers?' },
   { from: 'cubes-1', to: 'seeds-4', ask: 'why is it twice as many every time?', because: 'a pull is one more yes or no: stay, or come along.' },
   { from: 'cubes-1', to: 'cubes-2', ask: 'what do the coloured lines mean?', because: 'so a cube is three times yes or no.' },
   { from: 'cubes-1', to: 'cubes-3', ask: 'what if i hang it up by a corner?', because: 'so it hangs in rows of one, three, three and one.' },
@@ -47,6 +56,9 @@ export const ASKS = [
   { from: 'seeds-1', to: 'stars-2', ask: 'which rings never fall to pieces?' },
   { from: 'seeds-2', to: 'walk-5', ask: 'is that how the walk got home?' },
   { from: 'seeds-2', to: 'stars-1', ask: 'where are the hands in a star?' },
+  { from: 'seeds-5', to: 'marbles-2', ask: 'where else can one come from two sides?' },
+  { from: 'seeds-5', to: 'marbles-3', ask: 'what if i go on adding?' },
+  { from: 'seeds-4', to: 'marbles-1', ask: 'what if nobody knows the answer?' },
   { from: 'seeds-4', to: 'cubes-1', ask: 'what else is twice as much every time?' },
   { from: 'seeds-4', to: 'disguises-4', ask: 'can a drawing be only yes and no?' },
   { from: 'seeds-3', to: 'corners-1', ask: 'how much fits round a dot?' },

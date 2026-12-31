@@ -165,7 +165,7 @@ const torn = g => {
   }
   const over = p => { if (st.busy) return -1; for (let i = 0; i < 3; i++) { if (st.off.some(q => q.i === i)) continue; const w = wedge(i), d = dist(p, w), a = ((Math.atan2(p.y - w.y, p.x - w.x) - w.a) % TAU + TAU) % TAU; if (d > 30 && d < Math.max(reach(), 90) + 12 && (a < w.w + .15 || a > TAU - .15)) return i; } return -1; };
   return {
-    st, down(p) { if (st.busy) return true; const i = S.hitNode(p) && !st.off.length ? -1 : over(p); if (i < 0) return st.off.length > 0; const q = tear(i); st.hold = { q, p, dx: q.x - p.x, dy: q.y - p.y }; return true; },
+    st, down(p) { if (st.busy) return true; const n = S.hitNode(p), j = N.indexOf(n), i = n && !st.off.length ? -1 : n && !st.off.some(q => q.i === j) ? j : over(p); /* once one corner is off, a dot is a handle for its own */ if (i < 0) return st.off.length > 0; const q = tear(i); st.hold = { q, p, dx: q.x - p.x, dy: q.y - p.y }; return true; },
     move(p) { const H = st.hold; if (!H) return st.off.length > 0; if (dist(p, H.p) > 14) H.moved = true; H.q.x = p.x + H.dx; H.q.y = p.y + H.dy; return true; },
     up() { const H = st.hold; st.hold = null; if (!H) return st.off.length > 0; lay(H.q); return true; },
     lost() { const H = st.hold; st.hold = null; if (!H) return st.off.length > 0; st.off = st.off.filter(q => q !== H.q); if (!st.off.length) still(false); return true; }, // the corner was never torn off

@@ -6,6 +6,7 @@ import { NUMBER, widths } from './stars-maths.js';
 import { turns } from './shapes.js';
 import { yesno } from './yesno.js';
 import { dressed } from './dress.js';
+import { bars, stairs } from './stairs.js';
 
 const pal = { ground: '#ffc861', shade: ['#ffbd45', '#ffd37f', '#ffb52e'], hues: ['#e8443a', '#3b49df', '#00a38f', '#ff5fa2', '#fffdf6'] };
 
@@ -111,14 +112,16 @@ export default {
     (c, t) => { const P = Array.from({ length: 5 }, (_, i) => { const a = i / 5 * TAU + t * .4; return { x: Math.cos(a) * 54, y: Math.sin(a) * 54 }; }); P.forEach((p, i) => rope(c, [p, P[(i + 1) % 5]], { w: 9, seed: i })); P.forEach((p, i) => critter(c, { ...p, r: 20, color: pal.hues[i % 5], seed: i + 4, mood: 'happy' }, t)); },
     (c, t) => { const a0 = -TAU / 4, f = (t * .3) % 1.3, H = [.3, .16, .24, .3]; let a = 0; H.forEach((h, i) => { const q = clamp(f - a, 0, h); if (q > 0) { c.fillStyle = pal.hues[i]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 66, a0 + a * TAU, a0 + (a + q) * TAU); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); } a += h; }); c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, 66, 0, TAU); c.stroke(); const h = a0 + Math.min(1, f) * TAU; rope(c, [{ x: 0, y: 0 }, { x: Math.cos(h) * 50, y: Math.sin(h) * 50 }], { w: 10, seed: 3 }); },
     (c, t) => { const k = Math.floor(t / 1.1) % 4, n = 8 >> k; for (let i = 0; i < n; i++) dressed(c, ((i % 4) - (Math.min(4, n) - 1) / 2) * 38, (Math.floor(i / 4) - (n > 4 ? .5 : 0)) * 62, [14, 15, 17, 32][k], [5, 1, 4, 7, 2, 3, 0, 6][i], t, { seed: i + 2, color: pal.hues[i % 5] }); },
+    (c, t) => { const L = [[1, 1, 1], [2, 1], [1, 2]]; L.forEach((w, i) => bars(c, w, -54, (i - 1) * 40, 36, 28, .9 + .1 * Math.sin(t * 2 + i))); },
   ],
   // What they say when somebody digs one up. The answers on the way back to the flower begin with this.
-  truths: ['seven dots never make full rows.', 'one way in, one way out.', 'once round anything is one whole turn.', 'one more yes or no, and there are twice as many.'],
+  truths: ['seven dots never make full rows.', 'one way in, one way out.', 'once round anything is one whole turn.', 'one more yes or no, and there are twice as many.', 'two ways lead here, so add them up.'],
   words: [
     { id: 'prime', say: 'so many dots only ever make a line. 2, 3, 5, 7, 11, …', ground: '#ff7a3d', mini(c, t) { const L = [2, 3, 5, 7], n = L[Math.floor(t / 1.8) % 4], f = clamp(t % 1.8 * 2.4); for (let i = 0; i < n; i++) critter(c, { x: (i - (n - 1) / 2) * 20, y: Math.sin(t * 3 + i * .7) * 5, r: 8.8 * ease.back(clamp(f * 2 - i * .12)) + .1, color: pal.hues[i % 5], seed: i + 3, shape: 'dot' }, t); } },
     { id: 'orbit', say: 'follow it, and you are where you began.', ground: '#00b8a9', mini(c, t) { c.strokeStyle = INK; c.lineWidth = 3; c.setLineDash([2, 9]); c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 50, 0, TAU); c.stroke(); c.setLineDash([]); for (let i = 0; i < 4; i++) { const a = t * 1.1 + i * TAU / 4; critter(c, { x: Math.cos(a) * 50, y: Math.sin(a) * 50, r: 13, color: pal.hues[i], seed: i + 2, mood: 'happy' }, t); } } },
+    { id: 'fibonacci', say: 'each is the two before it, together. 1, 2, 3, 5, 8, 13, …', ground: '#c8dd7c', mini(c, t) { const F = [1, 2, 3, 5, 8], n = 1 + Math.floor(t % 4 / .7); F.slice(0, n).forEach((f, i) => { for (let j = 0; j < f; j++) print(c, blob((i - 2) * 29, 58 - j * 16, 7.4, { n: 8, seed: j }), { fill: pal.hues[i], lw: 3, off: 0 }); }); } },
     { id: 'half', say: 'cut it in two, and again. it is over very soon.', ground: '#7fe7ff', mini(c, t) { const n = Math.floor(t / .9) % 6, w = 120 / 2 ** n, f = ease.out(clamp(t % .9 * 3)); for (let i = 0; i < n; i++) { const q = 120 / 2 ** (i + 1); c.fillStyle = pal.hues[i % 5]; c.strokeStyle = INK; c.lineWidth = 3.4; const x = 60 - 120 / 2 ** i, y = -44 * (i === n - 1 ? f : 1); c.beginPath(); c.rect(x, y, q, 88 * (i === n - 1 ? f : 1)); c.fill(); c.stroke(); } c.fillStyle = PAPER; c.strokeStyle = INK; c.lineWidth = 3.4; c.beginPath(); c.rect(60 - w, -44, w, 88); c.fill(); c.stroke(); } },
     { id: 'turn', say: 'all the way round, until you look where you looked before.', ground: '#c8dd7c', mini(c, t) { const h = -TAU / 4 + ease.inOut(clamp(t % 3 / 2.4)) * TAU; c.fillStyle = '#ffd400'; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 56, -TAU / 4, h); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 56, 0, TAU); c.stroke(); critter(c, { x: Math.cos(h) * 56, y: Math.sin(h) * 56, r: 14, color: '#e8443a', seed: 4, mood: 'happy' }, t); } },
   ],
-  rooms: [inrows, ringed, once, yesno(pal)],
+  rooms: [inrows, ringed, once, yesno(pal), stairs(pal)],
 };
