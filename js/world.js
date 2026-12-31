@@ -9,6 +9,7 @@ import { blob, print } from './ink.js';
 import { Letters } from './letters.js';
 import { worlds } from './worlds/index.js';
 import { WHO } from './wardrobe.js';
+import { INSTEAD, accessories, covered } from './closet.js';
 import { take } from './pens.js';
 import { PAR } from './par.js';
 import { FOUND, OWN, NEAT, marksOf } from './score.js';
@@ -19,7 +20,8 @@ const $ = id => document.getElementById(id);
 const WORN = ['sixes', 'tangle', 'crowds', 'pairs', 'paint', 'ripples', 'trees', 'hands', 'arrows', 'visits', 'rivers', 'disguises', 'walk', 'dot']; // who goes over whom, back to front
 const worn = keep => WORN.map(id => worlds[id]).filter(w => w?.gift && keep(w)).map(w => w.gift);
 // Everything the dot has on. Who it is today and who comes along travel with the clothes, so that whoever draws the hero draws the whole of it.
-const outfit = keep => Object.assign(worn(w => keep(w) && !save.look.off.includes(w.id)), { who: WHO[save.look.who], pet: worlds[save.look.pet]?.pet });
+// now: a present that has just arrived. It goes on whatever else is in its place.
+const outfit = (keep, now) => { const L = { ...save.look, [INSTEAD[now]]: 'none' }; return Object.assign(worn(w => keep(w) && !L.off.includes(w.id) && !covered(w.id, L)), { who: WHO[L.who], pet: worlds[L.pet]?.pet }, accessories(L)); };
 export const wear = () => { g.gifts = outfit(worldDone); sound.voice = save.look.voice; take(save.look.pen); };
 
 const TRIES = 3, FIRST = ['', 'one more try of your own first.', 'two more tries of your own first.', 'three tries of your own first.']; // the pointing hand waits for this many touches, and after it has helped, for as many again
@@ -124,7 +126,7 @@ export function reveal(w, x, done, { from = { x: 0, y: 0 } } = {}) { // w needs 
 // The end of a world: the hero grows something new.
 function present(w, done) {
   g.iris(0, 0, w.pal.ground, () => {
-    g.jobs.clear(); const old = outfit(x => x !== w && worldDone(x)), all = outfit(x => x === w || worldDone(x)), born = g.t; let on = false, over = false; $('hud').hidden = true; g.say(w.pet ? 'something followed you.' : 'a present.');
+    g.jobs.clear(); const old = outfit(x => x !== w && worldDone(x), w.id), all = outfit(x => x === w || worldDone(x), w.id), born = g.t; let on = false, over = false; $('hud').hidden = true; g.say(w.pet ? 'something followed you.' : 'a present.');
     const end = () => { if (over || g.t - born < 1.6) return; over = true; $('b-next').hidden = true; done(); };
     g.after(1.1, () => { on = true; sound.win(); g.sparks(0, 0, 40); }); g.after(2, () => { $('b-next').hidden = false; world.next = end; });
     g.layer = {

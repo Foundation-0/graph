@@ -1,6 +1,6 @@
 // The dots. A dot is somebody. Traits come from the seed, feelings from the mood.
 import { TAU, clamp, hash, rng } from './util.js';
-import { INK, PAPER, blob, boil, eye, pen, print, text } from './ink.js';
+import { INK, PAPER, blob, boil, eye, eyesOf, pen, print, text } from './ink.js';
 
 const cache = new Map();
 export function traits(seed) {
@@ -85,12 +85,16 @@ export function hero(ctx, x, y, r, t, { step = 0, walking = false, face: dir = 1
   const L = [0, Math.PI].map(p => { const s = walking ? Math.sin(step + p) : 0, l = walking ? Math.max(0, Math.cos(step + p)) : 0; return { hx: (p ? 1 : -1) * r * .32, fx: (p ? 1 : -1) * r * .34 + s * r * .5 * dir, fy: r * 1.55 - l * r * .3 }; });
   for (const [c, w] of [[PAPER, r * .42], [INK, r * .17]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (const l of L) { ctx.beginPath(); ctx.moveTo(l.hx, r * .7 - bounce); ctx.lineTo((l.hx + l.fx) / 2 + dir * r * .1, (r * .7 + l.fy) / 2); ctx.lineTo(l.fx, l.fy); ctx.lineTo(l.fx + dir * r * .26, l.fy); ctx.stroke(); } }
   ctx.translate(0, -bounce); ctx.scale(1 + squash, 1 - squash);
-  ctx.save(); for (const g of gifts) { ctx.save(); try { g(ctx, r, t, L.map(l => ({ fx: l.fx, fy: l.fy + bounce }))); } catch { /* a gift must never break the hero */ } ctx.restore(); } ctx.restore();
-  const lk = look ? { x: (look.x - x) / 160, y: (look.y - y) / 160 } : { x: dir * .8, y: Math.sin(t) * .3 }, lid = mood === 'sleep' ? 1 : (t * .8) % 3.9 < .12 ? 1 : 0, o = { mood, dir, lk, lid, walking, step }, W = gifts.who; // who: somebody else in the same shoes (js/wardrobe.js)
-  if (W) { ctx.save(); try { W(ctx, r, t, o); } catch { /* nor may a costume */ } ctx.restore(); ctx.restore(); return; }
-  const b = blob(0, 0, r, { seed: 9, n: 18, amp: .02 });
-  ctx.strokeStyle = PAPER; ctx.lineWidth = r * .26; ctx.stroke(b); ctx.fillStyle = INK; ctx.fill(b);
-  heroFace(ctx, r, o); ctx.restore();
+  const { who: W, hat, nose, hand } = gifts, dressed = f => { if (!f) return; ctx.save(); try { f(ctx, r, t, o); } catch { /* a gift must never break the hero */ } ctx.restore(); };
+  ctx.save(); for (const g of gifts) { ctx.save(); try { g(ctx, r, t, L.map(l => ({ fx: l.fx, fy: l.fy + bounce })), !!hand); } catch { /* nor may a present */ } ctx.restore(); } ctx.restore();
+  const lk = look ? { x: (look.x - x) / 160, y: (look.y - y) / 160 } : { x: dir * .8, y: Math.sin(t) * .3 }, lid = mood === 'sleep' ? 1 : (t * .8) % 3.9 < .12 ? 1 : 0, o = { mood, dir, lk, lid, walking, step }; // who: somebody else in the same shoes (js/wardrobe.js). hat, nose, hand: what is worn over that (js/closet.js)
+  dressed(hand);
+  const body = () => {
+    if (W) return dressed(W); const b = blob(0, 0, r, { seed: 9, n: 18, amp: .02 });
+    ctx.strokeStyle = PAPER; ctx.lineWidth = r * .26; ctx.stroke(b); ctx.fillStyle = INK; ctx.fill(b); heroFace(ctx, r, o);
+  };
+  if (nose) { o.eyes = eyesOf(ctx, body); dressed(nose); } else body();
+  dressed(hat); ctx.restore();
 }
 // The hero's two uneven eyes and its mouth. color: of the mouth and of shut eyes.
 export function heroFace(ctx, r, { mood = 'calm', dir = 1, lk = { x: 0, y: 0 }, lid = 0 } = {}, color = '#fff', rim = INK) {
