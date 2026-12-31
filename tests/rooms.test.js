@@ -3,10 +3,11 @@ import { enter, finger, g, key, run, said, size, world } from './page.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import corners from '../js/garden/corners.js';
+import cubes from '../js/garden/cubes.js';
 import seeds from '../js/garden/seeds.js';
 import { Leaf } from '../js/garden/shapes.js';
 
-corners.id = 'corners'; seeds.id = 'seeds'; corners.garden = seeds.garden = true;
+corners.id = 'corners'; seeds.id = 'seeds'; cubes.id = 'cubes'; corners.garden = seeds.garden = cubes.garden = true;
 const near = (a, b, d = 1e-4) => assert(Math.abs(a - b) < d, `${a} is not ${b}`), pile = n => g.stage.nodes.find(q => q.n === n), walkTo = (n, k) => { for (let i = 0; i < 30 && g.stage.cursor !== n; i++) key(typeof k === 'function' ? k(g.stage.cursor) : k); assert.equal(g.stage.cursor, n); };
 const towards = n => c => { if (!c) return 'ArrowLeft'; const dx = n.x - c.x, dy = n.y - c.y; return Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'ArrowRight' : 'ArrowLeft' : dy > 0 ? 'ArrowDown' : 'ArrowUp'; };
 
@@ -49,3 +50,13 @@ test('once round: also a fence with a dent is one whole turn, wherever the dent 
     finger.drag(m, to); await run(.1); if (L.st.back) { dents++; const laps = L.st.laps; await run(60, () => L.st.laps > laps); near(L.st.pie.reduce((s, q) => s + q.a, 0), 1); } finger.drag(m, was); await run(.1);
   } assert(dents >= 6, `${dents} dents`);
 });
+
+const calm = L => run(3, () => world.won || L.hint().length > 0), many = () => g.stage.nodes.length;
+test('pull: a finger that is taken away pulls nothing', async () => { const L = await enter(cubes, 0), n = g.stage.nodes[0]; finger.drag(n, { x: n.x + 200, y: n.y + 20 }, 'lost'); await run(1.5); assert.equal(many(), 1); finger.drag(n, { x: n.x + 200, y: n.y + 20 }); await calm(L); assert.equal(many(), 2); });
+for (const [w, h] of [[1280, 800], [390, 844], [844, 390], [820, 1180]]) test(`pull: five taps make thirty-two, at ${w} by ${h}`, async () => {
+  size(w, h); const L = await enter(cubes, 0); for (let i = 1; i <= 5; i++) { finger.tap(g.stage.nodes[0]); await run(1.8); assert.equal(many(), 2 ** i); } assert.match(said(), /eighty lines/); size(1280, 800);
+});
+test('pull: a tap finds a way also after four pulls of somebody else’s', async () => { // the easy way is taken by then
+  const L = await enter(cubes, 0), pull = async (x, y) => { const n = g.stage.nodes[0]; finger.drag(n, { x: n.x + x, y: n.y + y }); await run(1.6); }; for (const v of [[240, 10], [-110, 215], [40, 230], [160, -160]]) await pull(...v); assert.equal(many(), 16, said()); finger.tap(g.stage.nodes[0]); await run(1.8); assert.equal(many(), 32, said());
+});
+test('hang it up: a corner that is taken away from the finger next to the hook does not hang', async () => { const L = await enter(cubes, 2), [{ from, to }] = L.hint(), q = typeof from === 'function' ? from() : from, hook = typeof to === 'function' ? to() : to; finger.drag(q, hook, 'lost'); await run(2.5); assert.doesNotMatch(said(), /one, two, one/); finger.drag(q, hook); await run(2.5); assert.match(said(), /one, two, one|now a cube/); });
