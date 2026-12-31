@@ -15,8 +15,8 @@ for (const both of [true, false]) test(`a finger that lets go while the card is 
   const { S, N, held } = room(both); drag(-200, 1); assert.deepEqual([held(), N[0].held], [[true, false], true]); why.open(); assert(g.layer?.still); two.up(at(-200, 60, 1)); assert.deepEqual([held(), N[0].held, ups], [[false, false], false, [0]]); assert(g.layer?.still, 'and the card stays open');
   why.close(); assert.equal(g.layer, null); two.down(at(N[0].x, N[0].y, 2)); two.down(at(200, 0, 3)); assert.equal(S.hands.some(h => h.press?.n === N[0]), true, 'anybody can pick that dot up again'); two.up(at(N[0].x, N[0].y, 2)); two.up(at(200, 0, 3));
 });
-test('the other hand can take what was put down behind the card', () => {
-  const { S, N } = room(true); drag(-200, 1); why.open(); two.up(at(-200, 60, 1)); why.close(); two.down(at(-380, -300, 4)); two.down(at(N[0].x, N[0].y, 5)); assert.equal(S.hands[1].press?.n, N[0]);
+test('the other hand can take what was put down behind the card', () => { // pink carries it over to blue's side
+  const { S, N } = room(true); two.down(at(-200, 0, 1)); two.move(at(120, 150, 1), { x: 120, y: 150 }); why.open(); two.up(at(120, 150, 1)); why.close(); two.down(at(N[0].x, N[0].y, 5)); assert.equal(S.hands[1].press?.n, N[0]);
 });
 test('whoever holds on while the card is open still has it afterwards', () => {
   const { N, held } = room(true); drag(-200, 1); drag(200, 2); why.open(); two.up(at(200, 60, 2)); assert.deepEqual([held(), ups], [[true, false], [1]]); why.close(); two.move(at(-150, 90, 1), { x: -150, y: 90 }); assert.deepEqual([held(), N[0].held], [[true, false], true]); two.up(at(-150, 90, 1)); assert.deepEqual([held(), ups], [[false, false], [1, 0]]);
