@@ -35,6 +35,17 @@ The map is itself a graph. Finishing rooms wakes up the worlds next door and flo
 | crowds | small worlds, and why your friends have more friends |
 | your turn | an empty page where any graph you draw can be asked questions |
 
+**The map goes on to the side.** After two worlds something grows in over the edge of the map, and behind it is a garden. Nothing
+in there is harder than on the map. There is only more to wonder about. A flower is a pattern to play with, and all flowers are
+open to everybody. Whoever has solved a room gets no arrow to the next one. They are asked what they want to know now, and
+every question is a root that leads down to a smaller room, where the answer can be found by hand. At the bottom are seeds: things so simple
+that nobody needs to ask why. On the way back up the answers are said again, from the seed to the flower.
+
+| in the garden | what you find out there |
+|---|---|
+| stars | a needle that always jumps equally far: which stars are one thread, which fall into pieces, and what that has to do with sharing twelve dots |
+| seeds | dots in rows, and which numbers only make a line · one hand gives and one takes, and why that always makes rings |
+
 **What is this about?** Every room of every world, and every room for two, has a question mark on its speech line. It
 opens a card that says what to do, and once the room is solved, why it is so. The room waits meanwhile. Whoever is new
 in a room is told what to do after a few seconds anyway, and again after a while without a touch.
@@ -96,6 +107,8 @@ To look without playing everything first: press the key on the map (*every door 
 | `js/duet/` | the table for two and its rooms. `boards.js`, `maths.js` and `rules.js`: what can be solved and what is fair, no drawing |
 | `js/game.js`, `world.js`, `map.js`, `title.js`, `finale.js`, `words.js`, `save.js` | clock, rooms, map, beginning, end, cabinet of words, memory |
 | `js/worlds/<id>.js` | one file per world, with helpers beside it |
+| `js/garden/index.js` | the garden as a list: what grows where, which question leads to which room, and what is said on the way back up |
+| `js/garden/map.js`, `ground.js`, `<id>.js`, `stars-maths.js` | the place, its hills and soil, the flowers and the seeds, and the arithmetic of stars |
 | `js/score.js`, `stickers.js`, `looks.js` | what counts, what can be earned, what can be worn: plain lists, no drawing |
 | `js/pens.js` | what lines and dots are drawn with: crayon, thread, vines, chains... |
 | `js/feats.js`, `wardrobe.js`, `closet.js`, `pets.js`, `album-art.js`, `album.js` | news that travels to the stickers, the pictures, and the book they are kept in |

@@ -20,6 +20,7 @@ export const ASKS = [
   { from: 'stars-1', to: 'stars-2', ask: 'what about other numbers?', because: 'so every star of seven is one single thread.' },
   { from: 'stars-1', to: 'seeds-2', ask: 'why does the thread always come home?', because: 'so a thread can only close where it began.' },
   { from: 'stars-2', to: 'stars-3', ask: 'why do some stars fall into pieces?', because: 'no fair shares, no pieces.' },
+  { from: 'stars-2', to: 'seeds-1', ask: 'what do five, seven and eleven have in common?', because: 'only a line, so no star of it can break.' },
   { from: 'stars-3', to: 'seeds-1', ask: 'which numbers can be shared out?', because: 'no full rows, no fair shares.' },
   { from: 'stars-3', to: 'stars-1', ask: 'what was it like with seven?' },
   { from: 'seeds-1', to: 'dot-4', ask: 'can i count handshakes in rows, too?' },

@@ -95,6 +95,17 @@ Run `SHOTS=/some/dir JOBS=1 ROOM=3 node tests/play/<id>.js`, and **look at the p
 - **The finale** (`js/finale.js`) begins by itself once every world is done, and the eye on the map plays it again. It flies out of the first dot's eye until only that dot is left, alone, as in room one. Then it is the player's move.
 - **Addresses:** `#walk-3`, `#map`, `#playground`. A world opened from the map sits on top of it in the browser's history, so Back goes to the map.
 
+## In the garden
+
+Next to the map (`js/garden/`). It makes the game wider, not steeper: for whoever is done with the map and not yet ready for the hole, or simply likes to know why.
+
+- **Not harder. Deeper.** Nothing that a player of the first four worlds could not do. No room is there to be difficult. It is there because somebody asked. If a room needs a clever move, make it smaller until it needs only looking.
+- **The player asks.** Nobody is sent to the next room. A solved room offers two or three questions that somebody who has just done it might really have, in their words, and they pick one, or none. Every flower can be picked first.
+- **Down to the ground.** A question that starts with why leads to a room *below*, with less in it than the one above. After two or three of them comes a seed. A seed is something you can see is true, like rows that are full or not. Before planting a new seed, see whether one of the old ones will do: that many flowers grow from few seeds is what the garden has to say.
+- **What to write:** a bed in `BEDS`; a place for every room in `PLOT`; the questions in `ASKS`. `because` belongs to the questions that lead down, and is the answer in one line. Read from the seed up to the flower, those lines have to make one explanation. A question without `because` leads sideways or back up, or to a room on the paper map that has the same root. `tests/garden.test.js` checks that every room can be reached by asking, that every way down ends at a seed, and that no reason goes round in a circle.
+- **The file** is a world like any other, with `signs`: one small picture for each room, `(ctx, t, pal) => {}`, inside a circle of radius ~100, which is how the room looks from outside. Seeds also have `truths`, one line each, said when somebody arrives at the bottom. Notes go into `js/notes.js` as usual.
+- **Three drops:** found it, by yourself, and *you asked*. Nobody counts touches in there, so there is no `par`.
+
 ## Under the paper
 
 After the first ending there is a hole in the map. It leads to a second map (`js/deep/`), drawn on a plane where seven triangles meet at every dot
