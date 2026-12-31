@@ -10,7 +10,7 @@ export const flat = (c, d, fill) => { c.fillStyle = fill; c.fill(typeof d === 's
 const star = (x, y, r, n = 5, f = .45, a = 0) => { const Q = new Path2D(); for (let i = 0; i < 2 * n; i++) { const q = a - TAU / 4 + i / (2 * n) * TAU, s = i % 2 ? r * f : r; Q[i ? 'lineTo' : 'moveTo'](x + Math.cos(q) * s, y + Math.sin(q) * s); } Q.closePath(); return Q; };
 
 // ── hats. 0,0 is the top of the head, up is −y.
-export const HATS = {
+export const HATS = { __proto__: null, // looked up by names out of a save, which may be anything
   propeller(c, t) { // it helps nobody to fly. it is not for want of trying
     cut(c, 'M-.62 .16C-.6-.42 .6-.42 .62 .16Q0 .02-.62 .16Z', RED); flat(c, 'M-.2-.24C-.26-.1-.27 0-.27 .08Q0 .04 .27 .08C.27 0 .26-.1 .2-.24Q0-.3-.2-.24Z', YEL); line(c, 'M0-.28V-.5', .1); const w = Math.cos(t * 13); cut(c, round(w * .27, -.53, Math.abs(w) * .27 + .04, .09 / (Math.abs(w) * .27 + .04) + .1), SKY, { lw: .07, edge: .1 }); cut(c, round(-w * .27, -.53, Math.abs(w) * .27 + .04, .09 / (Math.abs(w) * .27 + .04) + .1), TEAL, { lw: .07, edge: .1 }); flat(c, round(0, -.53, .07), INK);
   },
@@ -33,18 +33,18 @@ export const HATS = {
   },
 };
 // Where the head ends: [x, y, size, tilt]. Not everybody is round, some already wear something, and the box has a lid.
-export const CROWN = {
+export const CROWN = { __proto__: null,
   any: [0, -.86, 1, 0], square: [0, -.88, 1.05, -.05], cat: [0, -.84, .8, 0], leonhard: (t, o) => [.1 * o.dir, -1.06, .8, .03], postman: [0, -1.04, .84, 0], peter: [0, -1.04, .5, 0], loop: (t, o) => [-.12 * o.dir, -.9, .66, -.04], fish: (t, o) => [.2 * o.dir, -.84, .6, .06 * o.dir], moon: (t, o) => [-.02 * o.dir, -.9, .8, -.06 * o.dir],
   twins: (t, o) => [-.66, -.36 - (o.walking ? Math.sin(o.step) : -1 + Math.sin(t * 1.3) * .22) * .3, .56, -.06], box: (t, o) => [0, -.5 - ({ happy: .36, wow: .5, sleep: .02, sad: .2 }[o.mood] ?? .3) - (o.walking ? Math.abs(Math.sin(o.step)) * .1 : Math.sin(t * 1.6) * .015), .8, -.02 * o.dir],
 };
 
-// ── glasses. E: every eye that has just been drawn, as [x, y, r], the largest two from left to right.
+// ── glasses. E: every eye that has just been drawn, as [x, y, r], from left to right. Mostly two, and only two get a bridge between them. The one with ten heads says one for each head, so it wears ten lenses, or a single visor round all of them.
 const frame = (c, E, shape, fill, col = INK, k = 1.3) => {
   const [a, b] = E; if (E.length === 2) { const y = (a[1] + b[1]) / 2 - .03, d = `M${a[0] + a[2] * k * .95} ${a[1]}Q${(a[0] + b[0]) / 2} ${y - .1} ${b[0] - b[2] * k * .95} ${b[1]}`; line(c, new Path2D(d), .2, PAPER); line(c, new Path2D(d), .1, col); }
   E.forEach((e, i) => { const Q = shape(e[0], e[1], e[2] * k, i); line(c, Q, .24, PAPER); if (fill) flat(c, Q, typeof fill === 'function' ? fill(i) : fill); line(c, Q, .11, col); });
 };
 const heart = (x, y, r) => { const s = r * 1.12; return new Path2D(`M${x} ${y + s * 1.02}C${x - s * 1.7} ${y - s * .1} ${x - s * .9} ${y - s * 1.35} ${x} ${y - s * .5}C${x + s * .9} ${y - s * 1.35} ${x + s * 1.7} ${y - s * .1} ${x} ${y + s * 1.02}Z`); };
-export const GLASSES = {
+export const GLASSES = { __proto__: null,
   round(c, t, E) { frame(c, E, (x, y, r) => round(x, y, r), '#7ed9ff33', INK, 1.22); },
   dark(c, t, E) { frame(c, E, (x, y, r) => new Path2D(`M${x - r * 1.1} ${y - r * .72}H${x + r * 1.1}Q${x + r * 1.14} ${y + r * .9} ${x} ${y + r * .92}Q${x - r * 1.14} ${y + r * .9} ${x - r * 1.1} ${y - r * .72}Z`), '#2a2430'); for (const [x, y, r] of E) line(c, new Path2D(`M${x - r * .6} ${y + r * .1}L${x - r * .05} ${y - r * .5}`), .06, '#fff'); },
   three(c, t, E) { frame(c, E, (x, y, r) => new Path2D(`M${x - r * 1.05} ${y - r * .85}H${x + r * 1.05}V${y + r * .85}H${x - r * 1.05}Z`), i => i ? '#3fc6ffaa' : '#ff4a4aaa', '#fffdf6', 1.15); },
@@ -55,7 +55,7 @@ export const GLASSES = {
 };
 
 // ── things to hold. 0,0 is the hand; the arm is there already.
-export const THINGS = {
+export const THINGS = { __proto__: null,
   balloon(c, t) { const s = Math.sin(t * 1.3) * .12; line(c, new Path2D(`M0 0Q${.14 - s} -.7 ${s} -1.15`), .06); c.translate(s, -1.62); c.rotate(s * .6); cut(c, 'M0 .5C-.62 .2-.56-.56 0-.56C.56-.56 .62 .2 0 .5Z', RED); cut(c, 'M-.09 .6L0 .46L.09 .6Z', RED, { lw: .06, edge: 0 }); line(c, 'M-.28-.1Q-.26-.34-.06-.38', .08, '#fff'); },
   flag(c, t) { line(c, 'M0 .55V-1.5', .24, PAPER); line(c, 'M0 .55V-1.5', .12); const Q = new Path2D('M0-1.46'), w = i => Math.sin(t * 5 - i * 1.4) * .07 * (i / 4); for (let i = 1; i <= 4; i++) Q.lineTo(i * .24, -1.46 + w(i)); for (let i = 4; i >= 0; i--) Q.lineTo(i * .24, -.82 + w(i)); Q.closePath(); cut(c, Q, YEL); flat(c, round(.32, -1.14 + w(1.4), .1), INK); flat(c, round(.7, -1.14 + w(3), .1), INK); line(c, new Path2D(`M.32 ${-1.14 + w(1.4)}L.7 ${-1.14 + w(3)}`), .06); },
   pinwheel(c, t) { line(c, 'M0 .5V-.95', .2, PAPER); line(c, 'M0 .5V-.95', .09, BRN); c.translate(0, -.98); c.rotate(t * 2.6); for (let i = 0; i < 4; i++) { c.rotate(TAU / 4); cut(c, 'M0 0L0-.56Q.44-.5 .4-.2Z', [PINK, YEL, SKY, GRN][i], { lw: .06, edge: .06 }); } flat(c, round(0, 0, .09), INK); },

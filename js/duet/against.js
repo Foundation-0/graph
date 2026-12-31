@@ -32,7 +32,7 @@ function game(i, make) {
 
 // ── 1. The same knot for both. Whoever has undone theirs first.
 function untangle(g, R) {
-  const K = knot(R.round), S = g.newStage({ physics: 'free' }), N = [0, 1].map(k => K.pos.map(([u, v], i) => { const s = k ? 1 : -1, p = g.tall ? { x: u * g.hw * .74, y: s * (g.hh * .5 + v * g.hh * .33) } : { x: s * (g.hw * .5 + u * g.hw * .34), y: v * g.hh * .74 }; return S.node({ ...p, r: 27, side: k, i, color: COLORS[k], seed: i + 1 }); })); // one is the mirror of the other
+  const K = knot(R.round) ?? knot(0) /* it has never failed yet, but it is thrown, and only so many times */, S = g.newStage({ physics: 'free' }), N = [0, 1].map(k => K.pos.map(([u, v], i) => { const s = k ? 1 : -1, p = g.tall ? { x: u * g.hw * .74, y: s * (g.hh * .5 + v * g.hh * .33) } : { x: s * (g.hw * .5 + u * g.hw * .34), y: v * g.hh * .74 }; return S.node({ ...p, r: 27, side: k, i, color: COLORS[k], seed: i + 1 }); })); // one is the mirror of the other
   N.forEach(L => K.edges.forEach(([a, b]) => S.edge(L[a], L[b], { w: 7 }))); let X = [[], []]; S.locked = true; const swap = R.round && !matchMedia('(any-pointer: coarse)').matches; /* a mouse is faster than the arrow keys */ g.after(.2, () => g.say(swap ? 'swap chairs first. ready?' : 'no two lines may cross. ready?')); g.after(swap ? 4 : 1.9, () => { S.locked = false; g.sound.bell?.(); g.say('go. each on your own side.'); });
   const count = () => { X = N.map(L => G.crossings(K, L)); }; count();
   return {

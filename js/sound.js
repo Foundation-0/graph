@@ -27,7 +27,7 @@ function string(f) {
 }
 
 // Other things a note can be made of. Each gets a pitch, a loudness and a length, and spends at most three or four partials.
-const VOICES = {
+const VOICES = { __proto__: null, // its name comes out of a save
   box: (s, f, v, d, at) => { while (f < 620) f *= 2; s.tone(f, v * .8, d * 1.5, at, .002); s.tone(f * 3.01, v * .22, d * .6, at, .001); s.tone(f * 5.4, v * .09, d * .22, at, .001); },
   reed: (s, f, v, d, at) => { s.tone(f, v * .55, d * 1.2 + .15, at, .045, 'triangle'); s.tone(f * 2.004, v * .26, d * 1.1 + .1, at, .06); s.tone(f * 3, v * .1, d + .1, at, .07); },
   bleep: (s, f, v, d, at) => { s.tone(f, v * .3, d * .5, at, .002, 'square'); s.tone(f * 2, v * .12, d * .16, at, .002, 'square'); },
