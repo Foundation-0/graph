@@ -9,10 +9,8 @@ export function older(o) {
 }
 // Levels of one's own (js/worlds/levels.js). They travel in links that anybody can write, so nothing is believed.
 export const SHELF = 60; // with so many on it, no new one is made or taken in. Two shelves laid together may hold more, and there is no number at which one is dropped: whatever is missing after the first two were laid together is missing when the third one comes. How heavy a memory can be says js/luggage.js
-// Which level it is: where it comes from, and what it asks. Once its drawing or its question is changed it is another one, also if it comes from the same place.
+// Which level it is: where it comes from, and what it asks. Once its drawing or its question is changed it is another one, also if it comes from the same place. This is its address as well (#mine-…), all of it: anything shorter could be the same for two of them, and somebody could draw a second one so that it is.
 export const key = L => [L.id, L.goal, L.pots ?? '', L.code].join('-');
-// The same, short enough for the address bar. Not its place on the shelf: that is another one on another machine, and after something was thrown away.
-export const tag = L => `${L.id}-${([...key(L)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0).toString(36)}`;
 const levels = x => { const had = new Set(), int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi; return (Array.isArray(x) ? x : []).filter(l => l && typeof l === 'object' && /^[a-z0-9]{4,16}$/.test(l.id) && /^[a-z]{2,12}$/.test(l.goal) && typeof l.code === 'string' && /^[0-9a-v]{4,2000}$/.test(l.code))
   .map(l => { const won = int(l.marks, 0, 7) && !!(l.marks & 1); /* what it took belongs to a level that is solved */ return { id: l.id, name: (typeof l.name === 'string' ? l.name : '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 24), goal: l.goal, code: l.code, ...int(l.pots, 2, 6) ? { pots: l.pots } : {}, rev: int(l.rev, 0, 1e6) ? l.rev : 0, best: won && int(l.best, 0, 1e6) ? l.best : null, marks: won ? l.marks : 0, came: l.came === true }; }).filter(l => !had.has(key(l)) && had.add(key(l))); };
 const real = o => Object.entries(o ?? {}).filter(([k, v]) => k !== 'mine' && Array.isArray(v)); // “mine” is only borrowed while somebody plays their own levels (js/made.js)
@@ -29,7 +27,7 @@ export function tidy(old) {
   best: Object.fromEntries(real(old.best).map(([k, v]) => [k, v.map((x, i) => Number.isFinite(x) && x >= 0 && has(k, i) ? x : null)])), // fewest touches. 0 is a number like any other: whoever rings the bell at once has touched nothing. null: nobody counted
   stickers: list(old.stickers), seen: list(old.seen), trod: list(old.trod), far: list(old.far), days: list(old.days), // seen: presents already unwrapped. trod: lines of the map the dot has walked. far: odd things met under the paper. days: 'yyyy-mm-dd:drops'
   tally: Object.fromEntries(Object.entries(old.tally ?? {}).filter(([, v]) => Number.isFinite(v))), // small counts: steps, owls, ...
-  look: { who: 'dot', hat: 'none', nose: 'none', hand: 'none', trail: 'none', paper: 'plain', voice: 'wood', pen: 'ink', pet: null, ...(old.look && typeof old.look === 'object' ? old.look : {}), off: list(old.look?.off) }, // what the dot looks like. off: presents left at home
+  look: { who: 'dot', hat: 'none', nose: 'none', hand: 'none', trail: 'none', paper: 'plain', voice: 'wood', pen: 'ink', pet: null, ...Object.fromEntries(Object.entries(old.look && typeof old.look === 'object' ? old.look : {}).filter(([, v]) => v === null || typeof v === 'string')), off: list(old.look?.off) }, // what the dot looks like. off: presents left at home
   day: typeof old.day === 'string' ? old.day : null, fell: old.fell === true, woken: old.woken === true, // has been under the paper; has seen the end of it
   made: levels(old.made),
   words: list(old.words), bells: list(old.bells), woke: list(old.woke), muted: old.muted === true, open: old.open === true, met: old.met === true, at: typeof old.at === 'string' ? old.at : 'dot',

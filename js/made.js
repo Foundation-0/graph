@@ -5,8 +5,8 @@ import { g, drift } from './game.js';
 import { sound } from './sound.js';
 import { PAPER, print, rope, text } from './ink.js';
 import { critter } from './critter.js';
-import { SHELF, key, tag, save, keep, url } from './save.js';
-import { LEVEL, anything, give, levelsFile, shelve, take, weigh, welcome } from './luggage.js';
+import { SHELF, key, save, keep, url } from './save.js';
+import { LEVEL, WRAPPED, anything, give, levelsFile, shelve, take, weigh, welcome } from './luggage.js';
 import { passFile, passLink, picker } from './handover.js';
 import { today } from './day.js';
 import { world } from './world.js';
@@ -25,13 +25,13 @@ let A = null; // while it is open
 // ── playing one. A world with a single room in it. What was reached in it is lent to the engine under the name “mine”, where nobody writes it down, and comes back into the level
 function alone(L) {
   const w = worlds[L.goal]; for (const [k, v] of [['done', !!(L.marks & 1)], ['marks', L.marks], ['best', L.best]]) Object.defineProperty(save[k], 'mine', { value: [v], enumerable: false, configurable: true, writable: true });
-  return { id: 'mine', hash: `#mine-${tag(L)}`, name: '', title: L.name, guest: true, drops: true, pal: w.pal, scale: w.scale, root: w.root, words: [], rooms: [room(L)], notes: [[GOALS[L.goal].ask, GOALS[L.goal].why]],
+  return { id: 'mine', hash: `#mine-${key(L)}`, name: '', title: L.name, guest: true, drops: true, pal: w.pal, scale: w.scale, root: w.root, words: [], rooms: [room(L)], notes: [[GOALS[L.goal].ask, GOALS[L.goal].why]],
     backdrop(c, F, t) { drift(c, F, t, w.pal, L.goal.length); text(c, L.name, F.x + F.w / 2, F.y + F.h * .5, Math.min(F.h * .3, F.w * 1.55 / Math.max(5, L.name.length)), { color: '#15110d17', weight: 800, rot: -.04 }); }, // its name, on the ground
     won(marks) { const me = find(key(L)); if (me) { me.marks |= marks; me.best = save.best.mine[0]; keep(); } }, home: () => { g.iris(0, 0, worlds.playground.pal.ground, () => shelf({ at: key(L) })); } };
 }
 export function play(k) { const L = find(k); if (!L || !good(L)) return false; const w = alone(L); if (A) { url(w.hash, true); close(false); $('c').focus({ preventScroll: true }); } g.veil = null; g.iris(0, 0, w.pal.ground, () => g.go(world, w, 0, { hello: false })); return true; }
-// #mine: the shelf. #mine-abcd1-…: one of the levels on it (see tag in js/save.js). If it is not there any more, the shelf.
-export function route(which) { g.veil = null; const L = which && save.made.find(l => tag(l) === which); if (L && good(L)) { close(false); return void g.go(world, alone(L), 0, { hello: false }); } if (!A) shelf(); }
+// #mine: the shelf. #mine-abcd1-…: one of the levels on it, by its key. If it is not there any more, the shelf.
+export function route(which) { g.veil = null; const L = which && find(which); if (L && good(L)) { close(false); return void g.go(world, alone(L), 0, { hello: false }); } if (!A) shelf(); }
 
 // ── a level, small
 export function picture(cv, L) {
@@ -69,14 +69,15 @@ export function shelf({ at, news = [], say = '' } = {}) {
       ok ? press('', () => play(k), { class: 'play', 'aria-label': `Play ${l.name || 'this level'}` }) : el('div', { class: 'play' }), el('h2', {}, l.name || 'no name'), el('p', {}, ok ? seen : 'made by a newer game. reload the page.'),
       el('div', { class: 'tools' }, ...ok ? [sign('pencil', `Change ${l.name}`, () => alter(k)), sign('share', `Give ${l.name} away`, () => pass([l], 'copied. whoever opens it can play it.'))] : [], sign('bin', `Throw ${l.name} away`, () => bin(k)))); };
   const isNew = l => news.includes(key(l)), cards = [...L.filter(isNew), null, ...L.filter(l => !isNew(l))].map(l => { if (!l) return press('draw a new one', () => { close(); worlds.playground.scene.wipe(); }, { class: 'more', html: ICON.more }); const c = card(l); c.querySelector('.play').append(el('canvas', { 'data-id': key(l), 'aria-hidden': 'true' })); return c; });
-  const field = el('input', { type: 'text', placeholder: 'paste a link here', 'aria-label': 'Paste a link to a level', autocomplete: 'off', spellcheck: 'false', oninput: () => { if (field.value.trim().length > 6) bring(field.value); } }), file = picker(async f => { try { weigh(f.size); bring(await f.text()); } catch (e) { oops(e); } });
+  const field = el('input', { type: 'text', placeholder: 'paste a link here', 'aria-label': 'Paste a link to a level', autocomplete: 'off', spellcheck: 'false', oninput: () => { if (field.value.trim().length > 6) bring(field.value); } }), file = picker(async f => { try { weigh(f.size, WRAPPED); bring(await f.text()); } catch (e) { oops(e); } });
   open('shelf', news.length ? news.length > 1 ? 'somebody sent you levels.' : 'somebody sent you a level.' : 'your levels.', [
     el('p', {}, full ? `${some(all.length, 'level')}${theirs ? `, ${theirs === all.length ? '' : theirs + ' '}from somebody else` : ''}.${all.length > MANY ? ` ${MANY} of them fit here. throw one away, and the next one comes up.` : ''}` : 'nothing here yet. draw something, and say what somebody should do with it.'),
     el('div', { class: 'all' }, ...cards),
-    el('div', { class: 'low' }, el('p', {}, 'did somebody give you one?'), el('div', { class: 'row' }, field, press('open a file', () => file.click()), file), ...full ? [el('p', {}, 'keep them somewhere, or give them all away.'), el('div', { class: 'row' }, press('copy a link to all', () => pass(save.made, 'copied. it holds all of them.')), press('save a file', () => { passFile(levelsFile(save.made, today()), `levels-${today()}.json`); said('saved. open it here again, or anywhere else.'); }))] : [])]);
+    el('div', { class: 'low' }, el('p', {}, 'did somebody give you one?'), el('div', { class: 'row' }, field, press('open a file', () => file.click()), file), ...full ? [el('p', {}, 'keep them somewhere, or give them all away.'), el('div', { class: 'row' }, press('copy a link to all', () => pass(save.made, 'copied. it holds all of them.')), press('save a file', () => { let text; try { text = levelsFile(save.made, today()); } catch { return loads(); } passFile(text, `levels-${today()}.json`); said('saved. open it here again, or anywhere else.'); }))] : [])]);
   url('#mine'); if (say) said(say); const first = $('made').querySelector(`[data-id="${CSS.escape(at ?? news[0] ?? '')}"]`); if (first) { if (!news.length) first.scrollIntoView({ block: 'center' }); first.querySelector('button')?.focus({ preventScroll: true }); }
 }
-async function pass(L, copied) { if (!A) return; const me = A, how = await passLink(location.href.split('#')[0] + LEVEL + await give(L), $('made').querySelector('.low')); if (me === A && how) said({ shared: 'off it goes.', copied, shown: 'copy this. whoever opens it can play.' }[how]); }
+const loads = () => { sound.no(); said('that is too much for one trip. give them away one by one.'); };
+async function pass(L, copied) { if (!A) return; const me = A; let link; try { link = await give(L); } catch { return me === A && loads(); } const how = await passLink(location.href.split('#')[0] + LEVEL + link, $('made').querySelector('.low')); if (me === A && how) said({ shared: 'off it goes.', copied, shown: 'copy this. whoever opens it can play.' }[how]); }
 function bin(k) { const n = save.made.findIndex(l => key(l) === k), L = save.made[n]; if (!L) return; put(save.made.filter(l => l !== L)); sound.whoosh(.3); const to = save.made[Math.min(n, save.made.length - 1)]; shelf({ at: to && key(to) }); said('gone.', press('put it back', () => { const M = save.made.filter(l => key(l) !== k); M.splice(n, 0, L); put(M); shelf({ at: k }); })); }
 function alter(k) { const L = find(k), D = L && read({ ...L, goal: 'walk' }); if (!D) return; close(); worlds.playground.scene.bring(L.code, k); g.say('change it. then make it a level again.'); }
 
@@ -90,7 +91,7 @@ async function bring(text) { try { const o = await anything(text); if (o.levels)
 export async function arrive(hash) { history.replaceState(null, '', '#map'); page(); /* unfolding takes a moment, and there has to be something to see meanwhile */ try { arrived(await take(hash.slice(LEVEL.length))); } catch (e) { oops(e); } }
 addEventListener('paste', e => { if (!A || $('made').className !== 'shelf' || e.target.matches?.('input')) return; const s = e.clipboardData?.getData('text'); if (s) { e.preventDefault(); bring(s); } });
 addEventListener('dragover', e => { if (A && e.dataTransfer?.types.includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
-addEventListener('drop', async e => { const f = A && e.dataTransfer?.files[0]; if (!f) return; e.preventDefault(); try { weigh(f.size); bring(await f.text()); } catch (x) { oops(x); } });
+addEventListener('drop', async e => { const f = A && e.dataTransfer?.files[0]; if (!f) return; e.preventDefault(); try { weigh(f.size, WRAPPED); bring(await f.text()); } catch (x) { oops(x); } });
 
 // ── making one: what should somebody do with this drawing?
 // sheet: what it is drawn on. It knows which level it became, if any (js/worlds/playground.js). If that one is not on the shelf any more, because it was thrown away or changed on another sheet, the drawing becomes a new level. Whatever else comes from the same place is another level, with a best of its own, and nobody asked to replace it.

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../js/worlds/playground-maths.js';
 import { give, take } from '../js/luggage.js';
-import { key, save, tag, tidy } from '../js/save.js';
+import { key, save, tidy } from '../js/save.js';
 import { load, worlds } from '../js/worlds/index.js';
 import * as made from '../js/made.js';
 
@@ -47,8 +47,15 @@ test('a level that was thrown away while it was being changed becomes a new one.
   }
 }));
 test('an address leads to the same level wherever it stands, and to the shelf when it is gone', async () => {
-  const A = level({ name: 'A' }), B = level({ name: 'B', goal: 'trees' }), C = level({ name: 'C', id: 'other' }), to = async L => { g.go(worlds.playground.scene, worlds.playground); made.route(tag(L)); await run(.1); return g.scene === world ? world.w.title : null; };
-  for (const L of [[A, B, C], [C, B, A], [B, C]]) { shelf(L); for (const x of [A, B, C]) assert.equal(await to(x), L.includes(x) ? x.name : null); made.close(false); assert(made.play(key(B))); await run(3, () => g.scene === world && !g.veil); assert.equal(world.w.hash, `#mine-${tag(B)}`); assert.match(world.w.hash, /^#mine-[\w-]+$/); }
+  const A = level({ name: 'A' }), B = level({ name: 'B', goal: 'trees' }), C = level({ name: 'C', id: 'other' }), to = async L => { g.go(worlds.playground.scene, worlds.playground); made.route(key(L)); await run(.1); return g.scene === world ? world.w.title : null; };
+  for (const L of [[A, B, C], [C, B, A], [B, C]]) { shelf(L); for (const x of [A, B, C]) assert.equal(await to(x), L.includes(x) ? x.name : null); made.close(false); assert(made.play(key(B))); await run(3, () => g.scene === world && !g.veil); assert.equal(world.w.hash, `#mine-${key(B)}`); assert.match(world.w.hash, /^#mine-[\w-]+$/); }
+});
+test('two drawings that were looked for until a short address was the same for both: each has its own door, and its own best', async () => {
+  const short = L => `${L.id}-${([...key(L)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0).toString(36)}`, A = level({ name: 'A', code: '42ats0m2vo7f76ru8l64esj00827h' }), B = level({ name: 'B', code: '422gdjm3c3r8l4pbd5ntaj300824p' }); assert.equal(short(A), 'abcd1-11br8cq'); assert.equal(short(B), short(A)); // 32 bits, as it once was
+  for (const L of [[A, B], [B, A]]) for (const x of L) {
+    shelf(L); g.go(worlds.playground.scene, worlds.playground); made.route(key(x)); await run(.1); assert.equal(g.scene, world); assert.deepEqual([world.w.title, world.w.hash], [x.name, `#mine-${key(x)}`]); assert.match(world.w.hash, /^#mine-([\w-]+)$/, 'js/main.js can read it');
+    finger.tap({ x: g.full.x + 20, y: g.full.y + 20 }); world.win(); await run(1); for (const l of save.made) assert.equal(l.best !== null, l.name === x.name, `${l.name}, after ${x.name} was solved`);
+  }
 });
 test('a very full shelf: some of them stand in the light, among them whichever one is looked for', () => pressing(async ({ press, has, count, clear }) => {
   const L = Array.from({ length: 1000 }, (_, i) => level({ id: 'id' + String(i).padStart(4, '0'), name: `number ${i}` })), last = L[999]; shelf(L); g.open('playground'); await run(3, () => g.scene === worlds.playground.scene && !g.veil);

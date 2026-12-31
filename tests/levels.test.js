@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import * as G from '../js/graph.js';
 import * as M from '../js/worlds/playground-maths.js';
 import { DOTS, GOALS, LINES, POTS, change, christen, crowded, fresh, know, onward, par, place, read, unfit } from '../js/worlds/levels.js';
-import { anything, give, levelsFile, light, merge, pack, rooms, shelve, take, toFile, unpack, welcome } from '../js/luggage.js';
-import { SHELF, key, tag, tidy } from '../js/save.js';
+import { MOST, WRAPPED, anything, fromFile, give, instead, levelsFile, light, merge, pack, rooms, shelve, take, toFile, unpack, welcome } from '../js/luggage.js';
+import { SHELF, key, tidy } from '../js/save.js';
 import { rng } from '../js/util.js';
 
 const draw = (g, dir = []) => { const r = rng(g.n * 7 + g.edges.length); return M.encode({ dots: Array.from({ length: g.n }, (_, i) => ({ x: Math.round(r() * 500 - 250) * 2, y: Math.round(r() * 300 - 150) * 2, seed: i % 60 + 1 })), lines: g.edges.map(([a, b], i) => [a, b, !!dir[i]]) }); };
@@ -51,7 +51,7 @@ test('two shelves become one: nothing is lost, and twice is the same as once', (
   const other = { ...change({ ...a, rev: 4 }, { goal: 'visits' }), best: 3, marks: 1 }, M = shelve(here, [other]); assert.deepEqual(M.map(l => [l.goal, l.best]), [['walk', 9], ['walk', null], ['visits', 3]], 'another question is another level: neither counts for the other'); assert.deepEqual(merge(tidy({ v: 2, made: here }), tidy({ v: 2, made: came })).made, m); assert.equal(rooms(tidy({ v: 2, made: here })), 0);
 });
 // Every way in which some shelves can be laid together: whoever comes first, and whoever is laid together with whom before.
-const orders = L => L.length < 2 ? [L] : L.flatMap((x, i) => orders(L.filter((_, k) => k !== i)).map(r => [x, ...r])), ways = L => L.length < 2 ? L : L.slice(1).flatMap((_, i) => ways(L.slice(0, i + 1)).flatMap(p => ways(L.slice(i + 1)).map(q => [p, q]))), lay = t => t.v ? t : merge(lay(t[0]), lay(t[1])), by = M => M.made.map(l => JSON.stringify(l)).sort(), doors = M => new Map(M.made.map(l => [tag(l), l])), many = (k, by) => Array.from({ length: k }, (_, i) => ({ ...level('walk', S.wheel()), id: by + String(i).padStart(4, '0') })),
+const orders = L => L.length < 2 ? [L] : L.flatMap((x, i) => orders(L.filter((_, k) => k !== i)).map(r => [x, ...r])), ways = L => L.length < 2 ? L : L.slice(1).flatMap((_, i) => ways(L.slice(0, i + 1)).flatMap(p => ways(L.slice(i + 1)).map(q => [p, q]))), lay = t => t.v ? t : merge(lay(t[0]), lay(t[1])), by = M => M.made.map(l => JSON.stringify(l)).sort(), doors = M => new Map(M.made.map(l => [key(l), l])), many = (k, by) => Array.from({ length: k }, (_, i) => ({ ...level('walk', S.wheel()), id: by + String(i).padStart(4, '0') })),
   laid = (shelves, name = '') => { const each = orders(shelves.map(made => tidy({ v: 2, made }))).map(L => ways(L).map(lay)), all = each.flat(), one = by(all[0]); for (const L of each) for (const M of L) assert.deepEqual(M.made, L[0].made, `${name}: the shelf itself, in its order, depends on who was laid together before`); for (const M of all) { assert.equal(doors(M).size, M.made.length); assert.deepEqual(doors(M), doors(all[0]), `${name}: an address leads somewhere else`); assert.deepEqual(by(M), one, `${name}: not in every order`); assert.deepEqual(tidy(M).made, M.made); assert.deepEqual(merge(M, M).made, M.made, 'twice is once'); } return all; };
 test('changed on several machines: whatever anybody made stays, and it makes no difference who meets whom first', () => {
   const a = level('walk', S.wheel()), L = change(a, { goal: 'visits' }), R = change(a, { goal: 'paint', pots: 4 }), goals = all => all[0].made.map(l => l.goal).sort(); assert.equal(L.rev, R.rev); assert.deepEqual(goals(laid([[L], [R]])), ['paint', 'visits']); assert.deepEqual(goals(laid([[a], [L]])), ['visits', 'walk'], 'changed on one of them: as it was, and as it is');
@@ -84,7 +84,27 @@ test('no number of levels is too many, so nothing is missing when the third shel
 });
 test('a memory that nobody could carry any more is not made', async () => {
   const heavy = by => tidy({ v: 2, made: many(300, by).map(l => ({ ...l, code: '0'.repeat(1900) })) }), a = heavy('a'), b = heavy('b'); for (const s of [a, b, merge(a, a)]) { assert.equal(light(s), s); assert.equal((await unpack(await pack(s))).made.length, 300); }
-  const both = merge(a, b); assert.equal(both.made.length, 600); assert.throws(() => light(both), { why: 'heavy' }); await assert.rejects(pack(both).then(unpack), { why: 'heavy' }, 'and it would not have come out again');
+  const both = merge(a, b); assert.equal(both.made.length, 600); assert.throws(() => light(both), { why: 'heavy' }); await assert.rejects(pack(both), { why: 'heavy' }, 'nor packed');
+});
+// Every way out, and in again through the same door. plain: a browser that cannot squeeze.
+const plain = async f => { const C = globalThis.CompressionStream; globalThis.CompressionStream = undefined; try { return await f(); } finally { globalThis.CompressionStream = C; } }, size = x => Buffer.byteLength(typeof x === 'string' ? x : JSON.stringify(x)), weight = s => size({ ...s, muted: undefined, open: undefined }),
+  opened = async text => { assert(size(text) <= WRAPPED, `${size(text)} bytes are turned away at the door`); return anything(text); }, WAYS = { link: s => pack(s).then(c => 'https://example.org/#take-' + c), 'link, not squeezed': s => plain(() => pack(s)).then(c => 'https://example.org/#take-' + c), file: async s => toFile(s, '2027-01-02') }, GIFTS = { link: L => give(L).then(c => 'https://example.org/#level-' + c), 'link, not squeezed': L => plain(() => give(L)).then(c => 'https://example.org/#level-' + c), file: async L => levelsFile(L, '2027-01-02') },
+  travels = async (s, name) => { light(s); for (const [way, out] of Object.entries(WAYS)) assert.deepEqual((await opened(await out(s))).save, s, `${name}: ${way}`); if (s.made.length) for (const [way, out] of Object.entries(GIFTS)) assert.deepEqual((await opened(await out(s.made))).levels.map(key), s.made.map(key), `${name}: levels as a ${way}`); },
+  stays = async (s, name) => { assert.throws(() => light(s), { why: 'heavy' }, name); for (const [way, out] of Object.entries(WAYS)) await assert.rejects(out(s), { why: 'heavy' }, `${name}: ${way}`); await assert.rejects(fromFile(JSON.stringify(s)), { why: 'heavy' }, `${name}: as it lies in the drawer`); },
+  upTo = (s, n) => { const w = { ...s, words: [...s.words, ''] }; w.words[w.words.length - 1] = 'a'.repeat(n - weight(w)); assert.equal(weight(w), n); return w; };
+test('whatever can be packed can be unpacked, up to the last byte, whichever way it leaves', async () => {
+  const code = '426e6e0cp370acicg6pp6840082qt', tiny = Array.from({ length: 8010 }, (_, i) => ({ id: 'x' + i.toString(36).padStart(4, '0'), name: '', goal: 'walk', code })), shapes = { 'very many small levels': { made: tiny }, 'big ones': { made: many(450, 'b').map(l => ({ ...l, code: '0'.repeat(2000), name: '🐌'.repeat(12) })) }, 'words of brackets': { words: Array.from({ length: 9e4 }, (_, i) => '[' + i) }, 'names from elsewhere': { words: Array.from({ length: 3e4 }, (_, i) => '点は散歩' + i) }, 'many small numbers': { tally: Object.fromEntries(Array.from({ length: 6e4 }, (_, i) => ['t' + i, i])) }, 'very many worlds': { done: Object.fromEntries(Array.from({ length: 4e4 }, (_, i) => ['w' + i, [true, false]])) } };
+  for (const [name, o] of Object.entries(shapes)) { const s = tidy({ v: 2, done: {}, ...o }); await travels(upTo(s, MOST), `${name}, full`); await stays(upTo(s, MOST + 1), `${name}, one byte more`); }
+});
+test('a full suitcase that grows heavier by playing says so, and is not packed until something is thrown away', async () => {
+  const s = upTo(tidy({ v: 2, done: {}, made: many(3000, 'x') }), MOST); await travels(s, 'full'); assert.equal(light(merge(s, s)).made.length, 3000, 'and itself once more is nothing new'); light(instead(tidy({}), s));
+  const later = structuredClone(s); later.words.push('loop'); await stays(later, 'one word learned'); later.made.pop(); await travels(later, 'one thrown away');
+});
+test('what comes in is weighed as it is and as it will be: nobody gets a memory here that could never leave again', async () => {
+  const short = many(9000, 's').map(l => ({ id: l.id, goal: 'walk', code: '0000' })), lean = JSON.stringify({ v: 2, done: {}, made: short }); assert(size(lean) < MOST); assert(weight(tidy(JSON.parse(lean))) > MOST / 2);
+  const more = JSON.stringify({ v: 2, done: {}, made: Array.from({ length: 16000 }, (_, i) => ({ id: 's' + String(i).padStart(5, '0'), goal: 'walk', code: '0000' })) }); assert(size(more) < MOST); assert(weight(tidy(JSON.parse(more))) > MOST); await assert.rejects(fromFile(more), { why: 'heavy' });
+  // somebody may have written the look of the dot as a very deep hole. it is not one
+  const deep = tidy({ v: 2, done: { dot: [true] }, look: { who: 'cat', hat: JSON.parse('['.repeat(3000) + ']'.repeat(3000)), nose: { a: 1 }, pet: null } }); assert.deepEqual([deep.look.who, deep.look.hat, deep.look.nose, deep.look.pet], ['cat', 'none', 'none', null]); assert(toFile(deep, '2027-01-02').length < 2000);
 });
 test('a level from somebody else never takes the place of one that is here', () => {
   const a = level('walk', S.wheel()), b = { ...a, goal: 'visits', rev: 9, came: true }, w = welcome([a], [a, b, { ...a, id: 'new01' }]); assert.deepEqual(w.map(l => [l.id, l.goal]), [['abcd1', 'visits'], ['new01', 'walk']]); assert.deepEqual(welcome([a, ...w], [a, b, { ...a, id: 'new01' }]), [], 'and not twice');

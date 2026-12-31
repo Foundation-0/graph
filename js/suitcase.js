@@ -5,7 +5,7 @@ import { TAU, ease, clamp } from './util.js';
 import { INK, PAPER, blob, print, rope } from './ink.js';
 import { hero } from './critter.js';
 import { save, before, stay, swap } from './save.js';
-import { TAKE, anything, blank, instead, light, merge, pack, rooms, toFile, unpack, weigh } from './luggage.js';
+import { TAKE, WRAPPED, anything, blank, instead, light, merge, pack, rooms, toFile, unpack, weigh } from './luggage.js';
 import { passFile, passLink, picker } from './handover.js';
 import { ink as inkOf } from './score.js';
 import { STICKERS } from './stickers.js';
@@ -35,17 +35,17 @@ export async function open({ came = null, from = document.activeElement, oops = 
     const empty = blank(save); h.textContent = 'somebody has arrived with a suitcase.'; button(row, empty ? 'unpack it here' : 'add it to what is here', () => { let both; try { both = light(merge(save, came)); } catch { sound.no(); return said('that would be too heavy to ever be carried again. nothing was changed.'); } go(both); }, 'yes'); if (!empty) button(row, 'use it instead', () => go(instead(save, came)));
     button(row, 'leave it closed', () => close()); if (!empty) low.append(make('p', '', 'adding loses nothing: whatever either of you did is done, and the better one counts.'));
   } else {
-    h.textContent = 'take it with you.'; const full = !blank(save);
-    if (full) { button(row, 'copy a link', async b => { b.disabled = true; const url = location.href.split('#')[0] + TAKE + await pack(save); b.disabled = false; me.shut = performance.now();
+    h.textContent = 'take it with you.'; const full = !blank(save), stuck = () => { sound.no(); said('it does not shut any more. throw a few of your own levels away, and it will.'); }; // whatever leaves here has to come out again somewhere else
+    if (full) { button(row, 'copy a link', async b => { b.disabled = true; let link; try { link = await pack(save); } catch { return stuck(); } finally { b.disabled = false; } const url = location.href.split('#')[0] + TAKE + link; me.shut = performance.now();
       const how = await passLink(url, low); if (how) said({ shared: 'open it over there, and carry on.', copied: 'copied. open it over there, and carry on.', shown: 'copy this, and open it over there.' }[how]); }, 'yes');
-    button(row, 'save a file', () => { passFile(toFile(save, today()), `a-dot-went-for-a-walk-${today()}.json`); me.shut = performance.now(); said('saved. open it over there, on this same page.'); }); }
+    button(row, 'save a file', () => { let text; try { text = toFile(save, today()); } catch { return stuck(); } passFile(text, `a-dot-went-for-a-walk-${today()}.json`); me.shut = performance.now(); said('saved. open it over there, on this same page.'); }); }
     const f = picker(read); const mouse = matchMedia('(pointer: fine)').matches ? ', drop the file here, or' : ''; low.append(make('p', '', (full ? 'and if you come from somewhere else' : 'nothing to pack yet. but if you come from somewhere else') + mouse + ':')); button(low, 'open a file', () => f.click()); low.append(f);
     const b = before(); if (b && (rooms(b) || full)) button(low, 'undo the last unpacking', () => go({ ...b }));
   }
   box.append(pic, h, p, row, note, low); el.replaceChildren(back, box); el.setAttribute('aria-label', h.textContent); el.hidden = false; me.was = UNDER.map(id => $(id)?.inert); for (const id of UNDER) if ($(id)) $(id).inert = true; el.scrollTop = 0; back.focus({ preventScroll: true }); sound.whoosh(.3); g.ghost(null);
   me.raf = requestAnimationFrame(tick); const line = await tale(me.s); if (A === me) p.textContent = came || !blank(save) ? line + '.' : ''; 
 }
-async function read(file) { const from = A?.from ?? document.activeElement; try { weigh(file.size); const o = await anything(await file.text()); if (o.save) return void open({ came: o.save, from }); close(false); (await import('./made.js')).arrived(o.levels); /* levels to play, no suitcase */ } catch (e) { sound.no(); open({ from, oops: OOPS[e.why] ?? OOPS.strange }); } }
+async function read(file) { const from = A?.from ?? document.activeElement; try { weigh(file.size, WRAPPED); const o = await anything(await file.text()); if (o.save) return void open({ came: o.save, from }); close(false); (await import('./made.js')).arrived(o.levels); /* levels to play, no suitcase */ } catch (e) { sound.no(); open({ from, oops: OOPS[e.why] ?? OOPS.strange }); } }
 // Somebody opened a link. It is taken out of the address at once: a page that is loaded again should not ask again.
 export async function arrive(hash) { history.replaceState(null, '', '#map'); try { await open({ came: await unpack(hash.slice(TAKE.length)), from: $('c') }); } catch (e) { sound.no(); open({ from: $('c'), oops: OOPS[e.why] ?? OOPS.torn }); } }
 // While the suitcase is open, a file can also be dropped into it. Everywhere else a file that is dropped does nothing: it does not take the game off the screen either.
