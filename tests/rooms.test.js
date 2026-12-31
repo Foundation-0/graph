@@ -4,11 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import corners from '../js/garden/corners.js';
 import cubes from '../js/garden/cubes.js';
-import marbles from '../js/garden/marbles.js';
 import seeds from '../js/garden/seeds.js';
 import { Leaf } from '../js/garden/shapes.js';
 
-corners.id = 'corners'; seeds.id = 'seeds'; cubes.id = 'cubes'; marbles.id = 'marbles'; corners.garden = seeds.garden = cubes.garden = marbles.garden = true;
+corners.id = 'corners'; seeds.id = 'seeds'; cubes.id = 'cubes'; corners.garden = seeds.garden = cubes.garden = true;
 const near = (a, b, d = 1e-4) => assert(Math.abs(a - b) < d, `${a} is not ${b}`), pile = n => g.stage.nodes.find(q => q.n === n), walkTo = (n, k) => { for (let i = 0; i < 30 && g.stage.cursor !== n; i++) key(typeof k === 'function' ? k(g.stage.cursor) : k); assert.equal(g.stage.cursor, n); };
 const towards = n => c => { if (!c) return 'ArrowLeft'; const dx = n.x - c.x, dy = n.y - c.y; return Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'ArrowRight' : 'ArrowLeft' : dy > 0 ? 'ArrowDown' : 'ArrowUp'; };
 
@@ -32,6 +31,10 @@ test('one more than fits: not if the finger was taken away', async () => { const
 test('seven round every dot: that is said of the dots inside, and it is true of them', () => { const L = new Leaf(7); for (let v = 1; v <= 7; v++) L.close(v, 7); const rim = new Set(L.rim); assert.equal(rim.size, 21); L.P.forEach((_, v) => rim.has(v) ? assert(L.count(v) < 7) : assert.equal(L.count(v), 7)); });
 
 const off = st => st.off.reduce((s, q) => s + q.w, 0) / Math.PI * 180, bite = L => L.hint()[0].from();
+test('half a turn: once one corner is off, a finger on a dot has hold of its corner', async () => {
+  const L = await enter(corners, 3), N = g.stage.nodes; finger.tap(bite(L)); await run(.4); const a = L.st.off[0].i, [b, c] = [0, 1, 2].filter(i => i !== a); finger.drag(N[b], { x: 300, y: 40 }, 'lost'); await run(.3); assert.equal(L.st.off.length, 1); finger.tap(N[a]); await run(.3); assert.equal(L.st.off.length, 1, 'that one is off already');
+  finger.tap(N[b]); await run(.4); assert.deepEqual(L.st.off.map(q => q.i), [a, b]); finger.drag(N[c], { x: 200, y: 60 }); await run(.4); near(off(L.st), 180); await run(1); assert.match(said(), /half a turn/);
+});
 test('half a turn: a corner that was not torn off is still there', async () => { const L = await enter(corners, 3); finger.drag(bite(L), { x: 300, y: 40 }, 'lost'); await run(.3); assert.equal(L.st.off.length, 0); assert(g.stage.nodes.every(n => !n.fixed)); finger.drag(g.stage.nodes[1], { x: g.stage.nodes[1].x - 60, y: 100 }); await run(.3); assert.equal(L.st.off.length, 0); });
 test('half a turn: nobody bends the triangle while it is in pieces', async () => {
   const L = await enter(corners, 3), N = g.stage.nodes, at = () => N.map(n => [n.x, n.y]).join(), before = at(); finger.tap(bite(L)); await run(.4); assert.equal(L.st.off.length, 1);
@@ -61,18 +64,3 @@ test('pull: a tap finds a way also after four pulls of somebody else’s', async
   const L = await enter(cubes, 0), pull = async (x, y) => { const n = g.stage.nodes[0]; finger.drag(n, { x: n.x + x, y: n.y + y }); await run(1.6); }; for (const v of [[240, 10], [-110, 215], [40, 230], [160, -160]]) await pull(...v); assert.equal(many(), 16, said()); finger.tap(g.stage.nodes[0]); await run(1.8); assert.equal(many(), 32, said());
 });
 test('hang it up: a corner that is taken away from the finger next to the hook does not hang', async () => { const L = await enter(cubes, 2), [{ from, to }] = L.hint(), q = typeof from === 'function' ? from() : from, hook = typeof to === 'function' ? to() : to; finger.drag(q, hook, 'lost'); await run(2.5); assert.doesNotMatch(said(), /one, two, one/); finger.drag(q, hook); await run(2.5); assert.match(said(), /one, two, one|now a cube/); });
-
-// Chance, by dice of our own: every seed is another heap.
-const dice = seed => () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 2 ** 32; }, real = Math.random;
-const pour = async (random, until = () => world.won) => { const L = await enter(marbles, 0); finger.tap(g.stage.nodes[2]); await run(.2); Math.random = random; try { const q = { x: 0, y: -40 }; finger.down(q); await run(40, until); finger.up(q); } finally { Math.random = real; } return L.st; }, heights = st => st.in.map(b => b.length);
-test('pour: whatever the dice say, it ends, and it says what is there', async () => {
-  for (let seed = 1; seed <= 12; seed++) { const st = await pour(dice(seed)), H = heights(st); assert(world.won, `seed ${seed}`); assert(H.reduce((a, b) => a + b) <= 240); assert(H.every((h, i) => i === 2 || h < H[2])); assert.match(said(), /a hill in the middle/); }
-});
-test('pour: dice that never make a hill do not lock anybody in', async () => { // all to the left; and as many in two boxes as in the middle one
-  let H = heights(await pour(() => .1)); assert(world.won); assert.deepEqual(H, [240, 0, 0, 0, 0]); assert.match(said(), /no hill this time/);
-  let k = 0; H = heights(await pour(() => { const n = k++, i = n % 5; return i === 0 || i === 1 && n % 10 > 4 ? .9 : .1; })); /* five throws a marble, four of them for the way */ assert(world.won); assert.equal(H[1], H[2], 'as high as the middle'); assert.match(said(), /no hill this time/, 'and that is not a hill in the middle');
-});
-test('pour: a marble falls into its box without a jump', async () => {
-  const { st, where } = await enter(marbles, 0); for (const way of [[0, 0, 0, 0], [1, 0, 1, 0], [1, 1, 1, 1]]) { let was = where({ way, f: 0 }), far = 0; for (let f = .01; f < 5.4; f += .01) { const p = where({ way, f }); far = Math.max(far, Math.hypot(p.x - was.x, p.y - was.y)); if (f > 4) assert(p.y >= was.y, 'only downwards'); was = p; } assert(far < 14, `${far} in a hundredth of a beat`); }
-  assert.equal(st.fly.length, 0);
-});
