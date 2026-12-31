@@ -39,12 +39,12 @@ function rain(g) {
   };
   const again = () => { fresh(); dots.forEach(d => { d.vx += (Math.random() - .5) * 700; d.vy += (Math.random() - .5) * 700; }); g.sound.whoosh(.6); };
   g.say('200 sleepers. hold the cloud: it rains lines.'); for (let i = 0; i < 6; i++) g.after(.1 + i * .11, () => g.sound.note(i * 2, .07, 0, .5));
-  const led = () => runs > (phase === 'done' ? 1 : 0), at = () => ({ x: led() ? X(bet) : X(shown), y: F().base - lift - 26 }), hint = () => phase === 'done' && !g.scene.won ? [] : placed ? [{ from: () => ({ x: nimbus.x + 6, y: nimbus.y + 26 }) }] : [{ from: at, to: () => ({ x: X(past.at(-1)?.woke ?? 100), y: F().base - 26 }) }]; g.ghost(hint());
+  const led = () => runs > (phase === 'done' ? 1 : 0), at = () => ({ x: led() ? X(bet) : X(shown), y: F().base - lift - 26 }), hint = () => phase === 'done' && !g.scene.won ? [] : placed ? [{ from: () => ({ x: nimbus.x + 6, y: nimbus.y + 26 }), hold: true }] : [{ from: at, to: () => ({ x: X(past.at(-1)?.woke ?? 100), y: F().base - 26 }) }]; g.ghost(hint());
   const place = x => { bet = Math.round(clamp((x / F().w + 1) / 2) * AXIS); if (!placed) { placed = true; g.say('now hold the cloud.'); } g.sound.tick(); };
   return {
     hint, resize: () => { const o = dots.map(d => [d.hx, d.hy]); scatter(); dots.forEach((d, i) => { d.x += d.hx - o[i][0]; d.y += d.hy - o[i][1]; }); Object.assign(nimbus, sky()); },
     down(p) { if (phase === 'done' && g.scene.won) again(); if (runs && p.y > F().floor + 10) { if (phase === 'bet') { drag = true; place(p.x); } } else if (!placed) { g.sound.no(); g.say('first a guess. slide him along.'); g.ghost(hint()); } else { hold = true; if (++taps === 4 && lines.length < 12) g.say('press, and keep holding.'); } return true; },
-    move(p) { if (drag) place(p.x); return true; }, up() { drag = hold = false; return true; },
+    move(p) { if (drag) place(p.x); return true; }, up() { if (hold && lines.length < 12) g.after(1, () => { if (!hold && placed && lines.length < 12) g.ghost(hint()); }); drag = hold = false; return true; }, // whoever only taps is shown how long a finger can stay
     key(k) { if (k === 'ArrowLeft' || k === 'ArrowRight') { if (runs && phase === 'bet') place(X(bet + (k === 'ArrowLeft' ? -8 : 8))); return true; } if (k === ' ' || k === 'Enter') { if (phase === 'done' && g.scene.won) again(); if (placed) spaced = .6; else place(X(120)); return true; } },
     update(dt) {
       spaced -= dt; const wet = (hold || spaced > 0) && (phase === 'bet' || phase === 'rain') && placed; pour += ((wet ? 1 : 0) - pour) * Math.min(1, dt * 7); if (wet) { if (!held) acc = 1; phase = 'rain'; held += dt; acc += dt * (woke ? 38 : Math.min(15, 3 + held * 4)); while (acc > 1) { acc--; drop(); } }
@@ -225,12 +225,13 @@ function galaxy(g) {
   const fall = p => { const F = g.full, land = p ?? { x: (Math.random() * 2 - 1) * g.hw, y: (Math.random() * 2 - 1) * g.hh }, a = Math.random() * TAU, q = Math.random() * 150; let w = stars[0], b = Infinity; const x = land.x + Math.cos(a) * q, y = land.y + Math.sin(a) * q; for (const s of stars) { const d = (s.x - x) ** 2 + (s.y - y) ** 2; if (d < b) { b = d; w = s; } } falls.push({ x0: x + 60, y0: F.y - 20, w, t: 0, slow: seen < 4 ? 1.1 : seen < 14 ? .6 : .3, u: null }); seen++; };
   const settleIn = f => { const u = f.u, s = { x: f.x, y: f.y, vx: 0, vy: 0, p: u, kids: [], root: u.root, i: stars.length, rot: hash(stars.length, 2) * 3, spin: hash(stars.length, 3) > 0 ? .3 : -.3, d: 0, a: 0, size: 6, r: 0 }; s.a = u.kids.length * 2.39996; u.kids.push(s); stars.push(s); u.vy -= 12; g.sound.note(u.kids.length > 12 ? (stars.length % 5) - 5 : Math.min(14, u.kids.length), .07, 0, .3); const now = stars.reduce((b, x) => deg(x) > deg(b) ? x : b, stars[top]); if (now.i !== top && deg(now) > deg(stars[top])) { top = now.i; if (deg(now) > 5) g.sound.chord([0, 2, 4], .05, .12); }
     if (stars.length === 40) g.say(bet >= 0 && stars[top].root !== bet ? 'hm. some are pulling ahead.' : 'the busy ones get named more. so they get busier.'); if (stars.length === 130) g.say('nobody planned this.'); if (stars.length === ENOUGH) { const own = stars[top].root === bet; g.win({ say: own ? 'you called it. next night, another king.' : 'nobody chose a king. it just happened.', words: ['richer'] }); } };
-  const crownFor = i => { bet = i; g.sound.boing(); g.sparks(stars[i].x, stars[i].y, 12, [stars[i].coat ?? coats[i], PAPER]); g.say('now hold the sky. newcomers ask someone for a friend.'); };
+  const crownFor = i => { bet = i; g.sound.boing(); g.sparks(stars[i].x, stars[i].y, 12, [stars[i].coat ?? coats[i], PAPER]); g.say('now hold the sky. newcomers ask someone for a friend.'); linger(); };
+  const linger = () => g.after(1.4, () => { if (!hold && stars.length < K + 12) g.ghost(hint()); }); // whoever only taps is shown how long a finger can stay
   g.say('six equals. tap the one who will be famous.');
-  const hint = () => bet < 0 ? [{ from: stars[1] }] : [{ from: () => ({ x: 0, y: 0 }) }]; g.ghost(hint());
+  const hint = () => bet < 0 ? [{ from: stars[1] }] : [{ from: () => ({ x: 0, y: 0 }), hold: true }]; g.ghost(hint());
   const nextTo = p => stars.slice(0, K).reduce((b, s) => dist(s, p) < dist(b, p) ? s : b);
   return {
-    hint, down(p) { if (bet < 0) { const s = nextTo(p); if (dist(s, p) < 80) crownFor(s.i); else { g.sound.no(); g.ghost(hint()); } } else hold = true; return true; }, up() { hold = false; return true; }, move() { return true; },
+    hint, down(p) { if (bet < 0) { const s = nextTo(p); if (dist(s, p) < 80) crownFor(s.i); else { g.sound.no(); g.ghost(hint()); } } else hold = true; return true; }, up() { if (hold) linger(); hold = false; return true; }, move() { return true; },
     key(k) { if (bet < 0 || stars.length < K + 1) { if (k === 'ArrowLeft' || k === 'ArrowRight') { crownFor((Math.max(bet, 0) + (k === 'ArrowRight' ? 1 : K - 1)) % K); return true; } } if (k === ' ' || k === 'Enter') { if (bet < 0) crownFor(0); else spaced = .5; return true; } },
     update(dt) {
       spaced -= dt; stir.update(dt); const on = (hold || spaced > 0) && bet >= 0 && stars.length + falls.length < MOST; if (on) { if (!held) acc = 1; held += dt; acc += dt * (seen < 4 ? 1 : Math.min(34, 2.5 + (held - 3) * 3.4)); while (acc >= 1) { acc--; fall(hold ? g.pointer : null); } }
