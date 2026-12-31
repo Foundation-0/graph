@@ -45,9 +45,11 @@ export const home = {
   },
   // Pulled up out of the shelf, straight into the room. pull: gives up, for whoever leaves in the middle of it.
   reach(e) {
-    const b = e.target.closest('.it'), x = b && this.goods.get(b.dataset.key); if (this.pull || e.button > 0 || !x || x.kind || !seen(save, x)) return; const p = { x: e.clientX, y: e.clientY }, id = e.pointerId; let on = false;
-    const move = f => { if (f.pointerId !== id) return; const up = p.y - f.clientY; if (!on && up > 16 && (up > Math.abs(f.clientX - p.x) || f.clientY < this.bar.getBoundingClientRect().top)) { /* sideways is for looking along the shelf */ on = true; this.dragged = true; try { b.setPointerCapture(id); } catch { /* fine */ } this.take(x, g.unit(f), true); } if (on) this.haul(g.unit(f)); }, end = f => { if (f.pointerId !== id) return; this.pull(); if (on) { f.type === 'pointerup' ? this.drop(g.unit(f)) : this.drop(null); this.dragged = true; setTimeout(() => { this.dragged = false; }); /* the click that comes after it is none */ } }, L = [['pointermove', move], ['pointerup', end], ['pointercancel', end]];
-    for (const [k, h] of L) addEventListener(k, h); this.pull = () => { for (const [k, h] of L) removeEventListener(k, h); this.pull = null; this.dragged = false; };
+    const b = e.target.closest('.it'), x = b && this.goods.get(b.dataset.key), id = e.pointerId; if (this.pull?.id === id) { this.pull(); this.drop(null); } /* it comes down again, so it was lifted in between, wherever that was */ if (this.pull || e.button > 0 || !x || x.kind || !seen(save, x)) return; const p = { x: e.clientX, y: e.clientY }; let on = false;
+    const over = P => { this.pull(); if (!on) return; this.drop(P); this.dragged = true; setTimeout(() => { this.dragged = false; }); /* the click that comes after it is none */ };
+    const move = f => { if (f.pointerId !== id) return; if (f.pointerType !== 'touch' && !(f.buttons & 1)) return over(null); /* a mouse that nobody presses: it was let go where the page could not see it */ const up = p.y - f.clientY; if (!on && up > 16 && (up > Math.abs(f.clientX - p.x) || f.clientY < this.bar.getBoundingClientRect().top)) { /* sideways is for looking along the shelf */ on = true; this.dragged = true; this.take(x, g.unit(f), true); } if (on) this.haul(g.unit(f)); };
+    const end = f => { if (f.pointerId === id) over(f.type === 'pointerup' ? g.unit(f) : null); }, L = [['pointermove', move], ['pointerup', end], ['pointercancel', end], ['blur', () => over(null)]];
+    try { b.setPointerCapture(id); } catch { /* fine */ } for (const [k, h] of L) addEventListener(k, h); this.pull = () => { for (const [k, h] of L) removeEventListener(k, h); this.pull = null; this.dragged = false; }; this.pull.id = id;
   },
   // What lies on the shelf: parcels, what one has, and what is not here yet, as a shadow.
   stock() {
