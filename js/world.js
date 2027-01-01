@@ -101,10 +101,10 @@ export const world = {
   resize() { this.level?.resize?.(); perch(); },
 };
 g.win = o => world.win(o);
-$('b-map').onclick = () => { sound.unlock(); sound.tick(); g.layer?.close ? g.layer.close() : world.home(); };
-$('b-again').onclick = () => { if (g.veil) return; sound.unlock(); sound.whoosh(.2); g.layer = null; world.room(world.i); };
+$('b-map').onclick = () => { sound.unlock(); sound.tick(); g.layer?.close ? g.layer.close() : (g.scene?.buttons ?? world).home(); };
+$('b-again').onclick = () => { if (g.veil) return; sound.unlock(); sound.whoosh(.2); g.layer = null; g.scene?.buttons ? g.scene.buttons.again() : world.room(world.i); }; // buttons: a scene that borrows them (js/company/sheet.js)
 $('b-hint').onclick = () => { sound.unlock(); sound.tick(); world.hint(); };
-$('b-nope').onclick = () => { sound.unlock(); world.nope(); };
+$('b-nope').onclick = () => { sound.unlock(); (g.scene?.buttons ?? world).nope(); };
 $('b-next').onclick = () => { sound.unlock(); $('c').focus({ preventScroll: true }); if (!g.veil) world.next?.(); };
 
 // What it was worth, under the picture: how it went and what that adds, whether anybody helped, and how few touches the next one up takes. o: null hides it.

@@ -2,7 +2,7 @@
 import { g } from '../game.js';
 import { sound } from '../sound.js';
 import { dist } from '../util.js';
-import { save } from '../save.js';
+import { save, worldDone } from '../save.js';
 import { LOOKS } from '../looks.js';
 import { worlds } from '../worlds/index.js';
 import { gather, isFriend } from './index.js';
@@ -17,6 +17,6 @@ export const hop = t => eager() ? Math.max(0, Math.sin(t * 2.6)) ** 8 : 0;
 export const spot = () => at;
 // It plays with you, if it knows how. The others say hello. say: where words go in this place
 export function meet(say = s => g.say(s)) {
-  const id = save.look.pet; if (!id || g.veil) return false; sound.unlock(); sound.pop(5); if (at?.on === g.scene) g.sparks(at.x, at.y, 8); const on = g.scene, from = at?.on === on ? at : undefined, hello = () => say(LOOKS.find(l => l.kind === 'pet' && l.id === id)?.say ?? 'hello.'), play = () => { if (g.scene !== on || g.veil || g.going || save.look.pet !== id) return; /* somebody has gone on meanwhile */ worlds[id]?.company ? g.meet(id, from) : hello(); };
+  const id = save.look.pet; if (!id || g.veil) return false; sound.unlock(); sound.pop(5); if (at?.on === g.scene) g.sparks(at.x, at.y, 8); const on = g.scene, from = at?.on === on ? at : undefined, hello = () => say(LOOKS.find(l => l.kind === 'pet' && l.id === id)?.say ?? 'hello.'), play = () => { if (g.scene !== on || g.veil || g.going || save.look.pet !== id) return; /* somebody has gone on meanwhile */ worlds[id]?.company ? worldDone(worlds[id]) ? g.book(id, from) /* all its rooms are known: now the notebook */ : g.meet(id, from) : hello(); };
   if (isFriend(id) && !worlds[id]) gather().then(play); /* its rooms may still be on their way */ else play(); return true;
 }

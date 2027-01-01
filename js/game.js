@@ -55,7 +55,7 @@ export const g = {
   fitGround() { const c = this.pal?.ground ?? '#ffd400'; document.body.style.background = c; document.documentElement.style.setProperty('--ground', c); document.documentElement.style.setProperty('--pip', this.pal?.ink ?? INK); document.querySelector('meta[name=theme-color]').content = c; },
   resize() {
     const W = this.W = innerWidth, H = this.H = innerHeight, short = H < 500; this.sharp(Math.min(this.maxDpr, devicePixelRatio || 1));
-    const top = short ? 54 : 66, bot = short ? 62 : 106, pw = W - 12, ph = H - top - bot, ow = this.hw, oh = this.hh;
+    const top = (short ? 54 : 66) + (this.scene?.crown ?? 0) /* somebody has a second row up there */, bot = short ? 62 : 106, pw = W - 12, ph = H - top - bot, ow = this.hw, oh = this.hh;
     this.s = clamp(Math.min(pw, ph) / 700, .3, 1.6); this.ox = W / 2; this.oy = top + ph / 2; this.hh = ph / this.s / 2; this.hw = Math.min(pw / this.s / 2, this.hh * 1.75); this.hh = Math.min(this.hh, this.hw * 1.75);
     this.full = { x: -this.ox / this.s, y: -this.oy / this.s, w: W / this.s, h: H / this.s };
     this.stage?.resize(ow, oh, this.hw, this.hh); this.scene?.resize?.(); this.stage?.settle();
