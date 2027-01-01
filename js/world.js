@@ -18,6 +18,7 @@ import { parcels } from './home/things.js';
 import { TIERS, aim, known, least, medal, pace, smooth, swift, tier } from './mastery.js';
 import { tell } from './feats.js';
 import * as why from './why.js';
+import { along } from './company/along.js';
 
 const $ = id => document.getElementById(id);
 const WORN = ['sixes', 'tangle', 'crowds', 'pairs', 'paint', 'ripples', 'trees', 'hands', 'arrows', 'visits', 'rivers', 'disguises', 'walk', 'dot']; // who goes over whom, back to front
@@ -34,17 +35,17 @@ export const world = {
   // Can both of them hold something at once? Yes, where the Stage does all the touching. A room that listens to fingers itself says `both: true` if it remembers nothing between one touch and the next.
   get both() { const L = this.level, S = g.stage; return !!L && !!S && (L.both ?? S.both ?? !(L.down || L.move || L.up || S.on.move)); },
   enter(w, i = 0, { hello = i === 0 } = {}) { this.w = w; this.help = false; if (!w.guest && !w.company) { save.at = w.id; keep(); } $('hud').hidden = false; wear(); this.room(i, hello); },
-  leave() { tally(null); $('pace').hidden = true; why.leave(); this.i = -1; this.due = this.ringing = g.rush = false; sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; this.level = null; },
+  leave() { along.leave(); tally(null); $('pace').hidden = true; why.leave(); this.i = -1; this.due = this.ringing = g.rush = false; sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; this.level = null; },
   room(i, hello) {
     const { w } = this; g.clear(); if (i !== this.i || this.won) { this.help = false; this.came = g.t; this.tries = 0; this.last = null; } /* beginning again is not a way to forget the hand, unless it is solved already */ this.i = i; this.touches = 0; this.since = g.t; tally(null); this.won = this.ringing = g.rush = false; this.next = null; g.setPal(w.pal); sound.scale = w.scale ?? [0, 2, 4, 7, 9]; sound.root = w.root ?? 50; g.seed = i * 31 + w.id.length * 7;
     $('b-next').hidden = $('b-nope').hidden = true; g.say(''); g.stage = null; this.level = null;
-    const L = w.rooms[i](g) ?? {}; this.level = L; $('b-nope').hidden = !L.nope; $('b-hint').hidden = !L.hint; this.lock(); this.pips(); this.again = !w.guest && roomDone(w.id, i); this.told = 0; this.pace(); why.enter(w, i, { solved: roomDone(w.id, i), bell: !!L.nope }); url(w.hash ?? `#${w.id}-${i + 1}`);
+    const L = w.rooms[i](g) ?? {}; this.level = L; $('b-nope').hidden = !L.nope; $('b-hint').hidden = !L.hint; this.lock(); this.pips(); this.again = !w.guest && roomDone(w.id, i); this.told = 0; this.pace(); along.enter(w, L); why.enter(w, i, { solved: roomDone(w.id, i), bell: !!L.nope }); url(w.hash ?? `#${w.id}-${i + 1}`);
     if (hello) g.shout(w.name, { sec: 1 });
   },
   pips() { const { w, i } = this; $('pips').replaceChildren(...w.rooms.map((_, k) => { const b = document.createElement('button'), done = roomDone(w.id, k), t = tier(save, w.id, k); b.className = done ? `done ${TIERS[t] || (marksOf(save, w.id, k) === 7 ? 'full' : '')}` : ''; if (k === i) b.setAttribute('aria-current', 'step'); b.disabled = !(done || k === i || w.free || save.open || (w.may ? w.may(k) : k && roomDone(w.id, k - 1))); b.setAttribute('aria-label', `Room ${k + 1}${done ? `, ${TIERS[t] || 'solved'}` : ''}`); b.onclick = () => g.iris(0, 0, w.pal.ground, () => this.room(k)); return b; })); },
   // A room calls g.win() when it is solved. say: closing line. words: ids to catch. quiet: skip the cheering.
   win({ say, words = [], quiet = false } = {}) {
-    if (this.won) return; this.won = true; this.lock(); const more = words.filter(id => add('words', id)), { w, i } = this, last = i === w.rooms.length - 1, was = worldDone(w), T = tier(save, w.id, i), knew = known(save, w.id), had = parcels(save); finish(w.id, i); this.pace(); g.ghost(null);
+    if (this.won) return; this.won = true; along.leave(); this.lock(); const more = words.filter(id => add('words', id)), { w, i } = this, last = i === w.rooms.length - 1, was = worldDone(w), T = tier(save, w.id, i), knew = known(save, w.id), had = parcels(save); finish(w.id, i); this.pace(); g.ghost(null);
     const { n: used, par, of } = this.level.count?.() ?? { n: this.touches, par: this.par }, bits = FOUND | (this.help ? 0 : OWN) | ((w.neat ? w.neat(i) : used <= par) ? NEAT : 0) /* neat: a world may have a better idea than few touches */, fresh = mark(w.id, i, bits, w.garden ? null : used) /* nobody counts touches in the garden, so there is no best either. Not even 0, which is a number */, news = { id: w.id, room: i, bits, touches: used, // a room may count something else than touches: count: () => ({ n, par, of })
       secs: g.t - this.since, stayed: g.t - this.came, fresh, pair: together() }; this.pips(); w.won?.(marksOf(save, w.id, i)); const came = parcels(save).filter(x => !had.includes(x)); // something for the home
     if (w.guest); else if (this.help) { save.tally.streak = 0; keep(); } else if (fresh & OWN) count('streak');
@@ -75,7 +76,7 @@ export const world = {
   },
   hint() { if (this.ringing || g.layer) return; if (this.wait) return this.notyet(); const h = this.level?.hint?.(); if (h?.length) { if (!this.won) { this.help = true; this.tries = 0; this.lock(); } g.ghost(h); } else g.stage?.nodes.forEach((n, i) => { if (i < 40) g.stage.boop(n, .6); }); /* nothing to show: at least a wobble */ },
   update(dt) { if (g.layer) return; this.level?.update?.(dt); if (!this.ringing) why.update(dt); },
-  draw(ctx, t) { const { w, level: L } = this; w.backdrop ? w.backdrop(ctx, g.full, t, w.pal) : drift(ctx, g.full, t, w.pal, w.id.length); L?.under?.(ctx, t); g.stage?.draw(ctx); L?.over?.(ctx, t); },
+  draw(ctx, t) { const { w, level: L } = this; w.backdrop ? w.backdrop(ctx, g.full, t, w.pal) : drift(ctx, g.full, t, w.pal, w.id.length); L?.under?.(ctx, t); g.stage?.draw(ctx); L?.over?.(ctx, t); if (L) along.draw(ctx, t); },
   touch() { why.touched(); if (!this.won && !this.ringing) { this.touches++; this.pace(); } },
   // Whoever comes back to a room that is solved already sees how it is going: how many touches so far, and how many the best way still allows. The first time nobody is told that anybody counts.
   pace() {
@@ -87,7 +88,7 @@ export const world = {
   tried(p) { if (this.won || this.ringing) return; const l = this.last, t = performance.now(); this.last = { p, t }; /* real time: the game's own clock is slow where the machine is */ if (p && l?.p && t - l.t < 1e3 && dist(p, l.p) < 40) return; this.tries++; this.lock(); },
   // Was that touch an attempt at something? A finger on bare ground is not, unless bare ground does something here, or the room looks after its own touching and nobody can tell.
   meant() { const S = g.stage, L = this.level ?? {}; if (!S || L.down || L.move || L.up || S.on.move) return true; const P = S.press; return !S.locked && !!P && !!(P.n || P.e || S.opts.cut || S.on.tapEmpty); },
-  down(p) { this.touch(); const own = this.level?.down?.(p) === true; if (!own) g.stage?.down(p); if (own || this.meant()) this.tried(p); }, move(p) { if (this.level?.move?.(p) !== true) g.stage?.move(p); },
+  down(p) { this.touch(); along.touch(p); const own = this.level?.down?.(p) === true; if (!own) g.stage?.down(p); if (own || this.meant()) this.tried(p); }, move(p) { if (this.level?.move?.(p) !== true) g.stage?.move(p); },
   // lost: the finger was taken away, not lifted. A room that holds something itself, outside of the Stage, puts it back in `lost`, and nothing has happened.
   up(p, lost) { const L = this.level; if ((lost && L?.lost ? L.lost(p) : L?.up?.(p)) !== true) g.stage?.up(p); },
   key(k) { if (k === 'Escape' && !(g.stage?.carry || g.stage?.sel || g.stage?.cursor)) { this.home(); return true; } if (k === 'Enter' && this.next && !g.stage?.cursor) { this.next(); return true; } if (k === 'n' && !$('b-nope').hidden) { this.nope(); return true; } if (k === 'Enter' || k === ' ') { this.touch(); const n = g.stage?.cursor; this.tried({ x: n?.x ?? 0, y: n?.y ?? 0 }); } return this.level?.key?.(k) || this.grow(k) || g.stage?.key(k); },

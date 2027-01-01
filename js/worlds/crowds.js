@@ -204,7 +204,7 @@ function dark(g) {
     if (asked.length === 3) g.say('strangers are ordinary. but the friends they name...'); if (!st.matches) g.after(1, () => { st.asking = false; N.forEach(x => { x.mood = 'calm'; }); g.say('out of matches. who gets the four coffees?'); }); };
   st.tray = (c, x, y, t) => { for (let i = 0; i < MATCHES; i++) { const X = (g.tall ? -MATCHES / 2 * 30 + 15 : x - 6) + i * (g.tall ? 30 : 17), on = i < st.matches; c.strokeStyle = on ? '#e8c48a' : '#463a6b'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(X, y + 20); c.lineTo(X + (on ? 0 : 5), y - 12); c.stroke(); if (on) { c.fillStyle = FIRE; c.beginPath(); c.ellipse(X, y - 15, 6, 8, 0, 0, TAU); c.fill(); } } };
   st.onFail = (k, t) => [`${k} asleep. give coffee to those who were named most.`, `${k} asleep. named twice means popular.`][t % 2 ? 0 : 1]; st.onWin = k => { g.win({ say: 'you never saw the town. you only asked for friends.' }); };
-  return {
+  return { trick: false, // nobody can see who knows whom. that is the trouble
     ...st.hands, resize: () => { st.H.refit(st.light < 1); if (st.light < 1) scatter(false); }, update(dt) { if (flare) { flare.t += dt; if (flare.t > 1.4) flare = null; } },
     under(c, t) { if (flare) { const k = ease.out(clamp(flare.t * 4)) * (1 - ease.in(clamp(flare.t / 1.4))); c.fillStyle = '#3d2c33'; c.fill(blob(flare.m.x, flare.m.y, 120 * k + .1, { seed: 4, n: 26 })); } },
     over(c, t) { // whoever has been named glows with little flames, one per naming
