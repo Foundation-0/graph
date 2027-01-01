@@ -33,7 +33,7 @@ export const world = {
   get hands() { return this.level?.hands ?? true; }, // with two people here, the arrow keys are somebody's hand (js/two.js), unless the room wants the keys for itself
   // Can both of them hold something at once? Yes, where the Stage does all the touching. A room that listens to fingers itself says `both: true` if it remembers nothing between one touch and the next.
   get both() { const L = this.level, S = g.stage; return !!L && !!S && (L.both ?? S.both ?? !(L.down || L.move || L.up || S.on.move)); },
-  enter(w, i = 0, { hello = i === 0 } = {}) { this.w = w; this.help = false; if (!w.guest) { save.at = w.id; keep(); } $('hud').hidden = false; wear(); this.room(i, hello); },
+  enter(w, i = 0, { hello = i === 0 } = {}) { this.w = w; this.help = false; if (!w.guest && !w.company) { save.at = w.id; keep(); } $('hud').hidden = false; wear(); this.room(i, hello); },
   leave() { tally(null); $('pace').hidden = true; why.leave(); this.i = -1; this.due = this.ringing = g.rush = false; sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; this.level = null; },
   room(i, hello) {
     const { w } = this; g.clear(); if (i !== this.i || this.won) { this.help = false; this.came = g.t; this.tries = 0; this.last = null; } /* beginning again is not a way to forget the hand, unless it is solved already */ this.i = i; this.touches = 0; this.since = g.t; tally(null); this.won = this.ringing = g.rush = false; this.next = null; g.setPal(w.pal); sound.scale = w.scale ?? [0, 2, 4, 7, 9]; sound.root = w.root ?? 50; g.seed = i * 31 + w.id.length * 7;
@@ -48,7 +48,7 @@ export const world = {
     const { n: used, par, of } = this.level.count?.() ?? { n: this.touches, par: this.par }, bits = FOUND | (this.help ? 0 : OWN) | ((w.neat ? w.neat(i) : used <= par) ? NEAT : 0) /* neat: a world may have a better idea than few touches */, fresh = mark(w.id, i, bits, w.garden ? null : used) /* nobody counts touches in the garden, so there is no best either. Not even 0, which is a number */, news = { id: w.id, room: i, bits, touches: used, // a room may count something else than touches: count: () => ({ n, par, of })
       secs: g.t - this.since, stayed: g.t - this.came, fresh, pair: together() }; this.pips(); w.won?.(marksOf(save, w.id, i)); const came = parcels(save).filter(x => !had.includes(x)); // something for the home
     if (w.guest); else if (this.help) { save.tally.streak = 0; keep(); } else if (fresh & OWN) count('streak');
-    if (!was && worldDone(w)) { this.due = true; if (w.pet) { save.look.pet = w.id; keep(); } } // a present is due: also to those who press again first
+    if (!was && worldDone(w)) { this.due = true; if (w.pet && !w.company) { save.look.pet = w.id; keep(); } } // a present is due: also to those who press again first
     g.after(quiet ? .4 : 1, () => !g.layer && this.next && (!w.home || w.drops) && tally({ bits, fresh, touches: used, par, of, best: least(save, w, i), tier: w.guest ? 0 : pace(w.id, i, used), was: T, aim: aim(w.id, i, pace(w.id, i, used)), known: !knew && known(save, w.id) && w.name, third: w.garden && ['you asked', 'now ask'], came })); if (!w.guest) tell('win', news); if (more.length) tell('word', { ids: more }); if (!was && worldDone(w)) tell('world', { id: w.id }); // at once: whoever hurries on must not lose it. The sticker itself waits for a quiet moment
     if (say) g.say(say); why.solved(); $('b-nope').hidden = true; if (!quiet) { sound.win(); g.stage?.cheer(); g.party(); }
     this.next = () => {
@@ -143,7 +143,7 @@ export function reveal(w, x, done, { from = { x: 0, y: 0 } } = {}) { // w needs 
 // The end of a world: the hero grows something new.
 function present(w, done) {
   g.iris(0, 0, w.pal.ground, () => {
-    g.jobs.clear(); g.ghost(null); const old = outfit(x => x !== w && worldDone(x), w.id), all = outfit(x => x === w || worldDone(x), w.id), born = g.t; let on = false, over = false; $('hud').hidden = true; g.say(w.pet ? 'something followed you.' : 'a present.');
+    g.jobs.clear(); g.ghost(null); const old = outfit(x => x !== w && worldDone(x), w.id), all = outfit(x => x === w || worldDone(x), w.id), born = g.t; let on = false, over = false; $('hud').hidden = true; g.say(w.thanks ?? (w.pet ? 'something followed you.' : 'a present.'));
     const end = () => { if (over || g.t - born < 1.6) return; over = true; $('b-next').hidden = true; done(); };
     g.after(1.1, () => { on = true; sound.win(); g.sparks(0, 0, 40); }); g.after(2, () => { $('b-next').hidden = false; world.next = end; });
     g.layer = {

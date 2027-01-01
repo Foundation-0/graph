@@ -7,6 +7,7 @@ import { hero, critter } from '../critter.js';
 import { INK, PAPER, blob, boil, eye, print, rope, smooth, squiggle, text } from '../ink.js';
 import { TAU, clamp, dist, ease, hash, lerp } from '../util.js';
 import { save, keep, url } from '../save.js';
+import { meet, petted, stands } from '../company/meet.js';
 import { sound } from '../sound.js';
 import { wear } from '../world.js';
 import { tell } from '../feats.js';
@@ -146,7 +147,7 @@ export const garden = {
   me(ctx, t) {
     if (!this.at) return; const T = TRAIL[save.look.trail]; if (T) for (const e of this.prints) { ctx.save(); T(ctx, e.x, e.y, this.R * .28, { k: e.k, age: (g.t - e.t) / 9, t, dir: e.dir, dark: e.y > this.G + this.R }); ctx.restore(); }
     const r = this.R * .36, y = this.y - r * 1.5 - (this.leg?.leap ? Math.sin(this.leg.f * Math.PI) * this.R * 1.6 : 0), q = this.squash > 0 ? Math.sin(this.squash * 26) * this.squash * .2 : 0; hero(ctx, this.x, y, r, t, { walking: !!this.leg, step: this.step, face: this.face ?? 1, mood: this.leg ? 'happy' : this.still > 40 ? 'sleep' : 'calm', look: g.pointer ? this.pick(g.pointer) : null, gifts: g.gifts, squash: q });
-    if (g.gifts.pet) { const R = this.R * .27, e = this.prints[Math.max(0, this.prints.length - 3)], p = this.leg && e ? { x: e.x, y: e.y - R - Math.abs(Math.sin(this.step)) * R * .4 } : { x: this.x + r * 2.5, y: this.y - R * .9 }; ctx.save(); ctx.translate(p.x, p.y); try { g.gifts.pet(ctx, R, t, { face: this.leg ? this.face ?? 1 : -1, mood: 'calm', walking: !!this.leg }); } catch { /* shy */ } ctx.restore(); }
+    if (g.gifts.pet) { const R = this.R * .27, e = this.prints[Math.max(0, this.prints.length - 3)], p = this.leg && e ? { x: e.x, y: e.y - R - Math.abs(Math.sin(this.step)) * R * .4 } : { x: this.x + r * 2.5, y: this.y - R * .9 }; { const s = this.put(p); stands(s.x, s.y, R * this.cam.k); } ctx.save(); ctx.translate(p.x, p.y); try { g.gifts.pet(ctx, R, t, { face: this.leg ? this.face ?? 1 : -1, mood: 'calm', walking: !!this.leg }); } catch { /* shy */ } ctx.restore(); }
   },
   // ── hands
   down(p) {
@@ -154,7 +155,7 @@ export const garden = {
   },
   up(p, lost) { const H = this.held, was = this.pan; this.held = null; this.pan = false; if (H && !was && !lost) this.touch(H.p, H.cam); },
   touch(p, cam = this.cam) { // cam: what was under the finger when it landed. The garden may have moved on since
-    if (this.tale) { const id = this.tale.top; this.tale = null; return this.lean(kind(this.at) === 'seed' ? this.at : id); } /* heard it before */ const q = this.pick(p, cam); if (!this.leg && dist(q, { x: this.x, y: this.y - this.R * .5 }) < this.R * .5) return this.poke();
+    if (this.tale) { const id = this.tale.top; this.tale = null; return this.lean(kind(this.at) === 'seed' ? this.at : id); } /* heard it before */ const q = this.pick(p, cam); if (!this.leg && petted(p)) return void meet(); if (!this.leg && dist(q, { x: this.x, y: this.y - this.R * .5 }) < this.R * .5) return this.poke();
     const id = this.hit(p, cam); if (id) { this.cur = id; if (this.near && this.near !== id) { const e = offered(this.near).find(e => e.to === id); if (e) return this.ask(e); } return this.visit(id); } this.away(); g.say('');
   },
   move(p) { if (this.slide < 1) return; const H = this.held; if (H && (this.pan || Math.abs(p.x - H.p.x) > 24) && this.wide.w > g.full.w) { if (!this.pan) { this.pan = true; g.ghost(null); this.away(); this.goal = null; this.cam = { ...this.whole(H.cam.x) }; } this.cam.x = this.whole(H.cam.x - (p.x - H.p.x)).x; return; } const id = this.hit(p); if (id !== this.hov) { this.hov = id; if (id && known(id)) sound.note(this.N[id].seed, .08, 0, .3); } $('c').style.cursor = id && known(id) ? 'pointer' : ''; },

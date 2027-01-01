@@ -83,6 +83,18 @@ number, a rug from one thread, a lantern with six corners in which there is alwa
 The **pointing hand** shows a next move, but not at once. It waits for three tries of your own, and after every time it has
 helped, for three more. The three dots under it fill up as you try.
 
+**Whoever comes along can play, too.** Out of the bottle comes somebody who walks with the dot, and each of them lives by one piece of
+mathematics. Touch them, on the map, in the garden, at home, and there are three rooms in which that habit is the whole game.
+Nobody asks any questions there. To get anywhere one has to find out how they think. Afterwards one is back where one was.
+
+| who | what they always do | what you find out with them |
+|---|---|---|
+| the duckling | takes the shortest way to you | where to stand so that it passes what you want it to pass · what happens to a way when a shortcut goes · why you can never shake it off |
+| the long friend | lies on a path and never on itself | one line less than dots, however long it gets · why five can not bite their own tail on a board of squares, and six can · which trees are named after it |
+| the mouse | runs wherever it likes, every line once, until it is stuck | nobody knows its way, but you can know where it stops · how to make it always come home · how small rings are sewn into one long walk |
+
+The others say hello for now.
+
 There is also a **page of the day**: one small puzzle, the same one for everybody, new at midnight. The hard part is
 knowing when to stop, so you ring the bell when you think nobody can do better.
 
@@ -136,6 +148,9 @@ To look without playing everything first: press the key on the map (*every door 
 | `js/score.js`, `stickers.js`, `looks.js` | what counts, what can be earned, what can be worn: plain lists, no drawing |
 | `js/pens.js` | what lines and dots are drawn with: crayon, thread, vines, chains... |
 | `js/feats.js`, `wardrobe.js`, `closet.js`, `pets.js`, `album-art.js`, `album.js` | news that travels to the stickers, the pictures, and the book they are kept in |
+| `js/company/index.js`, `meet.js` | who can be played with, and what happens when somebody touches them |
+| `js/company/maths.js`, `field.js`, `worm.js` | their habits without any drawing, and how they move over a graph |
+| `js/company/<id>.js` | three rooms for each |
 | `js/luggage.js`, `suitcase.js` | the memory, packed for a journey: how it is folded and laid on top of another one, and the page where that is done |
 | `js/made.js`, `handover.js` | the shelf of one's own levels, the sheet where a drawing becomes one, and how links and files leave the page |
 | `js/worlds/levels.js`, `level-rooms.js` | what a level is and whether it can be done (no drawing), and the six rooms they are played in |

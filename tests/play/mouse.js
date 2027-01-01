@@ -1,0 +1,11 @@
+import { playWorld } from './lib.js';
+const wide = p => p.page.viewportSize().width, shot = (p, r, n) => p.shot(`mouse-${r}-${wide(p)}-${n}`), says = (p, re) => p.until(s => new RegExp(s).test(document.getElementById('say').textContent), re), still = p => p.until(() => !dot.world.level.M.busy && !dot.g.stage.locked);
+const at = () => { const [h] = dot.world.level.hint(); return { x: h.from.x, y: h.from.y }; };
+await playWorld('mouse', {
+  async 1(p) { // wrong twice, always at the same end; then right, three times
+    for (const re of ['it stopped here. no line', 'stopped here again']) { await still(p); const said = says(p, re); await p.tap((_, S) => S.nodes[2]); await said; if (await p.eval(() => dot.world.level.M.at.i) !== 5) throw Error('it should have stopped at 5'); } await shot(p, 1, 'wrong');
+    for (let k = 0; k < 3; k++) { await p.until(k => dot.world.level.st.k === k && !dot.g.stage.locked && dot.world.level.hint().length, k); const on = k < 2 ? p.until(k => dot.world.level.st.k === k, k + 1) : null; await p.tap(at); await p.wait(500); await shot(p, 1, `net${k}`); await on; }
+  },
+  async 2(p) { await p.tap((_, S) => S.nodes[0]); await says(p, 'stuck'); await shot(p, 2, 'stuck'); for (let k = 0; k < 2; k++) { await still(p); await p.drag(() => dot.world.level.hint()[0].from, () => dot.world.level.hint()[0].to); await p.wait(200); } await shot(p, 2, 'lines'); const left = await p.eval(() => { const d = new Map(); for (const e of dot.g.stage.edges) for (const n of [e.a, e.b]) d.set(n, (d.get(n) ?? 0) + 1); return [...d.values()].filter(x => x % 2).length; }); if (left) throw Error(`${left} dots are still odd`); await p.tap((_, S) => S.nodes[0]); },
+  async 3(p) { let said = says(p, 'still in its hole'); await p.tap((_, S) => S.nodes[5]); await said; for (let k = 0; k < 12 && !await p.eval(() => dot.world.level.st.tour || dot.world.won); k++) { await still(p).catch(() => {}); if (await p.eval(() => dot.world.level.st.tour || !dot.world.level.hint().length)) break; const n = await p.eval(() => dot.world.level.st.rings); await p.tap(at); await p.until(n => dot.world.level.st.rings > n, n); await p.until(() => !dot.world.level.M.busy || dot.world.level.st.tour); await p.wait(150); await shot(p, 3, `ring${k}`); } },
+});
