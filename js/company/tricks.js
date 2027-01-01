@@ -18,7 +18,7 @@ export const TRICKS = {
   duckling: {
     see({ N, E }, from) { const k = new Map(); if (!N.includes(from)) return { k }; k.set(from, 0); for (const [n, d] of k) for (const e of E) for (const [x, y] of [[e.a, e.b], [e.b, e.a]]) if (x === n && !k.has(y) && !(e.arrow && x === e.b)) k.set(y, d + 1); return { from, k, lost: N.length - k.size }; },
     say: ({ from, lost }) => !from ? 'touch a dot, and it counts the steps from there.' : lost ? 'steps from here. where there is no number, no way leads.' : 'so many steps it is from here to every dot.',
-    draw(c, { k }, { age }) { for (const [n, d] of k) { const q = pop(age, d * 2); if (q <= 0) continue; const r = clamp(n.r * .52, 13, 19) * q, x = n.x + n.r * .78, y = n.y - n.r * .78 - (n.hop ?? 0); print(c, blob(x, y, r, { seed: d + 2, n: 12 }), { fill: d ? '#ffd400' : '#fffdf6', lw: 3, off: 0 }); text(c, `${d}`, x, y + r * .06, r * 1.25, { fill: INK, lw: 0 }); } },
+    draw(c, { k }, { age }) { for (const [n, d] of k) { const q = pop(age, d * 2); if (q <= 0) continue; const r = clamp(n.r * .52, 13, 19) * q, x = n.x + n.r * .78, y = n.y - n.r * .78 - (n.hop ?? 0); print(c, blob(x, y, r, { seed: d + 2, n: 12 }), { fill: d ? '#ffd400' : '#fffdf6', lw: 3, off: 0 }); text(c, `${d}`, x, y + r * .06, r * 1.25); } },
   },
   // Where a way has no choice: it ends where there is one line, and passes where there are two
   caterpillar: {
@@ -51,7 +51,7 @@ export const TRICKS = {
   octopus: {
     see({ N, E }) { return { d: new Map(N.map(n => [n, ends(E, n)])), lines: E.length }; },
     say: ({ lines }) => lines ? `${lines} ${lines === 1 ? 'line' : 'lines'}, ${lines * 2} hands. always twice as many.` : 'nobody holds a hand yet.',
-    draw(c, { d }, { age }) { let i = 0; for (const [n, k] of d) { const q = pop(age, i++ * .6); if (q <= 0) continue; const r = clamp(n.r * .52, 13, 19) * q, x = n.x - n.r * .78, y = n.y - n.r * .78 - (n.hop ?? 0); print(c, blob(x, y, r, { seed: k + 2, n: 12 }), { fill: '#c9b6ff', lw: 3, off: 0 }); text(c, `${k}`, x, y + r * .06, r * 1.25, { fill: INK, lw: 0 }); } },
+    draw(c, { d }, { age }) { let i = 0; for (const [n, k] of d) { const q = pop(age, i++ * .6); if (q <= 0) continue; const r = clamp(n.r * .52, 13, 19) * q, x = n.x - n.r * .78, y = n.y - n.r * .78 - (n.hop ?? 0); print(c, blob(x, y, r, { seed: k + 2, n: 12 }), { fill: '#c9b6ff', lw: 3, off: 0 }); text(c, `${k}`, x, y + r * .06, r * 1.25); } },
   },
   // Who is not joined to the dot one stands on or touched last. It only goes where no line is
   ghost: {
@@ -72,7 +72,7 @@ export const TRICKS = {
       for (let i = 0; i < W.length; i++) for (let j = i + 1; j < W.length; j++) { const p = W[i], q = W[j], end = [p.a, p.b].some(v => v === q.a || v === q.b); for (let u = 1; u < p.pts.length; u++) for (let v = 1; v < q.pts.length; v++) { const x = cross(p.pts[u - 1], p.pts[u], q.pts[v - 1], q.pts[v]); if (x && !(end && [N[p.a], N[p.b]].some(n => dist(n, x) < 3))) X.push({ x: x.x, y: x.y }); } } return { X, F: X.length ? [] : boxes(N.length, W), lines: E.length, dots: N.length, parts: components({ n: N.length, edges: W.map(w => [w.a, w.b]) }).count };
     },
     say: ({ X, F, lines, dots, parts }) => X.length ? `${X.length === 1 ? 'one crossing' : `${many(X.length)} crossings`}. a box needs whole walls.` : F.length ? `${many(F.length)} ${F.length === 1 ? 'box' : 'boxes'}: ${lines} lines minus ${dots} dots plus ${parts}.` : lines ? 'no box anywhere. nothing is closed.' : 'no lines, no boxes.',
-    draw(c, { X, F }, { age }) { X.slice(0, 40).forEach((p, i) => { const q = pop(age, i * .5) * 8; if (q <= 0) return; for (const [w, col] of [[8, INK], [4, '#ffd400']]) { c.lineCap = 'round'; c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(p.x - q, p.y - q); c.lineTo(p.x + q, p.y + q); c.moveTo(p.x + q, p.y - q); c.lineTo(p.x - q, p.y + q); c.stroke(); } }); F.forEach((f, i) => { const q = pop(age, i), m = roomy(f.pts), r = clamp(m.r * .62, 9, 19) * q; if (q <= 0) return; print(c, blob(m.x, m.y, r, { seed: i + 2, n: 12 }), { fill: '#ffc0cc', lw: 3, off: 0 }); text(c, `${f.lines.length}`, m.x, m.y + r * .06, r * 1.25, { fill: INK, lw: 0 }); }); },
+    draw(c, { X, F }, { age }) { X.slice(0, 40).forEach((p, i) => { const q = pop(age, i * .5) * 8; if (q <= 0) return; for (const [w, col] of [[8, INK], [4, '#ffd400']]) { c.lineCap = 'round'; c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(p.x - q, p.y - q); c.lineTo(p.x + q, p.y + q); c.moveTo(p.x + q, p.y - q); c.lineTo(p.x - q, p.y + q); c.stroke(); } }); F.forEach((f, i) => { const q = pop(age, i), m = roomy(f.pts), r = clamp(m.r * .62, 9, 19) * q; if (q <= 0) return; print(c, blob(m.x, m.y, r, { seed: i + 2, n: 12 }), { fill: '#ffc0cc', lw: 3, off: 0 }); text(c, `${f.lines.length}`, m.x, m.y + r * .06, r * 1.25); }); },
   },
 };
 // Is there anything to look at? Where lines can be drawn there will be

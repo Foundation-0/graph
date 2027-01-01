@@ -30,7 +30,7 @@ export const BOOKS = { __proto__: null, // looked up by names out of a save, whi
   mouse: { ask: 'how many odd dots can there be?', pages: span(0, 8).map(n => ({ id: `o${n}`, n, what: `${n ? 'exactly ' : ''}${s(n, 'odd dot')}${n ? '' : ' at all'}.`, ...n % 2 ? TWOS : { eg: n ? n === 2 ? path(2) : star(n - 1) : round(3) } })) },
   bee: { ask: 'how long is the shortest round from a dot?', pages: [
     ...numbers(3, 8, 'r', k => `a dot whose shortest round has ${many(k)} lines.`, k => round(k)),
-    { id: 'none', what: 'a dot with two lines, and no round goes through it.', so: 'who leaves by one line never comes back by another.', eg: { ...path(3), from: 1 } },
+    { id: 'none', what: 'a dot with two lines or more, and no round goes through it.', so: 'who leaves by one line never comes back by another.', eg: { ...path(3), from: 1 } },
     { id: 'leaf', what: 'a round that goes through a leaf.', why: ['it comes in by the only line there is.', 'to get out again it would need another one.'], demo: { ...tail(4), from: 4 } },
     { id: 'pair', what: 'two rounds that share a line, and no third round anywhere.', why: ['fly along the first one, and leave out what they share.', 'then back along the other one. that is the third.'], demo: { n: 6, from: 0, pos: [[-.8, -.5], [0, -.5], [0, .5], [-.8, .5], [.8, -.5], [.8, .5]], edges: [[0, 1], [1, 2], [2, 3], [3, 0], [1, 4], [4, 5], [5, 2]] } }] },
   dog: { ask: 'how many sticks are to spare?', pages: [
@@ -62,6 +62,7 @@ export const page = (id, p) => BOOKS[id].pages.find(x => x.id === p);
 
 // ── which pages fit what is there. v: what the animal sees, N and E: the dots and lines one can see, G: the same as {n, edges}. plain: no arrows, no loops, nothing double
 const near = (E, v) => E.filter(e => e.a !== e.b).map(e => [v.k.get(e.a), v.k.get(e.b)]);
+// A page nobody can draw has its rule here as well (three, with its way through every dot): that is how tests/books.test.js can look for it in every small net and find none.
 const FITS = {
   duckling: ({ v, E, arrows }) => !v.from ? [] : [`f${Math.max(...v.k.values())}`, v.lost && E.length && 'lost', ...arrows ? [] : near(E, v).map(([a, b]) => a !== undefined && (a === b ? 'same' : Math.abs(a - b) > 1 && 'skip'))],
   caterpillar: ({ v, G, plain }) => !v.lines ? [] : [`l${v.tips.length}`, plain && isTree(G) && (v.tips.length === 2 && G.n > 2 ? 'way' : v.tips.length === 1 && 'tree'), plain && v.tips.length === 3 && G.n < 11 && hamilton(G, { limit: 4000 }) && 'three'],
