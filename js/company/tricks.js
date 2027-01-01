@@ -1,15 +1,15 @@
 // What somebody who comes along can show in any other room. It is always what that animal lives by, never what to do next: whoever wants the steps has to take the duckling along.
 // see(net, from): what there is to be seen right now, without any drawing. It is looked at anew for every picture, so it follows every line that is drawn or cut.
 import { INK, blob, print, rope, text } from '../ink.js';
-import { clamp, dist } from '../util.js';
+import { clamp, cross, dist } from '../util.js';
 import { PETS } from '../pets.js';
-import { components } from '../graph.js';
-import { spare } from './maths.js';
+import { components, cutDots } from '../graph.js';
+import { boxes, roomy, spare } from './maths.js';
 import { NUMBER } from './field.js';
 import { leaf } from './worm.js';
 
 // The dots and lines one can see. A ghost is no dot, a pot of paint is none either, and a hidden line is a secret of the room
-export const net = S => ({ N: S.nodes.filter(n => !n.ghost && n.pot === undefined), E: S.edges.filter(e => !e.hidden && !e.a.ghost && !e.b.ghost) });
+export const net = S => ({ N: S.nodes.filter(n => !n.ghost && n.pot === undefined), E: S.edges.filter(e => !e.hidden && !e.a.ghost && !e.b.ghost), S });
 const ends = (E, n) => E.reduce((s, e) => s + (e.a === n) + (e.b === n), 0);
 const pop = (age, k) => { const q = clamp((age - k * .09) * 4); return q * (1 + Math.sin(q * Math.PI) * .25); }, many = k => NUMBER[k] ?? k;
 
@@ -52,6 +52,27 @@ export const TRICKS = {
     see({ N, E }) { return { d: new Map(N.map(n => [n, ends(E, n)])), lines: E.length }; },
     say: ({ lines }) => lines ? `${lines} ${lines === 1 ? 'line' : 'lines'}, ${lines * 2} hands. always twice as many.` : 'nobody holds a hand yet.',
     draw(c, { d }, { age }) { let i = 0; for (const [n, k] of d) { const q = pop(age, i++ * .6); if (q <= 0) continue; const r = clamp(n.r * .52, 13, 19) * q, x = n.x - n.r * .78, y = n.y - n.r * .78 - (n.hop ?? 0); print(c, blob(x, y, r, { seed: k + 2, n: 12 }), { fill: '#c9b6ff', lw: 3, off: 0 }); text(c, `${k}`, x, y + r * .06, r * 1.25, { fill: INK, lw: 0 }); } },
+  },
+  // Who is not joined to the dot one stands on or touched last. It only goes where no line is
+  ghost: {
+    see({ N, E }, from) { return N.includes(from) ? { from, far: N.filter(n => n !== from && !E.some(e => e.a === from && e.b === n || e.b === from && e.a === n)) } : { far: [] }; },
+    say: ({ from, far }) => !from ? 'touch a dot, and it shows who is not joined to it.' : far.length ? far.length === 1 ? 'one line is missing here. that is its only way.' : `${many(far.length)} lines are missing here. those are its ways.` : 'joined to everybody here. it is stuck.',
+    draw(c, { from, far }, { age, t }) { far.forEach((n, i) => { const q = clamp(age * 3 - i * .12), d = dist(from, n), A = from.r * 1.2 / d, B = 1 - n.r * 1.2 / d; if (q <= 0 || B <= A) return; const at = f => ({ x: from.x + (n.x - from.x) * f, y: from.y + (n.y - from.y) * f }), P = [at(A), at(A + (B - A) * q)]; for (const [w, col] of [[9, INK], [5, '#eef4ff']]) rope(c, P, { color: col, w, edge: 0, dash: [1, 15] }); }); if (far.length) { const k = Math.floor(t * .5) % far.length, f = t * .5 % 1, n = far[k]; c.save(); c.globalAlpha = .9 * Math.min(1, 5 * f, 5 - 5 * f); c.translate(from.x + (n.x - from.x) * f, from.y + (n.y - from.y) * f - 12); PETS.ghost(c, 14, t, { face: n.x >= from.x ? 1 : -1 }); c.restore(); } },
+  },
+  // Who holds the others together: without a red one there are more pieces than before
+  dino: {
+    see({ N, E }) { const ix = new Map(N.map((n, i) => [n, i])); return { cut: cutDots({ n: N.length, edges: E.map(e => [ix.get(e.a), ix.get(e.b)]) }).map(i => N[i]), lines: E.length }; },
+    say: ({ cut, lines }) => !lines ? 'nothing hangs together here yet.' : cut.length ? `better not on ${cut.length === 1 ? 'the red one. it holds' : 'a red one. they hold'} the others together.` : 'whichever dot it steps on, the others still hang together.',
+    draw(c, { cut }, { age, t }) { cut.forEach((n, i) => { const q = pop(age, i), r = n.r * 1.1 * q, y = n.y - (n.hop ?? 0); if (q <= 0) return; const P = blob(n.x, y, r + 7, { seed: i + 5, n: 18 }); c.lineWidth = 11; c.strokeStyle = INK; c.stroke(P); c.lineWidth = 5.5; c.strokeStyle = '#ff5136'; c.stroke(P); const R = new Path2D(); for (let k = 0; k < 3; k++) { const a = i + k * 2.1, at = (f, b) => `${n.x + Math.cos(a + b) * (r + f)} ${y + Math.sin(a + b) * (r + f)}`; R.addPath(new Path2D(`M${at(9, 0)}L${at(16, .12)}L${at(21, -.06)}L${at(28, .07)}`)); } c.lineJoin = c.lineCap = 'round'; c.lineWidth = 4; c.strokeStyle = INK; c.stroke(R); }); },
+  },
+  // How many boxes there are, and how many walls each of them has. Where lines cross there are no whole walls, and so no boxes
+  kitten: {
+    see({ N, E, S }) {
+      const ix = new Map(N.map((n, i) => [n, i])), W = E.map(e => { const P = S ? S.pts(e) : [e.a, e.b]; return { a: ix.get(e.a), b: ix.get(e.b), pts: e.a === e.b ? P : e.curve || e.both ? [0, 3, 6, 9, 12].map(i => P[i] ?? P.at(-1)) : [e.a, e.b] }; }), X = [];
+      for (let i = 0; i < W.length; i++) for (let j = i + 1; j < W.length; j++) { const p = W[i], q = W[j], end = [p.a, p.b].some(v => v === q.a || v === q.b); for (let u = 1; u < p.pts.length; u++) for (let v = 1; v < q.pts.length; v++) { const x = cross(p.pts[u - 1], p.pts[u], q.pts[v - 1], q.pts[v]); if (x && !(end && [N[p.a], N[p.b]].some(n => dist(n, x) < 3))) X.push({ x: x.x, y: x.y }); } } return { X, F: X.length ? [] : boxes(N.length, W), lines: E.length, dots: N.length, parts: components({ n: N.length, edges: W.map(w => [w.a, w.b]) }).count };
+    },
+    say: ({ X, F, lines, dots, parts }) => X.length ? `${X.length === 1 ? 'one crossing' : `${many(X.length)} crossings`}. a box needs whole walls.` : F.length ? `${many(F.length)} ${F.length === 1 ? 'box' : 'boxes'}: ${lines} lines minus ${dots} dots plus ${parts}.` : lines ? 'no box anywhere. nothing is closed.' : 'no lines, no boxes.',
+    draw(c, { X, F }, { age }) { X.slice(0, 40).forEach((p, i) => { const q = pop(age, i * .5) * 8; if (q <= 0) return; for (const [w, col] of [[8, INK], [4, '#ffd400']]) { c.lineCap = 'round'; c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(p.x - q, p.y - q); c.lineTo(p.x + q, p.y + q); c.moveTo(p.x + q, p.y - q); c.lineTo(p.x - q, p.y + q); c.stroke(); } }); F.forEach((f, i) => { const q = pop(age, i), m = roomy(f.pts), r = clamp(m.r * .62, 9, 19) * q; if (q <= 0) return; print(c, blob(m.x, m.y, r, { seed: i + 2, n: 12 }), { fill: '#ffc0cc', lw: 3, off: 0 }); text(c, `${f.lines.length}`, m.x, m.y + r * .06, r * 1.25, { fill: INK, lw: 0 }); }); },
   },
 };
 // Is there anything to look at? Where lines can be drawn there will be

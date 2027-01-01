@@ -1,7 +1,7 @@
 // What the small ones live by. Each has one habit, and the habit is a piece of mathematics. A net is {n, edges}, as in js/graph.js.
 // No DOM in here, so that tests can import it.
 import { adj, bfs, components } from '../graph.js';
-import { cross } from '../util.js';
+import { cross, toSegment } from '../util.js';
 
 // ── the duckling: always a shortest way. If several are equally short, the one with the most to eat.
 // Returns the dots from a to b, or null if there is no way at all.
@@ -82,3 +82,19 @@ export const held = (G, L) => { const n = Array(G.n).fill(0); for (const v of L)
 export function* choose(n, k, from = 0) { if (!k) return void (yield []); for (let i = from; i <= n - k; i++) for (const r of choose(n, k - 1, i + 1)) yield [i, ...r]; }
 // As few of them as possible so that everybody is held (once: and nobody twice). Every such choice; none if it cannot be.
 export function grips(G, once = false) { for (let k = 1; k <= G.n; k++) { const L = [...choose(G.n, k)].filter(s => held(G, s).every(x => once ? x === 1 : x > 0)); if (L.length) return L; } return []; }
+
+// ── the kitten: boxes.
+const shoelace = P => P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p.x * q.y - q.x * p.y; }, 0) / 2;
+// The boxes of a drawing in which no lines cross, without the outside. W: lines as {a, b, pts}, pts on the way from a to b. Keep a hand on the wall, and every wall is passed once from each side.
+export function boxes(n, W) {
+  const out = Array.from({ length: n }, () => []), to = (p, q) => Math.atan2(q.y - p.y, q.x - p.x), seen = new Set(), F = []; W.forEach(({ a, b, pts: P }, i) => { out[a].push({ i, d: 0, t: to(P[0], P[1]) }); out[b].push({ i, d: 1, t: to(P.at(-1), P.at(-2)) }); }); for (const L of out) L.sort((p, q) => p.t - q.t);
+  W.forEach((_, s) => { for (const side of [0, 1]) { let i = s, d = side; const lines = [], dots = [], pts = []; while (!seen.has(i * 2 + d)) { seen.add(i * 2 + d); const w = W[i]; lines.push(i); dots.push(d ? w.b : w.a); pts.push(...(d ? [...w.pts].reverse() : w.pts).slice(0, -1)); const L = out[d ? w.a : w.b], k = L.findIndex(h => h.i === i && h.d === 1 - d); ({ i, d } = L[(k + L.length - 1) % L.length]); } if (lines.length && shoelace(pts) > 1) F.push({ lines, dots, pts }); } });
+  return F;
+}
+export const within = (p, P) => P.reduce((on, a, i) => { const b = P[(i + 1) % P.length]; return (a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x ? !on : on; }, false);
+// Where there is most room in a box, and how much: {x, y, r}
+export function roomy(P) { const X = P.map(p => p.x), Y = P.map(p => p.y), x = Math.min(...X), y = Math.min(...Y), w = Math.max(...X) - x, h = Math.max(...Y) - y; let top = { x: x + w / 2, y: y + h / 2, r: 0 }; for (let i = 1; i < 16; i++) for (let j = 1; j < 16; j++) { const p = { x: x + w * i / 16, y: y + h * j / 16 }; if (!within(p, P)) continue; const r = Math.min(...P.map((a, k) => toSegment(p, a, P[(k + 1) % P.length]).d)); if (r > top.r) top = { ...p, r }; } return top; }
+// Every room a dot, every wall a line between the two rooms it parts. The outside is the last dot.
+export const dual = (m, F) => ({ n: F.length + 1, edges: Array.from({ length: m }, (_, i) => { const L = F.flatMap((f, k) => f.lines.filter(x => x === i).map(() => k)); return [L[0] ?? F.length, L[1] ?? F.length]; }) });
+// Which line next, so that all that are left can still be gone along once each? null: none will do. It is enough to look at the odd dots and whether the rest hangs together.
+export function through(G, at, used) { for (const [i, e] of G.edges.entries()) { if (used.has(i) || !e.includes(at)) continue; const v = e[0] === at ? e[1] : e[0], rest = G.edges.filter((_, k) => k !== i && !used.has(k)); if (!rest.length) return i; const O = odd({ n: G.n, edges: rest }), { dist } = bfs({ n: G.n, edges: rest }, v); if ((!O.length || O.length === 2 && O.includes(v)) && rest.every(([a]) => dist[a] < Infinity)) return i; } return null; }
