@@ -1,6 +1,8 @@
 // Ink. The dot is made of it, the world is drawn with it, and finding things out makes more.
 // Nothing here is stored: the total is always counted again from what the dot remembers, so nothing can be earned twice or lost.
 // No DOM in here, so that tests can import it.
+import { found } from './company/books.js';
+
 export const DROPS = { room: 10, own: 5, neat: 5, word: 2, bell: 10, world: 20, sticker: 10, secret: 20, far: 5, day: 5 };
 export const FOUND = 1, OWN = 2, NEAT = 4; // the three marks a room can carry
 export const drops = bits => (bits & FOUND ? DROPS.room : 0) + (bits & OWN ? DROPS.own : 0) + (bits & NEAT ? DROPS.neat : 0);
@@ -23,8 +25,8 @@ export function ink(save, worlds, stickers = []) {
 }
 // How full the bottle is: from the last thing that came out of it to the next. steps: ascending amounts.
 export function level(n, steps) { let a = 0; for (const b of steps) { if (n < b) return { from: a, to: b, f: (n - a) / (b - a) }; a = b; } return { from: a, to: null, f: 1 }; }
-// Does somebody own this? by: {} always · {ink} · {sticker} · {world} finished · {gift} the present of that world · {met} the first ending · {woken} the last one
+// Does somebody own this? by: {} always · {ink} · {sticker} · {world} finished · {gift} the present of that world · {of, pages} so many pages in the notebook of that companion · {met} the first ending · {woken} the last one
 export function owns(by, save, n, done) {
-  if (by.ink !== undefined) return n >= by.ink; if (by.sticker) return save.stickers.includes(by.sticker); if (by.world) return !!done(by.world);
+  if (by.ink !== undefined) return n >= by.ink; if (by.sticker) return save.stickers.includes(by.sticker); if (by.world) return !!done(by.world); if (by.of) return found(by.of, save) >= by.pages;
   if (by.met) return save.met; if (by.woken) return save.woken; return true;
 }

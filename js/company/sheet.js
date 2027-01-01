@@ -9,6 +9,7 @@ import { world } from '../world.js';
 import { worlds } from '../worlds/index.js';
 import { along } from './along.js';
 import { BOOKS, found, full, has, page, rings } from './books.js';
+import { gain } from './clothes.js';
 import { CREW } from './index.js';
 import { NUMBER } from './field.js';
 
@@ -23,7 +24,7 @@ export const sheet = {
   // home: where it goes afterwards
   enter(id, home) {
     count('book'); this.id = id; this.out = home; this.want = null; this.busy = false; this.name = CREW.find(a => a.id === id).name; const w = worlds[id]; g.setPal(w.pal); sound.scale = w.scale ?? [0, 2, 4, 7, 9]; sound.root = w.root ?? 50; $('hud').hidden = false; this.was = ['pips', 'b-hint', 'pace'].map(k => [$(k), $(k).hidden]); this.was.forEach(([e]) => { e.hidden = true; }); $('b-why').hidden = true;
-    $('way').append(this.row = make('div', { id: 'book', role: 'group', 'aria-label': `The notebook of the ${this.name}` })); url(`#book-${id}`); this.row.classList.toggle('dim', lum(w.pal.ground) < .45); g.resize(); this.clear(); this.pages(); along.enter({ book: id }, {}); along.wrote = P => this.wrote(P); g.say(full(id) ? 'the book is full. there is always more to draw.' : BOOKS[id].ask);
+    $('way').append(this.row = make('div', { id: 'book', role: 'group', 'aria-label': `The notebook of the ${this.name}` })); url(`#book-${id}`); this.row.classList.toggle('dim', lum(w.pal.ground) < .45); g.resize(); this.clear(); this.pages(); along.enter({ book: id }, {}); along.wrote = (P, got) => this.wrote(P, got); g.say(full(id) ? 'the book is full. there is always more to draw.' : BOOKS[id].ask);
     g.after(2.2, () => { const [n] = g.stage.nodes; if (g.stage.nodes.length === 1 && !this.busy && !this.want) g.ghost([{ from: n, to: { x: n.x + 170, y: n.y - 30 } }]); });
   },
   leave() { along.leave(); along.wrote = null; this.row.remove(); this.was.forEach(([e, h]) => { e.hidden = h; }); this.id = null; sound.scale = [0, 2, 4, 7, 9]; sound.root = 50; g.resize(); },
@@ -51,17 +52,19 @@ export const sheet = {
     this.want = this.want === p ? null : p; sound.tick(); this.pages(); this.bell(); this.want ? g.say(`draw this: ${p.what}`) : along.tell();
   },
   why(p) { const on = this.say = {}; p.why.forEach((s, i) => i ? g.after(i * 3.4, () => this.say === on && g.say(s)) : g.say(s)); },
-  wrote(P) {
+  wrote(P, got) {
     const was = this.want; if (P.includes(was)) this.want = null; this.pages(P); this.bell(); const S = g.stage; S.cheer(); P.forEach((p, i) => g.after(i * .15, () => g.sparks(0, -g.hh * .9, 10))); const so = P.find(p => p.so) ?? (P.includes(was) && { so: 'there it is.' });
-    if (full(this.id)) return this.done(); if (so) { g.say(so.so); this.still = g.t; }
+    this.gift(got); if (full(this.id)) return this.done(); if (so) g.say(so.so);
   },
-  done() { sound.win(); g.party(); g.say('every page is filled: with a net, or with a reason.'); },
+  // Three pages, or six: something to wear. It has put it on already, unless it was wearing something there
+  gift(got) { for (const l of got) { const S = g.stage, { id } = this; g.after(2.6, () => { if (g.scene !== this || this.id !== id || g.stage !== S || this.busy) return; sound.sticker(); g.party(); g.say(`${NUMBER[l.by.pages]} pages. for the ${this.name}: ${l.name}. ${l.say}`); along.bubble(l.name); }); } },
+  done() { sound.win(); g.party(); g.say(`every page is filled: with a net, or with a reason. there is a parcel for the ${this.name} at home.`); },
 
   // ── "this can not be"
   async nope() {
-    const p = this.want, { id } = this; if (!p || this.busy || g.layer) return; this.busy = true; this.bell(); g.ghost(null); g.stage.locked = true; g.stage.press = null; sound.bell(); const R = rings(id, p.id), here = () => g.scene === this && this.id === id;
+    const p = this.want, { id } = this; if (!p || this.busy || g.layer) return; this.busy = true; this.bell(); g.ghost(null); g.stage.locked = true; g.stage.press = null; sound.bell(); const before = found(id), R = rings(id, p.id), got = gain(id, before), here = () => g.scene === this && this.id === id;
     if (!R.true) { await g.shout('hmm', { sec: .5 }); if (!here()) return; this.busy = false; g.stage.locked = false; this.bell(); return g.say(`it can be done. ${NUMBER[R.dots]} dots are enough.`); }
-    g.say(''); await g.shout('nope!', { sec: .9 }); if (!here()) return; this.want = null; await this.show(p); if (!here()) return; this.busy = false; g.stage.locked = false; this.pages(R.pages.map(q => page(id, q))); full(id) ? this.done() : (sound.win(), g.stage.cheer());
+    g.say(''); await g.shout('nope!', { sec: .9 }); if (!here()) return; this.want = null; await this.show(p); if (!here()) return; this.busy = false; g.stage.locked = false; this.pages(R.pages.map(q => page(id, q))); this.gift(got); full(id) ? this.done() : (sound.win(), g.stage.cheer());
   },
   // The reason, drawn line by line, while the animal looks at it. Afterwards it stays there, so that one can try to do better
   async show({ why, demo }) {

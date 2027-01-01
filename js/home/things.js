@@ -1,11 +1,12 @@
-// What the dot can have at home, and what brings it. Two kinds of things: the ones that come at a number of points and fit in any home, and one for every world somebody knows by heart, which does at home what that world is about.
+// What the dot can have at home, and what brings it. Three kinds of things: the ones that come at a number of points and fit in any home, one for every world somebody knows by heart, which does at home what that world is about, and one for every full notebook, in which its owner lives.
 // Whether something is there is counted from the points (js/mastery.js), like everything else. Only once it is unwrapped is it written down (seen: 'home:stool'), and then it stays, whatever becomes of the points.
 // No DOM and no drawing in here, so that tests can import it. The pictures are in furniture.js, trophies.js and papers.js.
 import { all, known, most, points } from '../mastery.js';
+import { BOOKS, found } from '../company/books.js';
 
 export const WALL = 560, FLOOR = 230, WIDE = 1600, WING = 700, UNIT = 56; // the home, in its own measure: x from the left wall, y from the line where the wall meets the floor (up is less). UNIT: how large a 1 is in the pictures
 // on: where it can be. floor: stands on it (0,0 is under its feet). wall: hangs on it (0,0 is its middle). top: hangs from the ceiling (0,0 is up there). w, h: how much room it takes, in units. flat: one can walk on it. light: shines in the dark.
-const at = (points, id, on, w, h, name, say, o) => ({ id, on, w, h, name, say, by: { points }, ...o }), heart = (world, id, on, w, h, name, say, o) => ({ id, on, w, h, name, say, by: { world }, ...o });
+const at = (points, id, on, w, h, name, say, o) => ({ id, on, w, h, name, say, by: { points }, ...o }), heart = (world, id, on, w, h, name, say, o) => ({ id, on, w, h, name, say, by: { world }, ...o }), place = (book, id, on, w, h, name, say, o) => ({ id, on, w, h, name, say, by: { book }, ...o });
 export const THINGS = [
   at(2, 'cushion', 'floor', 1.7, .8, 'a cushion', 'the first thing one needs.'),
   at(6, 'stool', 'floor', 1.5, 1.3, 'a stool', 'three legs. it never wobbles.'),
@@ -51,6 +52,17 @@ export const THINGS = [
   heart('doors', 'tiles', 'wall', 2.4, 2.4, 'nine tiles, one missing', 'every slide can be taken back.'),
   heart('forever', 'picture', 'wall', 3, 2.4, 'a picture of this room', 'with a picture in it.'),
   heart('nobody', 'chest', 'floor', 2.6, 2, 'a chest', 'nobody knows what is in it. yet.'),
+
+  // for a full notebook (js/company/books.js). Its owner lives there, whenever it does not come along
+  place('duckling', 'nest', 'floor', 2.7, 1.1, 'a nest', 'three rings round the middle: one step, two, three.'),
+  place('caterpillar', 'branch', 'floor', 4, 2.1, 'a branch', 'without its leaves it is only a path.'),
+  place('mouse', 'cheese', 'floor', 3.7, 1.7, 'cheese', 'an even number of tunnels at every hole.'),
+  place('bee', 'hive', 'top', 2.6, 3.4, 'a hive', 'seven rooms, and one round through all of them.'),
+  place('dog', 'kennel', 'floor', 2.8, 2.5, 'a kennel', 'five sticks. whichever you take, it still hangs together.'),
+  place('octopus', 'pool', 'floor', 3.2, 1.1, 'a pool', 'from the middle it can reach all eight.'),
+  place('ghost', 'sheet', 'floor', 3.6, 2.6, 'a bed sheet', 'what is there and what is not there look the same.'),
+  place('dino', 'stones', 'floor', 3.4, 1.3, 'a ring of stones', 'whichever stone you lift, the others stay together.'),
+  place('kitten', 'carton', 'floor', 2.2, 2, 'a box', 'eight corners, twelve edges, six sides. it has checked.'),
 ];
 // What covers the wall and the floor, and one that makes the home wider. The first of each is always there.
 const cover = (kind, id, points, name, say) => ({ kind, id, name, say, by: { points } });
@@ -63,12 +75,12 @@ export const GOODS = [...THINGS, ...PAPERS, MORE];
 
 const mark = x => 'home:' + (x.kind ? `${x.kind}-` : '') + x.id;
 export const seen = (save, x) => x.by.points === 0 || save.seen.includes(mark(x));
-export const earned = (save, x, n = all(save)) => x.by.world ? known(save, x.by.world) : n >= x.by.points;
+export const earned = (save, x, n = all(save)) => x.by.world ? known(save, x.by.world) : x.by.book ? found(x.by.book, save) >= BOOKS[x.by.book].pages.length : n >= x.by.points;
 export const parcels = save => { const n = all(save); return GOODS.filter(x => !seen(save, x) && earned(save, x, n)); }; // here, but still wrapped
 export const next = save => { const n = all(save); return GOODS.filter(x => x.by.points > n && !seen(save, x)).sort((a, b) => a.by.points - b.by.points)[0] ?? null; };
 export const unwrap = (save, x) => { if (!seen(save, x)) save.seen.push(mark(x)); };
 export const wide = save => WIDE + (seen(save, MORE) ? WING : 0);
-export const far = (save, x) => x.by.world ? `${points(save, x.by.world)} of ${most(x.by.world)}` : `${x.by.points}`; // how far away it still is
+export const far = (save, x) => x.by.book ? `${found(x.by.book, save)} of ${BOOKS[x.by.book].pages.length}` : x.by.world ? `${points(save, x.by.world)} of ${most(x.by.world)}` : `${x.by.points}`; // how far away it still is
 
 // ── where things are
 export const box = (x, p) => { const w = x.w * UNIT / 2, h = x.h * UNIT; return { l: p[0] - w, r: p[0] + w, t: x.on === 'top' ? -WALL : x.on === 'wall' ? p[1] - h / 2 : p[1] - h, b: x.on === 'top' ? -WALL + h : x.on === 'wall' ? p[1] + h / 2 : p[1] }; };
