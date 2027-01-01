@@ -8,7 +8,7 @@ import { openWords, close } from './words.js';
 import { sound } from './sound.js';
 import { start as sit } from './two.js';
 import { DUETS, play, table } from './duet/table.js';
-import { save, keep, url } from './save.js';
+import { save, keep, roomDone, url } from './save.js';
 import { dig, isDeep } from './deep/index.js';
 import { below, plane } from './deep/map.js';
 import { fall } from './deep/fall.js';
@@ -21,6 +21,7 @@ import { earn, tell } from './feats.js';
 import * as suitcase from './suitcase.js';
 import { home } from './home/index.js';
 import { gather, here, isFriend, turn } from './company/index.js';
+import { sheet } from './company/sheet.js';
 import './eggs.js';
 
 const $ = id => document.getElementById(id);
@@ -32,7 +33,10 @@ g.finale = () => g.iris(0, 0, '#fbf6ea', () => g.go(finale));
 // Home is only a visit: from there it goes back to the same map or the garden, and to where one stood. Whoever comes by a link has none, and goes back to the world they were in last.
 const visit = () => g.go(home, g.scene === map ? { on: map, at: ATLAS[map.at].id } : g.scene === below ? { on: below, at: below.at } : g.scene === garden ? { on: garden, at: garden.at } : undefined), stood = on => g.scene === home && home.from?.on === on ? home.from.at : undefined;
 // Somebody wants to play with whoever comes along. Afterwards it goes on where one was.
-let was = null; g.meet = (id, p = { x: 0, y: 0 }) => { const w = worlds[id]; if (!w?.company || g.going) return; was = g.scene === home ? { home: true, from: home.from } : { at: g.scene === map ? ATLAS[map.at].id : g.scene === below ? below.at : g.scene === garden ? garden.at : save.at }; w.home = () => { const q = was; was = null; q?.home ? g.iris(0, 0, '#ffe3b8', () => g.go(home, q.from)) : g.toMap(q?.at ?? save.at); }; g.iris(p.x, p.y, w.pal.ground, () => g.open(id, turn(id))); };
+let was = null; const back = () => { const q = was; was = null; q?.home ? g.iris(0, 0, '#ffe3b8', () => g.go(home, q.from)) : g.toMap(q?.at ?? save.at); }, leaves = () => { if (g.scene !== sheet || !was) was = g.scene === home ? { home: true, from: home.from } : { at: g.scene === map ? ATLAS[map.at].id : g.scene === below ? below.at : g.scene === garden ? garden.at : save.at }; };
+g.meet = (id, p = { x: 0, y: 0 }) => { const w = worlds[id]; if (!w?.company || g.going) return; leaves(); w.home = back; g.iris(p.x, p.y, w.pal.ground, () => g.open(id, turn(id))); };
+// Its notebook, and a blank page to fill it (js/company/sheet.js)
+g.book = (id, p = { x: 0, y: 0 }) => { const w = worlds[id]; if (!w?.company || g.going) return; leaves(); g.iris(p.x, p.y, w.pal.ground, () => { url(`#book-${id}`, true); g.go(sheet, id, back); }); };
 // Down through the hole (the first time there is something to see on the way), up the ladder, and what happens when every lamp is lit.
 g.fall = (x = 0, y = 0) => g.going ? undefined : save.fell ? g.iris(x, y, '#0b090d', () => g.go(below, isDeep(save.at) ? save.at : 'lamps')) : g.go(fall, { x, y });
 g.climb = () => { save.fell = true; keep(); /* whichever way one got there */ const h = map.N && map.hole; g.iris(h?.x ?? 0, h?.y ?? 0, map.paper.ground, () => g.go(map, null, { up: true })); };
@@ -46,7 +50,7 @@ let made = null; // the shelf of one's own levels. It comes with the playground
 // Which plant in the garden belongs to the room we are in.
 const plot = () => world.w?.garden && world.i >= 0 ? `${world.w.id}-${world.i + 1}` : null, beside = () => at() === 'garden' || isGarden(at());
 // #walk-3, #mine, #map, #playground-…, or nothing. Whatever was going on is dropped, a half-closed iris included.
-const at = () => location.hash.match(/^#([a-z]+)/)?.[1], route = () => { if (at() === 'take') { const link = location.hash; g.veil = null; closeAlbum(false); g.go(map); return void suitcase.arrive(link); } suitcase.close(false); if (at() === 'mine') { const which = location.hash.match(/^#mine-([\w-]+)$/)?.[1]; closeAlbum(false); if (!$('words').hidden) close(false); return void made?.route(which); } made?.close(false); if (at() === 'level') { const link = location.hash; g.veil = null; closeAlbum(false); return void made?.arrive(link); } if (isDeep(at()) && !worlds[at()]?.rooms) { g.veil = null; return void dig().then(() => { if (isDeep(at()) && !g.going) worlds[at()] ? route() : front(); }); } if (isFriend(at()) && !worlds[at()]) { g.veil = null; return void gather().then(() => { if (isFriend(at()) && !g.going) worlds[at()] ? route() : front(); }); } if (beside() && !planted()) { g.veil = null; return void sow().then(() => { if (beside() && !g.going) planted() ? route() : front(); }); } const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if ((id === 'garden' && g.scene === garden) || (id === 'map' && g.scene === map) || (id === 'deep' && g.scene === below) || (id === 'day' && g.scene === day) || (id === 'home' && g.scene === home)) return; g.veil = null; if (!$('words').hidden) close(false); closeAlbum(false); worlds[id]?.pal ? g.open(id, Math.max(0, (+n || 1) - 1), { hello: false }) : id === 'map' ? g.go(map, stood(map)) : id === 'garden' ? g.go(garden, stood(garden) ?? plot()) : id === 'deep' && (save.fell || save.open) ? g.go(below, stood(below)) : id === 'day' ? g.go(day) : id === 'home' ? visit() : front(); };
+const at = () => location.hash.match(/^#([a-z]+)/)?.[1], route = () => { if (at() === 'take') { const link = location.hash; g.veil = null; closeAlbum(false); g.go(map); return void suitcase.arrive(link); } suitcase.close(false); if (at() === 'mine') { const which = location.hash.match(/^#mine-([\w-]+)$/)?.[1]; closeAlbum(false); if (!$('words').hidden) close(false); return void made?.route(which); } made?.close(false); if (at() === 'level') { const link = location.hash; g.veil = null; closeAlbum(false); return void made?.arrive(link); } if (isDeep(at()) && !worlds[at()]?.rooms) { g.veil = null; return void dig().then(() => { if (isDeep(at()) && !g.going) worlds[at()] ? route() : front(); }); } const book = location.hash.match(/^#book-([a-z]+)$/)?.[1]; if (book) { g.veil = null; if (!$('words').hidden) close(false); closeAlbum(false); return void gather().then(() => { if (location.hash !== `#book-${book}` || g.scene === sheet && sheet.id === book) return; isFriend(book) && (roomDone(book, 0) || save.open) && worlds[book] ? g.go(sheet, book, back) : front(); }); } if (isFriend(at()) && !worlds[at()]) { g.veil = null; return void gather().then(() => { if (isFriend(at()) && !g.going) worlds[at()] ? route() : front(); }); } if (beside() && !planted()) { g.veil = null; return void sow().then(() => { if (beside() && !g.going) planted() ? route() : front(); }); } const [, id, n] = location.hash.match(/^#([a-z]+)(?:-(\d+))?/) ?? []; if ((id === 'garden' && g.scene === garden) || (id === 'map' && g.scene === map) || (id === 'deep' && g.scene === below) || (id === 'day' && g.scene === day) || (id === 'home' && g.scene === home)) return; g.veil = null; if (!$('words').hidden) close(false); closeAlbum(false); worlds[id]?.pal ? g.open(id, Math.max(0, (+n || 1) - 1), { hello: false }) : id === 'map' ? g.go(map, stood(map)) : id === 'garden' ? g.go(garden, stood(garden) ?? plot()) : id === 'deep' && (save.fell || save.open) ? g.go(below, stood(below)) : id === 'day' ? g.go(day) : id === 'home' ? visit() : front(); };
 addEventListener('hashchange', route);
 $('b-words').onclick = () => { sound.unlock(); openWords(); };
 $('b-ink').onclick = () => { sound.unlock(); openAlbum(); };

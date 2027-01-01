@@ -106,6 +106,13 @@ the hands everybody holds, the ghost shows who is not joined to the dot one is o
 kitten counts the boxes. It follows every line that is drawn or cut. It never says what to do next, and it stays out of rooms whose lines are the
 secret. So whom one takes along is a question of its own.
 
+What they see for the first time **they write down**. Everybody has a notebook with nine pages: the mouse wants to know how many odd dots
+there can be, the dog how many lines are to spare, the kitten how many walls a box can have. When all three rooms are known, touch the
+animal (or its book in the album), and there is a blank page with the animal beside it. Draw whatever you like, and it looks. Touch an
+empty page of the book, and it says what is missing there. Most of that can be drawn. Some of it nobody can draw, and the book does not
+say so: one, three, five and seven odd dots are as empty as eight. Whoever thinks so rings the bell. Then the reason is drawn, line by
+line, and that fills the page as well. So in the end every page holds either a net that somebody has drawn, or a reason why nobody can.
+
 Those who live under the paper say hello for now.
 
 There is also a **page of the day**: one small puzzle, the same one for everybody, new at midnight. The hard part is
@@ -165,6 +172,7 @@ To look without playing everything first: press the key on the map (*every door 
 | `js/company/maths.js`, `field.js`, `worm.js` | their habits without any drawing, and how they move over a graph |
 | `js/company/<id>.js` | three rooms for each |
 | `js/company/tricks.js`, `along.js` | what each of them sees in any net (no state), and who sits on the speech line |
+| `js/company/books.js`, `sheet.js` | the notebooks: nine pages each, with a net that will do or a reason (no DOM), and the blank page to fill them |
 | `js/luggage.js`, `suitcase.js` | the memory, packed for a journey: how it is folded and laid on top of another one, and the page where that is done |
 | `js/made.js`, `handover.js` | the shelf of one's own levels, the sheet where a drawing becomes one, and how links and files leave the page |
 | `js/worlds/levels.js`, `level-rooms.js` | what a level is and whether it can be done (no drawing), and the six rooms they are played in |
