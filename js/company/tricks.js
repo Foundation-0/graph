@@ -2,11 +2,14 @@
 // see(net, from): what there is to be seen right now, without any drawing. It is looked at anew for every picture, so it follows every line that is drawn or cut.
 import { INK, blob, print, rope, text } from '../ink.js';
 import { clamp, dist } from '../util.js';
+import { PETS } from '../pets.js';
+import { components } from '../graph.js';
+import { spare } from './maths.js';
 import { NUMBER } from './field.js';
 import { leaf } from './worm.js';
 
-// The dots and lines one can see. A ghost is no dot, and a hidden line is a secret of the room
-export const net = S => ({ N: S.nodes.filter(n => !n.ghost), E: S.edges.filter(e => !e.hidden && !e.a.ghost && !e.b.ghost) });
+// The dots and lines one can see. A ghost is no dot, a pot of paint is none either, and a hidden line is a secret of the room
+export const net = S => ({ N: S.nodes.filter(n => !n.ghost && n.pot === undefined), E: S.edges.filter(e => !e.hidden && !e.a.ghost && !e.b.ghost) });
 const ends = (E, n) => E.reduce((s, e) => s + (e.a === n) + (e.b === n), 0);
 const pop = (age, k) => { const q = clamp((age - k * .09) * 4); return q * (1 + Math.sin(q * Math.PI) * .25); }, many = k => NUMBER[k] ?? k;
 
@@ -28,6 +31,27 @@ export const TRICKS = {
     see({ N, E }) { return { odd: N.filter(n => ends(E, n) % 2), arrows: E.some(e => e.arrow), lines: E.length }; },
     say: ({ odd, arrows, lines }) => odd.length ? `an odd number of lines: ${many(odd.length)} dots. always in twos.` : arrows || !lines ? 'no dot with an odd number of lines.' : 'no odd dot anywhere. from here it would always come home.',
     draw(c, { odd }, { age, t }) { odd.forEach((n, i) => { const q = pop(age, i), r = (n.r + 9 + Math.sin(t * 3 + i) * 1.5) * q; if (q <= 0) return; c.lineWidth = 11; c.strokeStyle = INK; const P = blob(n.x, n.y - (n.hop ?? 0), r, { seed: i + 3, n: 18 }); c.stroke(P); c.lineWidth = 5.5; c.strokeStyle = '#ffd400'; c.stroke(P); }); },
+  },
+  // The shortest round through the dot one stands on or touched last, no line twice. In a tree there is none, and that is what a tree is
+  bee: {
+    see({ N, E }, from) {
+      if (!N.includes(from)) return {}; let top = null; for (const first of E) { if (first.a !== from && first.b !== from || first.arrow && first.a !== from) continue; if (first.a === first.b) { top = [first]; break; } const s = first.a === from ? first.b : first.a, via = new Map([[s, null]]); for (const [n] of via) { if (n === from) break; for (const e of E) if (e !== first) for (const [x, y] of [[e.a, e.b], [e.b, e.a]]) if (x === n && !via.has(y) && !(e.arrow && x === e.b)) via.set(y, { e, n }); } if (!via.has(from)) continue; const L = [first]; for (let q = via.get(from); q; q = via.get(q.n)) L.push(q.e); if (!top || L.length < top.length) top = L; }
+      const way = [from]; if (top) { const L = [top[0], ...top.slice(1).reverse()]; for (const e of L) way.push(e.a === way.at(-1) ? e.b : e.a); return { from, way, lines: L }; } return { from };
+    },
+    say: ({ from, lines }) => !from ? 'touch a dot, and it looks for a round from there.' : lines ? `the shortest round from here: ${many(lines.length)} ${lines.length === 1 ? 'line' : 'lines'}.` : 'no round goes through here. only there and back.',
+    draw(c, { way, lines }, { age, t, S }) { if (!lines) return; lines.forEach((e, i) => { const q = clamp(age * 4 - i * .5); if (q <= 0) return; let P = Array.from({ length: 25 }, (_, k) => S.at(e, k / 24, way[i])); P = P.slice(0, Math.ceil(25 * q)).filter(p => dist(p, e.a) > e.a.r * 1.1 && dist(p, e.b) > e.b.r * 1.1); if (P.length > 1) rope(c, P, { color: '#ffb52e', w: Math.max(4, (e.w ?? 7) * .8) }); }); const f = Math.max(0, age - .5) * 1.6 % lines.length, i = Math.floor(f), p = S.at(lines[i], f % 1, way[i]); c.save(); c.translate(p.x, p.y - 16); PETS.bee(c, 15, t, { face: way[i + 1].x >= way[i].x ? 1 : -1, walking: true }); c.restore(); },
+  },
+  // What everybody hangs on, behind striped tape. Of the others it could fetch some, and always equally many
+  dog: {
+    see({ N, E }) { const ix = new Map(N.map((n, i) => [n, i])), G = { n: N.length, edges: E.map(e => [ix.get(e.a), ix.get(e.b)]) }, can = new Set(spare(G)); return { must: E.filter((_, i) => !can.has(i)), extra: E.length - N.length + components(G).count, lines: E.length }; },
+    say: ({ must, extra, lines }) => !lines ? 'no sticks yet.' : !extra ? 'no stick to spare. without any of them something falls apart.' : `${many(extra)} to spare, whichever it takes.${must.length ? ' never a striped one.' : ''}`,
+    draw(c, { must }, { age, S }) { must.forEach((e, i) => { const q = clamp(age * 3 - i * .1); if (q <= 0 || e.a === e.b) return; const P = Array.from({ length: 25 }, (_, k) => S.at(e, k / 24)).slice(0, Math.ceil(25 * q)).filter(p => dist(p, e.a) > e.a.r * 1.15 && dist(p, e.b) > e.b.r * 1.15); if (P.length < 2) return; const w = Math.max(6, (e.w ?? 7) * .95); rope(c, P, { color: '#fffdf6', w }); rope(c, P, { color: '#ff5136', w, edge: 0, dash: [9, 9], cap: 'butt' }); }); },
+  },
+  // How many hands everybody holds. Every line is held by two
+  octopus: {
+    see({ N, E }) { return { d: new Map(N.map(n => [n, ends(E, n)])), lines: E.length }; },
+    say: ({ lines }) => lines ? `${lines} ${lines === 1 ? 'line' : 'lines'}, ${lines * 2} hands. always twice as many.` : 'nobody holds a hand yet.',
+    draw(c, { d }, { age }) { let i = 0; for (const [n, k] of d) { const q = pop(age, i++ * .6); if (q <= 0) continue; const r = clamp(n.r * .52, 13, 19) * q, x = n.x - n.r * .78, y = n.y - n.r * .78 - (n.hop ?? 0); print(c, blob(x, y, r, { seed: k + 2, n: 12 }), { fill: '#c9b6ff', lw: 3, off: 0 }); text(c, `${k}`, x, y + r * .06, r * 1.25, { fill: INK, lw: 0 }); } },
   },
 };
 // Is there anything to look at? Where lines can be drawn there will be

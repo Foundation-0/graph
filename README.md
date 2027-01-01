@@ -92,10 +92,14 @@ Nobody asks any questions there. To get anywhere one has to find out how they th
 | the duckling | takes the shortest way to you | where to stand so that it passes what you want it to pass · what happens to a way when a shortcut goes · why you can never shake it off |
 | the long friend | lies on a path and never on itself | one line less than dots, however long it gets · why five can not bite their own tail on a board of squares, and six can · which trees are named after it |
 | the mouse | runs wherever it likes, every line once, until it is stuck | nobody knows its way, but you can know where it stops · how to make it always come home · how small rings are sewn into one long walk |
+| the bee | flies a round past every flower, and back | why a way that crosses itself is always too long · in which order the shortest round meets the flowers on the outside · whose forebears are 1, 1, 2, 3, 5, 8 |
+| the dog | fetches lines, as long as everything still hangs together | that it always gets equally many, whichever it takes · why a leash is not free again after once round the tree · how to get from any tree to any other one, line by line |
+| the octopus | holds its own dot and everybody next to it | why eight lines that bring nine of them close together have only one shape · how few of it hold everybody, and that the busiest dot need not be one of them · when everybody can be held exactly once |
 
 Whoever has been played with **helps in the other rooms**. It sits on the speech line, and when it is touched it shows what it knows: the
-duckling counts the steps from where one is, the long friend marks where a way has no choice, and the mouse rings every dot with an odd
-number of lines. It follows every line that is drawn or cut. It never says what to do next, and it stays out of rooms whose lines are the
+duckling counts the steps from where one is, the long friend marks where a way has no choice, the mouse rings every dot with an odd
+number of lines, the bee flies the shortest round from where one is, the dog marks the lines everything hangs on, and the octopus counts
+the hands everybody holds. It follows every line that is drawn or cut. It never says what to do next, and it stays out of rooms whose lines are the
 secret. So whom one takes along is a question of its own.
 
 The others say hello for now.

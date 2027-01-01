@@ -221,4 +221,19 @@ export const NOTES = {
     ['draw lines until the mouse always finds home.', 'an odd dot is a trap: one day it comes in, and there is no line left to go out. one new line between two odd dots makes both of them even. odd dots always come in twos, so nobody is ever left over.', 'only luck'],
     ['tap dots on its way where crumbs are left, until all are eaten.', 'every dot is even here, so every run ends where it began. whatever is left over is even, too. so each detour is a ring, and can be sewn in where it touches the long walk. that is how computers find such walks.', 'get every crumb'],
   ],
+  bee: [
+    ['tap the yellow crosses, until the way crosses itself nowhere.', 'two lines that cross make four corners with the flowers at their ends. going straight past the crossing is shorter than going through it, on both sides. so whoever crosses their own way has flown too far.', 'where the way crosses itself'],
+    ['pull the band to the flowers inside, so that the round stays short.', 'the shortest round never crosses itself, so it has to meet the outer flowers in the order of the rubber band. the ones inside are all that is left to think about. that helps, but with many of them it is still hard.', 'pull it to the ones inside'],
+    ['tap the bees, and see their parents. then guess the next row.', 'a bee that is a boy comes from an egg without a father. a girl has both. so every bee in a row has one mother in the next, and every girl has a father there, too. there are as many girls as bees in the row before.', 'where he comes from'],
+  ],
+  dog: [
+    ['tap the sticks that can go. everything should still hang together.', 'begin with one dot. every further dot needs one line to hang on, so seven dots need six. there are eleven lines, and the other five close loops. it does not matter which ones go, there are always five.', 'the dog wants six sticks'],
+    ['fetch the three bones, and bring the whole leash home.', 'the leash lies where the dog went. along the same line back, and it winds in. once round the tree, and the dog is where it was, but the leash is not. in a net without rings that can not happen to anybody.', 'come home with the whole leash'],
+    ['draw a line, then tap one in the loop, until the shadow is covered.', 'in a tree there is one way between any two dots. a new line closes it to a loop, and then any line of the loop may go. so one gets from every tree to every other one, line by line, and it never falls apart.', 'turn the tree into its shadow'],
+  ],
+  octopus: [
+    ['draw eight lines, so that nobody is further than two steps from anybody.', 'nine dots need eight lines to hang together at all. if nobody may be far from anybody, they all have to hold on to the same one. a wheel and its hub work like that, and many airports, too.', 'nobody more than two steps apart'],
+    ['set them down so that everybody is held. tap one again to call it back.', 'each one holds itself and everybody next to it. that says how few can be enough. but it does not say where: the busiest dot looks best, and is not always part of it. nobody knows a quick way to find out.', 'each holds its neighbours'],
+    ['hold every dot once. no dot may be held twice.', 'in a ring everybody holds three: itself and two more. so the ring has to be made of threes. in the cube everybody holds four, and eight is two fours. messages are sent like that, so that one wrong letter can be mended.', 'hold everybody once'],
+  ],
 };
