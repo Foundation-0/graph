@@ -3,7 +3,7 @@ import { any } from './nopage.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../js/company/maths.js';
-import { bfs, isTree, make, pairs } from '../js/graph.js';
+import { bfs, components, degrees, isTree, make, pairs } from '../js/graph.js';
 import { Stage } from '../js/stage.js';
 import { NOTES } from '../js/notes.js';
 import { CREW, friends, gather, turn } from '../js/company/index.js';
@@ -17,8 +17,11 @@ import { cross, rng } from '../js/util.js';
 import * as D from '../js/company/duckling.js';
 import * as C from '../js/company/caterpillar.js';
 import * as K from '../js/company/mouse.js';
+import * as B from '../js/company/bee.js';
+import * as W from '../js/company/dog.js';
+import * as O from '../js/company/octopus.js';
 
-await Promise.all([gather(), load(), dig(), sow()]); const nets = { D1: D.ONE, D2: D.TWO, D3: D.THREE, C1: C.ONE, C2: C.TWO, ...Object.fromEntries(C.THREE.map((G, i) => [`C3${i}`, G])), ...Object.fromEntries(K.ONE.map((G, i) => [`K1${i}`, G])), K2: K.TWO, K3: K.THREE };
+await Promise.all([gather(), load(), dig(), sow()]); const nets = { D1: D.ONE, D2: D.TWO, D3: D.THREE, C1: C.ONE, C2: C.TWO, ...Object.fromEntries(C.THREE.map((G, i) => [`C3${i}`, G])), ...Object.fromEntries(K.ONE.map((G, i) => [`K1${i}`, G])), K2: K.TWO, K3: K.THREE, W1: W.ONE, W2: W.TWO, W3: W.THREE, ...Object.fromEntries(O.TWO.map((G, i) => [`O2${i}`, G])), ...Object.fromEntries(O.THREE.map((G, i) => [`O3${i}`, G])) };
 const without = (G, off) => ({ n: G.n, edges: G.edges.filter((_, i) => !off.includes(i)) }), far = (G, a, b) => bfs(G, a).dist[b];
 function some(n, p, rnd) { const E = pairs(n).filter(() => rnd() < p); return { n, edges: E }; }
 // Every way from a to b that is as short as can be
@@ -72,11 +75,40 @@ test('mouse 3: every detour is a ring, and sewn together they are one walk over 
   const G = K.THREE; assert.equal(M.odd(G).length, 0); for (let s = 1; s < 300; s++) { const rnd = rng(s), used = new Set(); let walk = null, k = 0; while (used.size < G.edges.length) { assert(k++ < 12); const at = walk ? walk.dots.find(v => G.edges.some((e, i) => !used.has(i) && e.includes(v))) : G.home; assert(at !== undefined, 'there is always a dot to tap'); const r = M.scurry(G, at, rnd, used); assert.equal(r.dots.at(-1), at); r.lines.forEach(i => used.add(i)); walk = walk ? M.sew(walk, r) : r; } assert.equal(walk.lines.length, G.edges.length); assert.equal(new Set(walk.lines).size, G.edges.length); assert.equal(walk.dots[0], G.home); assert.equal(walk.dots.at(-1), G.home); walk.lines.forEach((i, j) => assert.deepEqual([...G.edges[i]].sort(), [walk.dots[j], walk.dots[j + 1]].sort())); }
 });
 
+// ── the bee
+const flowers = (k, r) => Array.from({ length: k }, () => ({ x: r() * 300 - 150, y: r() * 200 - 100 })), at = P => P.map(([x, y]) => ({ x, y }));
+test('undoing a crossing always makes the way shorter, and the shortest way has none', () => {
+  const rnd = rng(12); for (let k = 0; k < 400; k++) { const P = flowers(4 + k % 5, rnd), R = P.map((_, i) => i); for (const x of M.knots(P, R)) { const Q = M.untie(R, x); assert.deepEqual([...Q].sort(), [...R].sort()); assert(M.round(P, Q) < M.round(P, R)); } if (P.length < 8) { const b = M.best(P); assert.equal(M.knots(P, b.R).length, 0); assert(Math.abs(M.round(P, b.R) - b.d) < 1e-6); } }
+});
+test('bee 1: whichever crossing goes first, it comes to an end soon', () => { const P = at(B.ONE.P); assert(M.knots(P, B.ONE.R).length); for (let s = 1; s < 200; s++) { const rnd = rng(s); let R = B.ONE.R, k = 0; for (let L; (L = M.knots(P, R)).length; k++) { assert(k < 9); R = M.untie(R, L[Math.floor(rnd() * L.length)]); } assert(k > 2, `${k}`); } });
+test('bee 2: the shortest round meets the outer flowers in the order of the band, here and anywhere', () => {
+  const turn = (A, B) => { const k = B.indexOf(A[0]), on = [...B.slice(k), ...B.slice(0, k)]; return A.join() === on.join() || A.join() === [on[0], ...on.slice(1).reverse()].join(); }, rnd = rng(21); for (const P of [at(B.TWO.P), ...Array.from({ length: 150 }, (_, k) => flowers(5 + k % 3, rnd))]) { const H = M.band(P); assert(turn(H, M.best(P).R.filter(v => H.includes(v)))); } assert.equal(B.TWO.P.length - M.band(at(B.TWO.P)).length, 3, 'three inside');
+});
+test('bee 3: every row is the two before it together', () => { let L = ['he']; const n = []; for (let k = 0; k < 12; k++) { n.push(L.length); L = M.parents(L); } assert.deepEqual(n.slice(0, 7), [1, 1, 2, 3, 5, 8, 13]); n.forEach((x, i) => { if (i > 1) assert.equal(x, n[i - 1] + n[i - 2]); }); });
+
+// ── the dog
+test('dog 1: whichever sticks it takes, there are always equally many, and never six', () => {
+  const G = W.ONE, seen = new Map(), most = gone => { const key = [...gone].sort((a, b) => a - b).join(); if (seen.has(key)) return seen.get(key); const L = M.spare(G, gone), ends = new Set(L.length ? L.flatMap(i => [...most(new Set([...gone, i]))]) : [gone.size]); seen.set(key, ends); return ends; }; assert.deepEqual([...most(new Set())], [G.wish - 1]);
+  const rnd = rng(31); for (let k = 0; k < 300; k++) { const H = some(8, .4, rnd), gone = new Set(); for (let L; (L = M.spare(H, gone)).length;) gone.add(L[Math.floor(rnd() * L.length)]); assert.equal(gone.size, H.edges.length - H.n + components(H).count); }
+});
+test('dog 2: the leash winds in only along the way it went, and all three bones are in reach', () => {
+  const G = W.TWO; assert.deepEqual(M.pull([1, 2], 2), [1]); assert.deepEqual(M.pull([1, 2], 1), [1, 2, 1]); let at = G.home, L = [], B = [...G.bones], k = 0; for (; B.length || at !== G.home || L.length; k++) { assert(k < 30); const f = M.fetch(G, at, L, B, G.long, G.home); assert(G.edges[f.line].includes(at) && G.edges[f.line].includes(f.to)); L = M.pull(L, f.line); assert(L.length <= G.long); at = f.to; B = B.filter(b => b !== at); } assert.equal(k, 16);
+  const ring = []; let v = 1; for (const to of [2, 3, 4, 5, 6, 1]) { const i = G.edges.findIndex(e => e.includes(v) && e.includes(to)); ring.push(i); v = to; } assert.equal(ring.reduce(M.pull, []).length, 6, 'once round the tree, and nothing has wound in'); assert.equal([...ring, ...[...ring].reverse()].reduce(M.pull, []).length, 0);
+});
+test('dog 3: a line more closes one loop, and without any of its lines it is a tree again. In four throws it is the other one', () => {
+  const T = W.THREE, key = e => [...e].sort().join(), want = new Set(T.want.map(key)); assert(isTree(T) && isTree({ n: T.n, edges: T.want })); assert.equal(T.edges.filter(e => !want.has(key(e))).length, 4); const rnd = rng(41); for (let s = 0; s < 120; s++) { let E = [...T.edges], k = 0; while (E.some(e => !want.has(key(e)))) { assert(k++ < 5); const L = T.want.filter(w => !E.some(e => key(e) === key(w))), e = L[Math.floor(rnd() * L.length)], ring = M.loop({ n: T.n, edges: E }, ...e); for (const i of ring) assert(isTree({ n: T.n, edges: [...E.filter((_, j) => j !== i), e] })); const out = ring.filter(i => !want.has(key(E[i]))); assert(out.length, 'one of the loop is always wrong'); const i = out[Math.floor(rnd() * out.length)]; E = [...E.filter((_, j) => j !== i), e]; } assert.equal(k, 4); }
+});
+
+// ── the octopus
+test('octopus 1: eight lines for nine, and nobody further than two: that is only the star', () => { /* numbered level by level, so the one it hangs on never goes back: every tree can be written like that */ let all = 0; const grow = (n, E) => { if (n === 9) { const G = { n, edges: E }, d = Math.max(...Array.from({ length: n }, (_, v) => Math.max(...bfs(G, v).dist))); all++; assert.equal(d <= 2, degrees(G).includes(8)); return; } for (let v = E.at(-1)?.[0] ?? 0; v < n; v++) grow(n + 1, [...E, [v, n]]); }; grow(1, []); assert.equal(all, 1430); });
+test('octopus 2: one best way each, one less is not enough, and the busiest dot is not in the second one', () => { for (const G of O.TWO) { const L = M.grips(G); assert.equal(L.length, 1); assert.equal(L[0].length, G.few); assert(M.held(G, L[0]).every(x => x > 0)); } const G = O.TWO[1], d = degrees(G), top = Math.max(...d); for (const v of M.grips(G)[0]) assert(d[v] < top); });
+test('octopus 3: nine in a ring and the cube can do it, eight in a ring can not, however many there are', () => { assert.deepEqual(O.THREE.map(G => M.grips(G, true).length), [3, 4, 0]); for (const G of O.THREE.slice(0, 2)) for (const L of M.grips(G, true)) { assert.equal(L.length, G.few); assert(M.held(G, L).every(x => x === 1)); } for (let n = 3; n < 13; n++) assert.equal(M.grips({ n, edges: Array.from({ length: n }, (_, i) => [i, (i + 1) % n]) }, true).length > 0, n % 3 === 0, `${n}`); });
+
 // ── and the rooms
 function open(room) {
-  let soon = []; const own = { t: 0, s: 1, speed: 1, tall: false, hw: 600, hh: 340, pal: { hues: ['#f00'] }, won: 0, said: [], scene: { won: false }, say(s) { own.said.push(s); }, win({ say }) { own.won++; own.scene.won = true; own.said.push(say); }, unit: () => 'bell', place: (u, v) => ({ x: u * 542, y: v * 282 }), inside: p => p, after: (sec, f) => soon.push({ at: own.t + sec, f }), wait: sec => new Promise(f => own.after(sec, f)), newStage: o => own.stage = new Stage(g, o) }, g = new Proxy(own, { get: (o, k) => k in o ? o[k] : any }), L = room(g);
+  let soon = []; const own = { t: 0, s: 1, speed: 1, tall: false, hw: 600, hh: 340, pal: { hues: ['#f00'] }, won: 0, said: [], scene: { won: false }, say(s) { own.said.push(s); }, win({ say }) { own.won++; own.scene.won = true; own.said.push(say); }, unit: () => 'bell', place: (u, v) => ({ x: u * 542, y: v * 282 }), inside: p => p, after: (sec, f) => soon.push({ at: own.t + sec, f }), wait: sec => new Promise(f => own.after(sec, f)), tween(o, to, sec = .5) { Object.assign(o, to); return own.wait(sec); }, newStage: o => own.stage = new Stage(g, o) }, g = new Proxy(own, { get: (o, k) => k in o ? o[k] : any }), L = room(g);
   const tick = async sec => { for (const end = own.t + sec; own.t < end;) { own.t += 1 / 30; const due = soon.filter(j => j.at <= own.t); soon = soon.filter(j => j.at > own.t); for (const j of due) j.f(); own.stage.update(1 / 30); L.update?.(1 / 30); await null; } }, at = q => typeof q === 'function' ? q() : { x: q.x, y: q.y };
-  const touch = async (from, to) => { const a = at(from), S = own.stage; L.down?.(a); S.down(a); if (to) for (let i = 1; i <= 6; i++) { const b = at(to), p = { x: a.x + (b.x - a.x) * i / 6, y: a.y + (b.y - a.y) * i / 6 }; L.move?.(p); S.move(p); } const e = to ? at(to) : a; L.up?.(e); S.up(e); await tick(.1); };
+  const touch = async (from, to) => { const a = at(from), S = own.stage; if (L.down?.(a) !== true) S.down(a); if (to) for (let i = 1; i <= 6; i++) { const b = at(to), p = { x: a.x + (b.x - a.x) * i / 6, y: a.y + (b.y - a.y) * i / 6 }; if (L.move?.(p) !== true) S.move(p); } const e = to ? at(to) : a; if (L.up?.(e) !== true) S.up(e); await tick(.1); };
   return { g, L, tick, touch };
 }
 test('whoever does only what the hand shows gets through every room, or to the bell where that is the answer', async () => {

@@ -1,6 +1,7 @@
 // What the small ones live by. Each has one habit, and the habit is a piece of mathematics. A net is {n, edges}, as in js/graph.js.
 // No DOM in here, so that tests can import it.
 import { adj, bfs, components } from '../graph.js';
+import { cross } from '../util.js';
 
 // ── the duckling: always a shortest way. If several are equally short, the one with the most to eat.
 // Returns the dots from a to b, or null if there is no way at all.
@@ -48,3 +49,36 @@ export function curl(G, L, leaves) {
 }
 // Where it can lie so that everything is next to it or under it. Only some trees have such a place, and they are named after it.
 export const beds = G => [...places(G)].filter(L => beside(G, L).size === G.n);
+
+// ── the bee: once round all the flowers, straight from one to the next. P: where the flowers are, R: in which order.
+const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const round = (P, R) => R.reduce((s, v, i) => s + gap(P[v], P[R[(i + 1) % R.length]]), 0);
+// Which of its lines cross: pairs [i, j], line i goes from R[i] to the one after it.
+export function knots(P, R) { const n = R.length, out = []; for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) if (!(i === 0 && j === n - 1) && cross(P[R[i]], P[R[i + 1]], P[R[j]], P[R[(j + 1) % n]], 1e-6)) out.push([i, j]); return out; }
+// Two lines let go and hold on the other way round. It is still one round, because the piece in between is flown backwards. Where they crossed, it is always shorter.
+export const untie = (R, [i, j]) => [...R.slice(0, i + 1), ...R.slice(i + 1, j + 1).reverse(), ...R.slice(j + 1)];
+// The rubber band round everything: who touches it, in order.
+export function band(P) {
+  const I = P.map((_, i) => i).sort((a, b) => P[a].x - P[b].x || P[a].y - P[b].y), turn = (a, b, c) => (P[b].x - P[a].x) * (P[c].y - P[a].y) - (P[b].y - P[a].y) * (P[c].x - P[a].x), side = L => { const H = []; for (const i of L) { while (H.length > 1 && turn(H.at(-2), H.at(-1), i) <= 0) H.pop(); H.push(i); } return H.slice(0, -1); }; return [...side(I), ...side(I.reverse())];
+}
+// The shortest round of all, by trying (up to ten flowers). It always keeps the order of the band.
+export function best(P) { const n = P.length; let top = Infinity, out = null; const go = (R, s) => { if (s >= top) return; if (R.length === n) { const q = s + gap(P[R.at(-1)], P[R[0]]); if (q < top) { top = q; out = [...R]; } return; } for (let v = 1; v < n; v++) if (!R.includes(v)) go([...R, v], s + gap(P[R.at(-1)], P[v])); }; go([0], 0); return { R: out, d: top }; }
+// Her and his forebears: he has only a mother, she has both. The row after this one.
+export const parents = L => L.flatMap(x => x === 'he' ? ['she'] : ['she', 'he']);
+
+// ── the dog: it takes lines away, but only those without which everything still hangs together.
+export const spare = (G, gone = new Set()) => { const E = G.edges.flatMap((e, i) => gone.has(i) ? [] : [i]), one = L => components({ n: G.n, edges: L.map(i => G.edges[i]) }).count, c = one(E); return E.filter(i => one(E.filter(k => k !== i)) === c); };
+// Its leash lies along the way it went. Back over the line it came by, and the leash winds in. Any other line, and it gets longer.
+export const pull = (leash, line) => leash.at(-1) === line ? leash.slice(0, -1) : [...leash, line];
+// The next line to go along so that it has everything and is home with the whole leash, as soon as possible. null: no way with such a leash.
+export function fetch(G, at, leash, bones, long, home) {
+  const A = adj(G), Q = [{ at, leash, left: [...bones], first: null }], seen = new Set(); for (const { at, leash, left, first } of Q) { if (at === home && !leash.length && !left.length) return first; for (const { to, i } of A[at]) { const M = pull(leash, i); if (M.length > long) continue; const rest = left.filter(b => b !== to), k = `${M}|${to}|${rest}`; if (!seen.has(k)) { seen.add(k); Q.push({ at: to, leash: M, left: rest, first: first ?? { line: i, to } }); } } } return null;
+}
+// The one loop that a further line makes in a tree: the lines of the way between its ends.
+export const loop = (G, a, b) => { const w = waddle(G, a, b); return w && w.slice(1).map((v, k) => G.edges.findIndex(([p, q]) => p === v && q === w[k] || q === v && p === w[k])); };
+
+// ── the octopus: it holds everybody next to it.
+export const held = (G, L) => { const n = Array(G.n).fill(0); for (const v of L) n[v]++; for (const [a, b] of G.edges) { if (L.includes(a)) n[b]++; if (L.includes(b)) n[a]++; } return n; };
+export function* choose(n, k, from = 0) { if (!k) return void (yield []); for (let i = from; i <= n - k; i++) for (const r of choose(n, k - 1, i + 1)) yield [i, ...r]; }
+// As few of them as possible so that everybody is held (once: and nobody twice). Every such choice; none if it cannot be.
+export function grips(G, once = false) { for (let k = 1; k <= G.n; k++) { const L = [...choose(G.n, k)].filter(s => held(G, s).every(x => once ? x === 1 : x > 0)); if (L.length) return L; } return []; }

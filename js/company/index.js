@@ -7,6 +7,9 @@ export const CREW = [
   { id: 'duckling', name: 'duckling', ground: '#4cc3e8' },
   { id: 'caterpillar', name: 'long friend', ground: '#ff9ec7' },
   { id: 'mouse', name: 'mouse', ground: '#7a5bd6' },
+  { id: 'bee', name: 'bee', ground: '#8fd46a' },
+  { id: 'dog', name: 'dog', ground: '#ff9f68' },
+  { id: 'octopus', name: 'octopus', ground: '#3f9fd8' },
 ];
 export const isFriend = id => CREW.some(a => a.id === id);
 export const here = () => CREW.every(a => worlds[a.id]);

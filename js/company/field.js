@@ -32,3 +32,11 @@ export class Beast {
 // A number that rises and is gone
 export const puff = (S, x, y, str, color = INK) => S.fx.push({ t: 0, life: .9, draw: (c, q) => { c.globalAlpha = 1 - q * q; text(c, str, x, y - 46 * q, 40, { color, weight: 800, outline: PAPER }); } });
 export const bread = (c, x, y, k = 1, seed = 1) => { c.save(); c.translate(x, y); c.scale(k, k); print(c, blob(0, 0, 17, { shape: 'egg', sx: 1.15, sy: .8, seed, rot: seed, n: 14 }), { fill: '#e7a95a', lw: 3.5, off: 2 }); print(c, blob(-1, -1, 9, { shape: 'egg', seed: seed + 3, rot: seed, n: 12 }), { fill: '#fff0cf', line: null, off: 0 }); c.restore(); };
+// Where distances count: the same shape on every screen, only larger or smaller, and laid on its side on a tall one. P: [-1.5..1.5, -1..1]
+export function field(g, S, P, { node = () => ({}), dy = 0, room = 70 } = {}) {
+  return P.map(([u, v], i) => { const spot = () => { const k = g.tall ? Math.min((g.hh - room) / 1.5, g.hw - 50) : Math.min((g.hw - 50) / 1.5, g.hh - room); return g.tall ? { x: v * k, y: u * k + dy } : { x: u * k, y: v * k + dy }; }, p = spot(); return S.node({ ...p, spot, sx: p.x, sy: p.y, i, r: 34, fixed: true, note: i, seed: i * 7 + 3, ...node(i) }); });
+}
+// A bar that gets shorter or longer. f: how full, 1 is where the mark is
+export function bar(c, x, y, w, f, { color = '#ffd400', over = '#ff5136', h = 26, mark = true } = {}) {
+  const R = new Path2D(); R.roundRect(x, y - h / 2, w, h, h / 2); print(c, R, { fill: '#fffdf6', lw: 4, off: 4 }); const W = (a, b, col) => { if (b <= a) return; const P = new Path2D(); P.roundRect(x + 5 + a, y - h / 2 + 5, b - a, h - 10, (h - 10) / 2); c.fillStyle = col; c.fill(P); }; const one = mark ? (w - 10) / 1.5 : w - 10, q = Math.min(w - 10, one * f); W(0, q, f > 1.0005 && mark ? over : color); if (mark) { c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.moveTo(x + 5 + one, y - h * .8); c.lineTo(x + 5 + one, y + h * .8); c.stroke(); }
+}
