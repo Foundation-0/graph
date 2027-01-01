@@ -118,7 +118,7 @@ export default {
       } }); g.ghost(st.hint());
       S.on.drawNode = (c, n) => { const q = clamp(M.v), r = lerp(tile() * .475, 40, q), P = square(0, 0, r, q), got = n.got, base = n.dark ? BLUE : PAPER; c.save(); c.translate(n.x + (n.shakeT > 0 ? Math.sin(n.shakeT * 60) * n.shakeT * 26 : 0), n.y - n.hop * q); const s = 1 + n.squash * (q ? 1 : .3); c.scale(s, 2 - s); print(c, P, { fill: got ? mix(base, DARK, .55) : base, lw: 4.5, off: 4 }); const e = lerp(13, 11, q), Y = lerp(-4, -4, q); for (const k of [-1, 1]) eye(c, k * e * 1.25, Y, e, g.pointer ? { x: (g.pointer.x - n.x) / 160, y: (g.pointer.y - n.y) / 160 } : { x: Math.sin(g.t + n.seed), y: 0 }, got ? 1 : (g.t * .8 + n.seed) % 4.3 < .12 ? 1 : .1, '#fff', got ? PAPER : INK); if (got && !n.here) envelope(c, 0, r * .5, r * .55, hash(n.seed, 5) * .3, base === PAPER ? '#ff5136' : base); c.restore(); return true; };
       S.on.drawEdge = () => true; // the jumps stay secret until the board unfolds
-      return {
+      return { trick: false, // where the horse can go is what one finds out here
         hint: () => { if (busy || S.walker?.queue.length) return []; const h = st.hint(); return second && !open && st.dead > 1 ? [{ from: stamp() }] : h; },
         down(p) { if (second && Math.hypot(p.x - stamp().x, p.y - stamp().y) < 84) { unfold(!open); return true; } }, key(k) { if (second && k === 's') { unfold(!open); return true; } },
         update() { S.nodes.forEach((n, i) => { Object.assign(n, spot(i)); n.r = lerp(tile() * .42, 40, clamp(M.v)); }); const w = S.walker; if (w) { const s = w.leg ? Math.sin(w.leg.f * Math.PI) : 0; w.lift = (lerp(26, 70, clamp(M.v)) + s * 95) / (1 - s * .55); if (w.leg && M.v > 0 && M.v < 1) w.leg.f = 1; } },

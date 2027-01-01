@@ -116,7 +116,7 @@ export function quilt(g) {
   g.say('touch a square.'); g.ghost([{ from: () => spot(pair(1, 3), 1) }]);
 
   let down = null;
-  return {
+  return { trick: false, // these dots are seams, and no lines are theirs
     hint, resize() { if (big) { big.iron.x = q.x; big.iron.y = q.y + q.H * .3; } },
     down(p) {
       down = p; if (big) { if (!big.done) { if (n.v > 29) { press(.6); big.iron.hot = true; } return true; } if (over(p)) { big.hold = true; row(seamAt(p)); } return true; }

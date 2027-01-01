@@ -93,6 +93,11 @@ Nobody asks any questions there. To get anywhere one has to find out how they th
 | the long friend | lies on a path and never on itself | one line less than dots, however long it gets · why five can not bite their own tail on a board of squares, and six can · which trees are named after it |
 | the mouse | runs wherever it likes, every line once, until it is stuck | nobody knows its way, but you can know where it stops · how to make it always come home · how small rings are sewn into one long walk |
 
+Whoever has been played with **helps in the other rooms**. It sits on the speech line, and when it is touched it shows what it knows: the
+duckling counts the steps from where one is, the long friend marks where a way has no choice, and the mouse rings every dot with an odd
+number of lines. It follows every line that is drawn or cut. It never says what to do next, and it stays out of rooms whose lines are the
+secret. So whom one takes along is a question of its own.
+
 The others say hello for now.
 
 There is also a **page of the day**: one small puzzle, the same one for everybody, new at midnight. The hard part is
@@ -151,6 +156,7 @@ To look without playing everything first: press the key on the map (*every door 
 | `js/company/index.js`, `meet.js` | who can be played with, and what happens when somebody touches them |
 | `js/company/maths.js`, `field.js`, `worm.js` | their habits without any drawing, and how they move over a graph |
 | `js/company/<id>.js` | three rooms for each |
+| `js/company/tricks.js`, `along.js` | what each of them sees in any net (no state), and who sits on the speech line |
 | `js/luggage.js`, `suitcase.js` | the memory, packed for a journey: how it is folded and laid on top of another one, and the page where that is done |
 | `js/made.js`, `handover.js` | the shelf of one's own levels, the sheet where a drawing becomes one, and how links and files leave the page |
 | `js/worlds/levels.js`, `level-rooms.js` | what a level is and whether it can be done (no drawing), and the six rooms they are played in |
