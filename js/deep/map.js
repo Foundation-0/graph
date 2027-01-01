@@ -7,6 +7,7 @@ import { hero, critter } from '../critter.js';
 import { blob, text } from '../ink.js';
 import { TAU, clamp, dist, lerp } from '../util.js';
 import { save, keep, url, add, count, worldDone, roomDone } from '../save.js';
+import { meet, petted, stands } from '../company/meet.js';
 import { HUE, known, most, points, tier } from '../mastery.js';
 import { badge as parcels } from '../home/badge.js';
 import { sound } from '../sound.js';
@@ -142,7 +143,7 @@ export const below = {
   me(ctx, t) {
     const p = this.put(this.p), R = this.R * this.grow, still = !this.leg, on = still && (V[this.at].world >= 0 || V[this.at].odd >= 0), r = p.s * R * .085, x = p.x - (on ? p.s * R * .285 : 0), y = p.y - (on ? 0 : r * 1.35) /* beside a thing, not in front of it */, sq = this.squash > 0 ? Math.sin(this.squash * 26) * this.squash * .2 : 0; if (r < 2 / g.s) return;
     hero(ctx, x, y, r, t, { walking: !still, step: this.step, face: this.face ?? 1, mood: this.leg ? 'happy' : this.idle > 30 ? 'sleep' : 'calm', look: g.pointer, gifts: g.gifts, squash: sq });
-    if (g.gifts.pet) { const e = this.prints[Math.max(0, this.prints.length - 4)], q = this.leg && e ? this.put(e.p) : { x: x + r * (on ? -1.9 : 2.5), y: y + r * (on ? .8 : 1.3) }; ctx.save(); ctx.translate(q.x, q.y + (this.leg ? -r * .4 - Math.abs(Math.sin(this.step)) * r * .4 : 0)); try { g.gifts.pet(ctx, r * .62, t, { face: this.face ?? 1, mood: 'calm', walking: !still }); } catch { /* shy */ } ctx.restore(); }
+    if (g.gifts.pet) { const e = this.prints[Math.max(0, this.prints.length - 4)], q = this.leg && e ? this.put(e.p) : { x: x + r * (on ? -1.9 : 2.5), y: y + r * (on ? .8 : 1.3) }; stands(q.x, q.y, r * .62); ctx.save(); ctx.translate(q.x, q.y + (this.leg ? -r * .4 - Math.abs(Math.sin(this.step)) * r * .4 : 0)); try { g.gifts.pet(ctx, r * .62, t, { face: this.face ?? 1, mood: 'calm', walking: !still }); } catch { /* shy */ } ctx.restore(); }
   },
   world(ctx, o, t) {
     const a = DEEP[o.v.world], w = worlds[a.id], up = this.awake.has(a.id), wake = this.waking.get(a.id), r = o.r * .205, x = o.x + (this.shake?.i === o.v.i ? Math.sin(this.shake.t * 60) * 7 : 0), n = w?.rooms?.length ?? 0, fresh = up && n && !progress(a.id), y = o.y - (fresh ? r * .16 * Math.max(0, Math.sin(t * 2.4 + o.v.i)) ** 6 : 0), px = 1 / g.s;
@@ -163,7 +164,7 @@ export const below = {
     if (!D.moved && dist(D.s, p) > 9 / g.s) { D.moved = true; this.follow = false; this.panned = true; $('c').style.cursor = 'grabbing'; } if (!D.moved) return;
     let z = this.disc(p); const q = Math.hypot(z.x, z.y); if (q > .93) z = { x: z.x / q * .93, y: z.y / q * .93 }; const l = Math.hypot(D.last.x, D.last.y); if (l < .95) { this.pan(D.last, z); const h = Math.max(.008, g.t - D.t); D.v = { x: lerp(D.v.x, (z.x - D.last.x) / h, .4), y: lerp(D.v.y, (z.y - D.last.y) / h, .4) }; } D.last = z; D.t = g.t;
   },
-  up(p) { const D = this.press; this.press = null; $('c').style.cursor = 'grab'; if (!D) return; if (D.moved) { if (g.t - D.t < .08) this.drift = { x: clamp(D.v.x, -2, 2), y: clamp(D.v.y, -2, 2) }; return; } const i = this.hit(p); if (i >= 0) { this.cur = V[i].d > END ? this.at : i; this.visit(i); } else if (this.put(this.p).s < .1) this.follow = true; },
+  up(p) { const D = this.press; this.press = null; $('c').style.cursor = 'grab'; if (!D) return; if (D.moved) { if (g.t - D.t < .08) this.drift = { x: clamp(D.v.x, -2, 2), y: clamp(D.v.y, -2, 2) }; return; } if (!this.leg && petted(p)) return void meet(); const i = this.hit(p); if (i >= 0) { this.cur = V[i].d > END ? this.at : i; this.visit(i); } else if (this.put(this.p).s < .1) this.follow = true; },
   key(k) {
     const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k]; if (k === 'Escape') { g.climb(); return true; }
     if (D) { this.key1 = true; this.idle = 0; $('c').focus({ preventScroll: true }); /* or Enter would press whatever Tab last stood on */ const c = this.put(V[this.cur].p); if (c.s < .1) { this.follow = true; return true; } let b = -1, s = -Infinity; for (const j of lap(V, this.cur)) { const q = this.put(V[j].p), L = Math.hypot(q.x - c.x, q.y - c.y) || 1, f = ((q.x - c.x) * D[0] + (q.y - c.y) * D[1]) / L; if (f > s) { s = f; b = j; } } if (b >= 0 && V[b].d <= END) { this.cur = b; sound.tick(); const q = this.put(V[b].p); if (q.s < .3) { this.follow = false; const z = this.disc(q); this.pan(z, { x: z.x * .5, y: z.y * .5 }); } } else { sound.no(); g.say('even the lines are tired out here.'); } return true; }

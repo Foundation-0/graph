@@ -205,4 +205,20 @@ export const NOTES = {
     ['think of one of them. then say on which side it stands.', 'every question sends half of them away. so twice as many only cost one question more. twenty questions are enough to find one among a million.', 'pick one of them, in your head.'],
     ['find every way up. then guess how many there are for five steps.', 'whoever is at the top has just taken a small step or a big one. so take all ways to the step before and all ways to the one before that, and add them. 1, 2, 3, 5, 8, 13 and so on.', 'up the stairs, with small steps or big ones.'],
   ],
+  // whoever comes along (js/company/)
+  duckling: [
+    ['stand behind the bread, so that the duckling comes past it.', 'the duckling only ever takes the fewest lines to you. it does not choose the bread. you choose it, by choosing where the way ends. bread on a way round is only eaten if you stand there so that the way round is the shortest.', 'that is for the duckling'],
+    ['take lines away until the yellow way goes past all the bread.', 'taking a line away never makes a way shorter. either it was not on the shortest way, and nothing happens, or the next best way is taken, which is as long or longer. that is why one closed road can make a journey much longer, but never quicker.', 'a shortcut less'],
+    ['run along the lines. get four steps away from the duckling.', 'one step of yours makes the distance longer by one at most. then the duckling takes one step on a shortest way, and that is one less for sure. so it can never grow. it would only work if you were faster.', 'three steps away'],
+  ],
+  caterpillar: [
+    ['lead the long one over the net until it has eaten all the leaves.', 'one dot has no line. every further dot hangs on with one line. so there is always one line less than there are dots, however long it gets and however it lies. mathematicians call it a path.', 'lead it to the leaves'],
+    ['let it bite its own tail. it may eat something first.', 'every line goes from a light dot to a dark one. so on the way round the colours take turns, and back at the start it has to fit. that only works with an even number. a board of squares has no odd rings.', 'bite its own tail'],
+    ['lay it down so that every dot is under it or right next to it.', 'a tree like that is called a caterpillar: one path, and everything else hangs directly on it. the last one is the smallest tree that is none. three arms, each two long, are enough, because a path ends in two arms at most.', 'where its tail goes'],
+  ],
+  mouse: [
+    ['put the cheese where the mouse will have to stop.', 'passing through a dot takes two lines: one in, one out. so it can only get stuck where the number of lines is odd. here that is two dots. it began at one of them, so it ends at the other, whichever way it takes.', 'you could count something'],
+    ['draw lines until the mouse always finds home.', 'an odd dot is a trap: one day it comes in, and there is no line left to go out. one new line between two odd dots makes both of them even. odd dots always come in twos, so nobody is ever left over.', 'only luck'],
+    ['tap dots on its way where crumbs are left, until all are eaten.', 'every dot is even here, so every run ends where it began. whatever is left over is even, too. so each detour is a ring, and can be sewn in where it touches the long walk. that is how computers find such walks.', 'get every crumb'],
+  ],
 };

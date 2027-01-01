@@ -5,6 +5,7 @@ import { hero } from '../critter.js';
 import { INK, PAPER, blob, mix } from '../ink.js';
 import { TAU, clamp, dist, ease, hash, lerp } from '../util.js';
 import { keep, save, url } from '../save.js';
+import { meet, petted, stands } from '../company/meet.js';
 import { sound } from '../sound.js';
 import { wear } from '../world.js';
 import { all } from '../mastery.js';
@@ -91,12 +92,12 @@ export const home = {
   row() { const o = x => x.on === 'wall' ? 0 : x.on === 'top' ? 1 : x.flat ? 2 : 3; return this.there().sort((a, b) => o(a) - o(b) || save.home.at[a.id][1] - save.home.at[b.id][1]); }, // from the back to the front
 
   // ── hands
-  down(P) { this.still = 0; this.cur = null; const p = this.into(P), me = this.spot(), x = this.hit(p), front = !x || me.x1 || x.on !== 'floor' || x.flat || save.home.at[x.id][1] <= this.me.y; this.press = { P, p, x, cam: this.cam, me: front && Math.hypot(p.x - me.x, p.y - me.y) < R * 1.2 }; }, // me: a tap is for the dot. But whoever pulls there means the thing behind it
+  down(P) { this.still = 0; this.cur = null; const p = this.into(P), me = this.spot(), x = this.hit(p), front = !x || me.x1 || x.on !== 'floor' || x.flat || save.home.at[x.id][1] <= this.me.y; this.press = { P, p, x, cam: this.cam, pet: petted(P), me: front && Math.hypot(p.x - me.x, p.y - me.y) < R * 1.2 }; }, // me: a tap is for the dot. But whoever pulls there means the thing behind it
   move(P) {
     const Q = this.press; if (this.carry) return this.haul(P); if (!Q?.P) { $('c').style.cursor = this.hit(this.into(P)) ? 'grab' : ''; return; } if (!Q.moved && dist(P, Q.P) < 9 / g.s) return; Q.moved = true;
     if (Q.x) return this.take(Q.x, P); this.cam = Q.cam - (P.x - Q.P.x) / this.z; this.look();
   },
-  up(P, lost) { const Q = this.press; this.press = null; if (this.carry) return this.drop(lost ? null : P); if (lost || !Q?.P || Q.moved) return; if (Q.me) { this.me.hop = .5; sound.boing(); return; } if (Q.x) return this.use(Q.x); const { x, y } = Q.p; if (y > -20 && y < FLOOR + 30 && x > 0 && x < this.W) { sound.step(3); this.go(x, y); } },
+  up(P, lost) { const Q = this.press; this.press = null; if (this.carry) return this.drop(lost ? null : P); if (lost || !Q?.P || Q.moved) return; if (Q.pet) return void meet(s => this.tell(s)); if (Q.me) { this.me.hop = .5; sound.boing(); return; } if (Q.x) return this.use(Q.x); const { x, y } = Q.p; if (y > -20 && y < FLOOR + 30 && x > 0 && x < this.W) { sound.step(3); this.go(x, y); } },
   take(x, P, fresh) { const p = this.into(P), at = save.home.at[x.id], q = this.press?.p ?? p; this.press = null; this.carry = { x, P, dx: fresh || !at ? 0 : at[0] - q.x, dy: fresh || !at ? x.on === 'floor' ? x.h * UNIT * .5 : 0 : (x.on === 'top' ? 0 : at[1] - q.y), from: at ? [...at] : null }; if (this.me.on === x.id) this.off(); sound.pop(4); $('c').style.cursor = 'grabbing'; this.haul(P); },
   haul(P) { const C = this.carry; if (!C) return; C.P = P; const p = this.into(P); C.at = [p.x + C.dx, p.y + C.dy]; C.to = settle(C.x, C.at, this.W); C.away = P.y > this.low; this.bar?.classList.toggle('open', C.away); },
   drop(P) { // null: the finger was taken away. Then it goes back to where it was
@@ -150,7 +151,7 @@ export const home = {
   },
   dot(c, t, me) {
     const M = this.me, walking = !!M.to; if (!me.x1) { c.fillStyle = 'rgba(21, 17, 13, .16)'; c.beginPath(); c.ellipse(M.x, M.y, R * .95, 8, 0, 0, TAU); c.fill(); } hero(c, me.x, me.y, R, t, { walking, step: M.step, face: M.face, mood: walking ? 'happy' : me.mood, look: this.carry?.P ? this.into(this.carry.P) : g.pointer ? this.into(g.pointer) : null, gifts: g.gifts, hop: Math.sin(clamp(M.hop / .5) * Math.PI) * 46, rot: me.a });
-    if (g.gifts.pet) { const r = 25, x = clamp(M.x - M.face * 74, r, this.W - r); c.save(); c.translate(x, M.y - r); try { g.gifts.pet(c, r, t, { face: M.face, mood: me.mood === 'sleep' ? 'sleep' : 'calm', walking }); } catch { /* shy */ } c.restore(); }
+    if (g.gifts.pet) { const r = 25, x = clamp(M.x - M.face * 74, r, this.W - r); { const s = this.out2({ x, y: M.y - r }); stands(s.x, s.y, r * this.z); } c.save(); c.translate(x, M.y - r); try { g.gifts.pet(c, r, t, { face: M.face, mood: me.mood === 'sleep' ? 'sleep' : 'calm', walking }); } catch { /* shy */ } c.restore(); }
   },
   // The house, cut open: roof, walls, what is on them, and the ground it stands on.
   shell(c, t, W, P, Q) {
