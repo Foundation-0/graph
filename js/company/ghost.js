@@ -6,7 +6,7 @@ import { hero } from '../critter.js';
 import { bfs, complement as missing, components, isomorphism, pairs } from '../graph.js';
 import { NUMBER, centre, lay } from './field.js';
 
-const pal = { ground: '#4b4a7d', shade: ['#555492', '#43426f', '#5f5ea0'], hues: ['#ffd400', '#ff9ec7', '#7ed9ff', '#86d63f', '#fffdf6'] }, MIST = '#d9dcff', STONE = '#9a97c9';
+const pal = { ground: '#444372', shade: ['#555492', '#3a3963', '#5f5ea0'], hues: ['#ffd400', '#ff9ec7', '#7ed9ff', '#86d63f', '#fffdf6'] }, MIST = '#d9dcff', STONE = '#9a97c9';
 // Two houses. In the second one somebody knows everybody, and there the ghost can not leave
 export const ONE = [
   { n: 7, from: 0, to: 6, pos: [[-.88, .02], [-.56, -.64], [-.36, .74], [.02, -.84], [.58, -.62], [.42, .72], [.88, .04]] /* in a ring, so that no line goes past anybody's back */, edges: [[0, 1], [0, 2], [0, 6], [0, 4], [0, 5], [1, 3], [1, 4], [2, 3], [2, 5], [3, 6], [3, 5], [5, 6], [4, 6], [1, 6]] },

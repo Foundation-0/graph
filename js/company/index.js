@@ -10,7 +10,7 @@ export const CREW = [
   { id: 'bee', name: 'bee', ground: '#8fd46a' },
   { id: 'dog', name: 'dog', ground: '#ff9f68' },
   { id: 'octopus', name: 'octopus', ground: '#3f9fd8' },
-  { id: 'ghost', name: 'ghost', ground: '#4b4a7d' },
+  { id: 'ghost', name: 'ghost', ground: '#444372' },
   { id: 'dino', name: 'dino', ground: '#e9c46a' },
   { id: 'kitten', name: 'kitten', ground: '#ff9fb2' },
 ];
