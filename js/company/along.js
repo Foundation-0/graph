@@ -6,7 +6,7 @@ import { count, roomDone, save } from '../save.js';
 import { CREW } from './index.js';
 import { TRICKS, net, some, stand } from './tricks.js';
 
-const $ = id => document.getElementById(id); const FROM = ['duckling', 'bee']; /* they begin where one is */ let on = false, since = 0, last = null, may = false, was = '', shown = '';
+const $ = id => document.getElementById(id); const FROM = ['duckling', 'bee', 'ghost']; /* they begin where one is */ let on = false, since = 0, last = null, may = false, was = '', shown = '';
 // Its first room is where one learns what it does. After that it does it everywhere
 export const learned = () => { const id = save.look.pet; return Object.hasOwn(TRICKS, id ?? '') && roomDone(id, 0) ? id : null; };
 const view = () => TRICKS[may].see(net(g.stage), stand(g.stage, last));

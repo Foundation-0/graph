@@ -3,7 +3,7 @@ import { any } from './nopage.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../js/company/maths.js';
-import { bfs, components, degrees, isTree, make, pairs } from '../js/graph.js';
+import { bfs, blocks, complement, components, cutDots, degrees, isTree, isomorphism, make, pairs } from '../js/graph.js';
 import { Stage } from '../js/stage.js';
 import { NOTES } from '../js/notes.js';
 import { CREW, friends, gather, turn } from '../js/company/index.js';
@@ -20,8 +20,11 @@ import * as K from '../js/company/mouse.js';
 import * as B from '../js/company/bee.js';
 import * as W from '../js/company/dog.js';
 import * as O from '../js/company/octopus.js';
+import * as H from '../js/company/ghost.js';
+import * as T from '../js/company/dino.js';
+import * as Y from '../js/company/kitten.js';
 
-await Promise.all([gather(), load(), dig(), sow()]); const nets = { D1: D.ONE, D2: D.TWO, D3: D.THREE, C1: C.ONE, C2: C.TWO, ...Object.fromEntries(C.THREE.map((G, i) => [`C3${i}`, G])), ...Object.fromEntries(K.ONE.map((G, i) => [`K1${i}`, G])), K2: K.TWO, K3: K.THREE, W1: W.ONE, W2: W.TWO, W3: W.THREE, ...Object.fromEntries(O.TWO.map((G, i) => [`O2${i}`, G])), ...Object.fromEntries(O.THREE.map((G, i) => [`O3${i}`, G])) };
+await Promise.all([gather(), load(), dig(), sow()]); const nets = { D1: D.ONE, D2: D.TWO, D3: D.THREE, C1: C.ONE, C2: C.TWO, ...Object.fromEntries(C.THREE.map((G, i) => [`C3${i}`, G])), ...Object.fromEntries(K.ONE.map((G, i) => [`K1${i}`, G])), K2: K.TWO, K3: K.THREE, W1: W.ONE, W2: W.TWO, W3: W.THREE, ...Object.fromEntries(O.TWO.map((G, i) => [`O2${i}`, G])), ...Object.fromEntries(O.THREE.map((G, i) => [`O3${i}`, G])), T1: T.ONE, T2: T.TWO, ...Object.fromEntries(T.THREE.map((G, i) => [`T3${i}`, G])), ...Object.fromEntries([...Y.TWO, ...Y.THREE].map((G, i) => [`Y${i}`, G])) };
 const without = (G, off) => ({ n: G.n, edges: G.edges.filter((_, i) => !off.includes(i)) }), far = (G, a, b) => bfs(G, a).dist[b];
 function some(n, p, rnd) { const E = pairs(n).filter(() => rnd() < p); return { n, edges: E }; }
 // Every way from a to b that is as short as can be
@@ -103,6 +106,32 @@ test('dog 3: a line more closes one loop, and without any of its lines it is a t
 test('octopus 1: eight lines for nine, and nobody further than two: that is only the star', () => { /* numbered level by level, so the one it hangs on never goes back: every tree can be written like that */ let all = 0; const grow = (n, E) => { if (n === 9) { const G = { n, edges: E }, d = Math.max(...Array.from({ length: n }, (_, v) => Math.max(...bfs(G, v).dist))); all++; assert.equal(d <= 2, degrees(G).includes(8)); return; } for (let v = E.at(-1)?.[0] ?? 0; v < n; v++) grow(n + 1, [...E, [v, n]]); }; grow(1, []); assert.equal(all, 1430); });
 test('octopus 2: one best way each, one less is not enough, and the busiest dot is not in the second one', () => { for (const G of O.TWO) { const L = M.grips(G); assert.equal(L.length, 1); assert.equal(L[0].length, G.few); assert(M.held(G, L[0]).every(x => x > 0)); } const G = O.TWO[1], d = degrees(G), top = Math.max(...d); for (const v of M.grips(G)[0]) assert(d[v] < top); });
 test('octopus 3: nine in a ring and the cube can do it, eight in a ring can not, however many there are', () => { assert.deepEqual(O.THREE.map(G => M.grips(G, true).length), [3, 4, 0]); for (const G of O.THREE.slice(0, 2)) for (const L of M.grips(G, true)) { assert.equal(L.length, G.few); assert(M.held(G, L).every(x => x === 1)); } for (let n = 3; n < 13; n++) assert.equal(M.grips({ n, edges: Array.from({ length: n }, (_, i) => [i, (i + 1) % n]) }, true).length > 0, n % 3 === 0, `${n}`); });
+
+// ── the ghost
+test('ghost 1: four steps in the first house, and in the second none at all until a line goes', () => { const [A, B] = H.ONE; assert.equal(far(complement(A), A.from, A.to), 4); assert.equal(degrees(B)[B.from], B.n - 1); assert.equal(far(complement(B), B.from, B.to), Infinity); const ways = B.edges.map((_, i) => far(complement(without(B, [i])), B.from, B.to)); assert(ways.every((d, i) => d < Infinity === (B.edges[i].includes(B.from) && ways[i] < Infinity))); assert(ways.some(d => d < Infinity)); });
+test('ghost 2: one of the two can always go everywhere, and where you can not, two of its steps are enough', () => { for (let n = 2; n < 7; n++) { const E = pairs(n); for (let m = 0; m < 1 << E.length; m += n < 6 ? 1 : 7) { const G = { n, edges: E.filter((_, i) => m >> i & 1) }, C = complement(G); if (components(G).count > 1) { assert.equal(components(C).count, 1); for (let v = 0; v < n; v++) assert(Math.max(...bfs(C, v).dist) <= 2); } } } });
+test('ghost 3: four and five dots can be their own ghost, six can not, and the lines are as many as it says', () => { for (const { n, lines } of H.THREE) { const E = pairs(n); assert.equal(lines, Math.floor(E.length / 2)); let hit = 0; if (n < 6) for (let m = 0; m < 1 << E.length; m++) { const G = { n, edges: E.filter((_, i) => m >> i & 1) }; if (G.edges.length === lines && isomorphism(G, complement(G))) hit++; } assert.equal(hit > 0, n < 6); if (n === 6) assert(E.length % 2, 'an odd number has no half'); } });
+
+// ── the dino
+test('dino 1: in every net in one piece at least two dots can go, and here some can not', () => { const rnd = rng(51); for (let k = 0; k < 500; k++) { const n = 2 + k % 7, G = some(n, .45, rnd); if (components(G).count === 1) assert(n - cutDots(G).length >= 2); } assert(cutDots(T.ONE).length >= 4); });
+test('dino 2: no single line will do, and two in two ways', () => { const G = T.TWO, ok = L => !cutDots({ n: G.n, edges: [...G.edges, ...L] }).length, P = pairs(G.n); assert(P.every(e => !ok([e]))); assert.equal(P.flatMap((a, i) => P.slice(i + 1).filter(b => ok([a, b]))).length, 2); assert.equal(G.lines, 2); });
+test('dino 3: two ways without a dot in common exactly where no dot parts them, on any net', () => {
+  const ring = (G, a, b) => { const A = Array.from({ length: G.n }, (_, v) => G.edges.flatMap(([p, q]) => p === v ? [q] : q === v ? [p] : [])), go = L => { for (const w of A[L.at(-1)]) if (w === a ? L.length > 2 && L.includes(b) : !L.includes(w) && go([...L, w])) return true; return false; }; return go([a]); };
+  assert.deepEqual(T.THREE.map(G => ring(G, ...G.eggs)), [true, false]); assert.deepEqual(T.THREE.map(G => cutDots(G).length), [0, 1]); const rnd = rng(53); for (let k = 0; k < 300; k++) { const G = some(6, .45, rnd), one = blocks(G).some(B => B.length > 2 && [0, 1].every(v => B.some(i => G.edges[i].includes(v)))); assert.equal(ring(G, 0, 1), one); }
+});
+
+// ── the kitten
+const plane = (G, turn) => { const P = G.pos.map(([u, v]) => turn ? { x: v * 137, y: u * 282 } : { x: u * 542, y: v * 282 }); return G.edges.map(([a, b]) => ({ a, b, pts: [P[a], P[b]] })); };
+test('kitten 1: a line closes a box exactly when its two ends already hang together, and there is always room for all of them', () => {
+  for (const turn of [false, true]) for (let s = 1; s < 60; s++) { const rnd = rng(s), P = plane({ ...Y.ONE, edges: pairs(Y.ONE.n) }, turn), on = []; let was = 0; for (const w of P.sort(() => rnd() - .5)) { if (on.some(o => new Set([o.a, o.b, w.a, w.b]).size === 4 && cross(...o.pts, ...w.pts))) continue; const G = { n: Y.ONE.n, edges: on.map(o => [o.a, o.b]) }, same = components(G).comp[w.a] === components(G).comp[w.b]; on.push(w); const k = M.boxes(Y.ONE.n, on).length; assert.equal(k, was + same); assert.equal(k, on.length - Y.ONE.n + components({ n: Y.ONE.n, edges: on.map(o => [o.a, o.b]) }).count); was = k; } assert(was >= Y.ONE.cats); }
+});
+test('kitten 1: where there is most room is inside the box', () => { for (const f of M.boxes(Y.TWO[1].n, plane(Y.TWO[1]))) { const p = M.roomy(f.pts); assert(M.within(p, f.pts) && p.r > 40); } });
+test('kitten 2 and 3: how many walls the rooms have, which houses can be done, and whoever follows the hand gets through', () => {
+  const see = G => { const F = M.boxes(G.n, plane(G)); return { F, D: M.dual(G.edges.length, F), walls: F.map(f => f.lines.length).sort().join('') }; }, [A, B, C] = [...Y.TWO, ...Y.THREE].map(see); assert.deepEqual([A.walls, B.walls, C.walls], ['4444', '445', '44555']); for (const { D, F } of [A, B, C]) assert(D.edges.every(([a, b]) => a !== b && a <= F.length && b <= F.length), 'every wall has two sides'); assert.deepEqual([A, B, C].map(X => M.odd(X.D).length), [0, 2, 4]);
+  for (const { D } of [A, B]) for (let from = 0; from < D.n; from++) { const may = !M.odd(D).length || M.odd(D).includes(from); let at = from, used = new Set(); while (used.size < D.edges.length) { const i = M.through(D, at, used); if (i === null) break; used.add(i); at = D.edges[i][0] === at ? D.edges[i][1] : D.edges[i][0]; } assert.equal(used.size === D.edges.length, may); }
+  const most = (D, from) => { let top = 0; const go = (at, used, k) => { top = Math.max(top, k); D.edges.forEach((e, i) => { if (!(used >> i & 1) && e.includes(at)) go(e[0] === at ? e[1] : e[0], used | 1 << i, k + 1); }); }; go(from, 0, 0); return top; }; for (let v = 0; v < B.D.n; v++) assert.equal(most(B.D, v) === 10, M.odd(B.D).includes(v), 'from a room with four walls at least one is left'); for (let v = 0; v < C.D.n; v++) assert.equal(M.through(C.D, v, new Set()), null);
+  for (let s = 1; s < 80; s++) { const rnd = rng(s), n = 5 + s % 3, G = some(n, .5, rnd), full = G.edges.length, from = 0; if (!full || full > 9) continue; let can = false; const go = (at, used, k) => { if (k === full) can = true; if (!can) G.edges.forEach((e, i) => { if (!used.has(i) && e.includes(at)) go(e[0] === at ? e[1] : e[0], new Set([...used, i]), k + 1); }); }; go(from, new Set(), 0); assert.equal(M.through(G, from, new Set()) !== null, can, 'the quick way says what trying says'); }
+});
 
 // ── and the rooms
 function open(room) {

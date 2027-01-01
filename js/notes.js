@@ -236,4 +236,19 @@ export const NOTES = {
     ['set them down so that everybody is held. tap one again to call it back.', 'each one holds itself and everybody next to it. that says how few can be enough. but it does not say where: the busiest dot looks best, and is not always part of it. nobody knows a quick way to find out.', 'each holds its neighbours'],
     ['hold every dot once. no dot may be held twice.', 'in a ring everybody holds three: itself and two more. so the ring has to be made of threes. in the cube everybody holds four, and eight is two fours. messages are sent like that, so that one wrong letter can be mended.', 'hold everybody once'],
   ],
+  ghost: [
+    ['tap a dot without a line to the ghost. bring it to the yellow one.', 'every net has a second one in the gaps: two dots are joined there exactly when they are not joined here. put both together, and everybody is joined to everybody. the ghost lives in the other one.', 'it goes where no line is'],
+    ['draw and cut lines. try to shut in both of you at once.', 'say your lines fall into two pieces. then no line goes from one piece to the other, and the ghost can take every one of those ways. even two dots in the same piece are only two of its steps apart, by way of the other piece.', 'neither you nor the ghost'],
+    ['draw lines, until what is missing has the same shape.', 'both have to have equally many lines, so the number of all pairs must be even. four dots have six pairs, five have ten, six have fifteen. with four, five, eight or nine dots it works, with six and seven it never does.', 'the missing lines make the same shape'],
+  ],
+  dino: [
+    ['tap a dot, and the dino treads on it. the others have to hang together.', 'some dots hold the others together, and some do not. walk as far away from one dot as you can: whoever is there at the end is needed by nobody. so there is always one that can go, and on the other side a second one.', 'the rest has to stay in one piece'],
+    ['draw two lines. then no single dot may be needed by the others.', 'every loose end hangs on one dot, and that one must not break. there are four loose ends here, and a line has only two. so two lines are the least, and they have to join ends from different sides.', 'step on any one dot'],
+    ['go past both eggs and home again, without using a dot twice.', 'there and back without meeting yourself means: two ways that share no dot. karl menger proved that they exist exactly when no single dot can part the eggs. power lines and the internet are built like that.', 'past both eggs and back home'],
+  ],
+  kitten: [
+    ['draw walls until there are four boxes. no line may cross another one.', 'a line to somebody new makes the net bigger, but closes nothing. a line between two who already hang together closes a box. so the number of boxes is lines minus dots plus one. it is the same number as the sticks the dog gets.', 'each one wants a box'],
+    ['tap a wall, and the kitten goes through. every wall once.', 'make a dot out of every room, and a line out of every wall. now it is a walk along every line, like the one over the bridges: a room with an odd number of walls has to be the beginning or the end. the new net is called the dual.', 'through every wall once'],
+    ['go through every wall of the five rooms, each one once.', 'whoever comes in has to go out again, so the walls of a room are used up in twos. with five walls one is left over, and the walk begins or ends there. a walk has one beginning and one end, but there are three such rooms.', 'five rooms'],
+  ],
 };

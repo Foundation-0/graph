@@ -95,14 +95,18 @@ Nobody asks any questions there. To get anywhere one has to find out how they th
 | the bee | flies a round past every flower, and back | why a way that crosses itself is always too long · in which order the shortest round meets the flowers on the outside · whose forebears are 1, 1, 2, 3, 5, 8 |
 | the dog | fetches lines, as long as everything still hangs together | that it always gets equally many, whichever it takes · why a leash is not free again after once round the tree · how to get from any tree to any other one, line by line |
 | the octopus | holds its own dot and everybody next to it | why eight lines that bring nine of them close together have only one shape · how few of it hold everybody, and that the busiest dot need not be one of them · when everybody can be held exactly once |
+| the ghost | goes only where no line is | that every net has a second one in its gaps · why never both of you are shut in · which nets are their own ghost |
+| the dino | breaks the dot it steps on, and all its lines | which dots hold the others together, and that two of them never do · how few lines make a net that stands any one loss · what has to be true for there being two separate ways |
+| the kitten | sits in every box | that the lines count the boxes, however one draws · how a house becomes a net, with a dot for every room and a line for every wall · why nobody gets through the five rooms |
 
 Whoever has been played with **helps in the other rooms**. It sits on the speech line, and when it is touched it shows what it knows: the
 duckling counts the steps from where one is, the long friend marks where a way has no choice, the mouse rings every dot with an odd
-number of lines, the bee flies the shortest round from where one is, the dog marks the lines everything hangs on, and the octopus counts
-the hands everybody holds. It follows every line that is drawn or cut. It never says what to do next, and it stays out of rooms whose lines are the
+number of lines, the bee flies the shortest round from where one is, the dog marks the lines everything hangs on, the octopus counts
+the hands everybody holds, the ghost shows who is not joined to the dot one is on, the dino rings the dots it must not step on, and the
+kitten counts the boxes. It follows every line that is drawn or cut. It never says what to do next, and it stays out of rooms whose lines are the
 secret. So whom one takes along is a question of its own.
 
-The others say hello for now.
+Those who live under the paper say hello for now.
 
 There is also a **page of the day**: one small puzzle, the same one for everybody, new at midnight. The hard part is
 knowing when to stop, so you ring the bell when you think nobody can do better.

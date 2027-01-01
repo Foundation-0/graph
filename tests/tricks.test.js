@@ -6,7 +6,7 @@ import { TRICKS, net, some, stand } from '../js/company/tricks.js';
 import { along, learned } from '../js/company/along.js';
 import { CREW, gather } from '../js/company/index.js';
 import { Stage } from '../js/stage.js';
-import { bfs, bridges, components, pairs } from '../js/graph.js';
+import { bfs, bridges, components, crossings, cutDots, pairs } from '../js/graph.js';
 import { odd } from '../js/company/maths.js';
 import { rng } from '../js/util.js';
 import { save } from '../js/save.js';
@@ -36,6 +36,11 @@ test('the bee flies the shortest round there is, and says so when there is none'
 });
 test('the dog marks what everything hangs on, and counts what it could fetch', () => { const rnd = rng(15); for (let k = 0; k < 200; k++) { const E = pairs(7).filter(() => rnd() < .3), { S } = board(7, E), v = see('dog', S), B = bridges({ n: 7, edges: E }); assert.deepEqual(v.must.map(e => S.edges.indexOf(e)), B); assert.equal(v.extra, E.length - 7 + components({ n: 7, edges: E }).count); } });
 test('the octopus counts twice as many hands as lines', () => { const rnd = rng(16); for (let k = 0; k < 100; k++) { const E = Array.from({ length: Math.floor(rnd() * 12) }, () => [Math.floor(rnd() * 6), Math.floor(rnd() * 6)]), v = see('octopus', board(6, E).S); assert.equal([...v.d.values()].reduce((a, b) => a + b, 0), E.length * 2); assert.equal(v.lines, E.length); } });
+test('the ghost shows whoever is not joined, the dino whoever the others hang on', () => { const rnd = rng(17); for (let k = 0; k < 200; k++) { const E = pairs(7).filter(() => rnd() < .35), { S, N } = board(7, E), G = { n: 7, edges: E }; assert.deepEqual(see('ghost', S, N[2]).far.map(n => n.i), N.map(n => n.i).filter(i => i !== 2 && !E.some(e => e.includes(i) && e.includes(2)))); assert.deepEqual(see('dino', S).cut.map(n => n.i), cutDots(G)); } assert.deepEqual(see('ghost', board(3, []).S, null).far, []); });
+test('the kitten counts boxes where nothing crosses, and crossings where something does', () => {
+  const at = (P, E) => { const S = new Stage(g, {}), N = P.map(([x, y], i) => S.node({ x, y, i })); E.forEach(([a, b, q]) => S.edge(N[a], N[b], q)); return see('kitten', S); }, sq = [[0, 0], [100, 0], [100, 100], [0, 100]], ring = [[0, 1], [1, 2], [2, 3], [3, 0]]; assert.equal(at(sq, ring).F.length, 1); assert.equal(at(sq, [...ring, [0, 2]]).F.length, 2); const x = at(sq, [...ring, [0, 2], [1, 3]]); assert.equal(x.X.length, 1); assert.equal(x.F.length, 0); assert(Math.hypot(x.X[0].x - 50, x.X[0].y - 50) < 1); assert.equal(at(sq, ring.slice(1)).F.length, 0);
+  const rnd = rng(18); let flat = 0; for (let k = 0; k < 400; k++) { const P = Array.from({ length: 7 }, () => [rnd() * 400, rnd() * 300]), E = pairs(7).filter(() => rnd() < .3), v = at(P, E), G = { n: 7, edges: E }; assert.equal(v.X.length, crossings(G, P.map(([x, y]) => ({ x, y }))).length); if (v.X.length) continue; flat++; assert.equal(v.F.length, E.length - 7 + components(G).count, 'euler'); } assert(flat > 20, `${flat}`);
+});
 test('a ghost is no dot and a hidden line no line', () => { const { S, N } = board(4, [[0, 1], [1, 2, { hidden: true }], [2, 3]]); N[3].ghost = true; assert.equal(net(S).E.length, 1); assert.equal(some(S), false); S.node({ x: 0, y: 0, pot: 1 }); assert.equal(net(S).N.length, 3, 'a pot of paint holds no hands'); assert.equal(some(new Stage(g, { link: true })), true, 'here lines can be drawn'); assert.equal(some(null), false); assert.equal(stand(S, N[0]), N[0]); assert.equal(stand(S, {}), null); assert.equal(stand(Object.assign(S, { walker: null }), undefined), null); });
 test('every sentence fits, for every net', () => { const rnd = rng(6), out = new Set(); for (let k = 0; k < 400; k++) { const n = 1 + Math.floor(rnd() * 9), E = pairs(n).filter(() => rnd() < k % 10 / 10), { S, N } = board(n, E.map(e => [...e, k % 7 ? {} : { arrow: true }])); for (const id of Object.keys(TRICKS)) for (const from of [null, N[0]]) out.add(TRICKS[id].say(see(id, S, from))); } assert(out.size > 8); for (const s of out) { assert(s.length <= 78, s); assert.equal(s, s.toLowerCase()); assert.doesNotMatch(s, /!|—|undefined/); assert.match(s, /\.$/); } });
 
