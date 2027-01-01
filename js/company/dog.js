@@ -31,7 +31,7 @@ const sticks = g => {
     hint() { if (S.locked) return []; if (st.full > 1) return [{ from: g.unit(centre('b-nope')) }]; const L = spare(ONE, st.gone); return [{ from: () => S.at(all[L[0] ?? [...st.gone][0]], .5) }]; },
     nope: { truth: true, after: { say: 'seven dots need six lines. the other five are to spare.', words: ['spare'] }, async proof() {
       await chain; st.gone.clear(); st.got = []; all.forEach(hide); const A = adj(ONE), on = new Set([0]); st.lit = on; S.on.drawNode = (c, n) => peg(c, n, on.has(n.i)); S.boop(N[0]); g.sound.note(0, .3); await g.wait(.5);
-      while (on.size < ONE.n) for (const v of [...on]) { const e = A[v].find(e => !on.has(e.to)); if (!e) continue; on.add(e.to); back(all[e.i]); S.pluck(all[e.i]); S.boop(N[e.to]); puff(S, N[e.to].x, N[e.to].y - 24, `${on.size - 1}`); g.sound.note(on.size, .3); await g.wait(.5); break; }
+      for (let was = 0; on.size > was && on.size < ONE.n;) { was = on.size; for (const v of [...on]) { const e = A[v].find(e => !on.has(e.to)); if (!e) continue; on.add(e.to); back(all[e.i]); S.pluck(all[e.i]); S.boop(N[e.to]); puff(S, N[e.to].x, N[e.to].y - 24, `${on.size - 1}`); g.sound.note(on.size, .3); await g.wait(.5); break; } } // one more each time, and no more once nobody is left who can be reached
       for (const e of all) if (e.alpha) { st.got.push(e.i); g.sound.pop(st.got.length); await g.wait(.16); }
     } }, count: () => ({ n: st.n, par: 11, of: 'stick' }), st,
   };

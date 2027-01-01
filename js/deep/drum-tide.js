@@ -46,7 +46,7 @@ export function tide(g) {
     par: 6, st, at, torn, middle, live, pick, resize: lay, hush() { q.fill(0); p.fill(0); },
     down(pt) { if (st.done || st.locked) return true; const i = hit(pt); st.cur = -1; if (i >= 0) { strike(i); return true; } st.press = true; st.aim = pick(pt); return true; },
     move(pt) { st.aim = st.press || (g.pointer && hit(pt) < 0) ? pick(pt) : null; return true; },
-    up(pt) { if (!st.press) return true; st.press = false; const e = pick(pt); if (e) cut(e); st.aim = null; return true; },
+    up(pt) { if (!st.press) return true; st.press = false; const e = pick(pt); if (e) cut(e); st.aim = null; return true; }, lost() { st.press = false; st.aim = null; return true; },
     key(k) { // left and right go round the lines, those that are torn just now first; space strikes
       if (st.locked) return false; const T = live().filter(e => st.loud > .12 && x[e.a] * x[e.b] < 0), L = [...T, ...live().filter(e => !T.includes(e))]; if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'ArrowUp' || k === 'ArrowDown') { st.cur = (st.cur + (k === 'ArrowRight' || k === 'ArrowDown' ? 1 : -1) + L.length) % L.length; st.aim = L[st.cur]; g.sound.tick(); return true; } if (k === 'Enter' && st.aim) { cut(st.aim); st.cur = -1; return true; } if (k === ' ' || k === 'Enter') { strike(4); return true; } },
     hint() { if (st.done || st.locked) return []; if (st.pure < .7 || st.loud < .3) alone(); /* nobody waits for help twice */ st.told = 3; g.say('gold at one end, violet at the other. those.'); return torn().map(e => ({ from: middle(e) })); },

@@ -57,7 +57,7 @@ export async function anything(text) {
   weigh(text.length, WRAPPED); const link = !/^\s*\{/.test(text) && text.match(/#level-([\w-]+)/); if (link) return { levels: await take(link[1]) };
   let o = null; try { o = JSON.parse(text); } catch { /* then it is a link, or nothing */ } return Array.isArray(o?.levels) && !o.save ? { levels: arrived(o) } : { save: await fromFile(text) };
 }
-const slot = s => s.split(':').slice(0, 2).join(); // 'mouse:cap:wool' → the head of the mouse
+const slot = s => s.split(':').slice(0, 2).join(':'); // 'mouse:cap:wool' → the head of the mouse
 const least = (a, b) => a == null ? b ?? null : b == null ? a : Math.min(a, b); // 0 is a number like any other
 // Shelves of the same dot. The same level twice (see key in js/save.js): what was reached in it counts from both, and the later name.
 // If somebody changed it on one machine only, both of them stay, the old one and the new one. A memory may come from anybody, and whatever it says about which level grew out of which, nobody's level is dropped because of that, nor because there are many. It also makes no difference who meets whom first. Only the order on the shelf does: whatever stood there stays where it is, and the others come after it.
