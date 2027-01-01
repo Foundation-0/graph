@@ -113,6 +113,12 @@ empty page of the book, and it says what is missing there. Most of that can be d
 say so: one, three, five and seven odd dots are as empty as eight. Whoever thinks so rings the bell. Then the reason is drawn, line by
 line, and that fills the page as well. So in the end every page holds either a net that somebody has drawn, or a reason why nobody can.
 
+Three pages bring something for the neck, six something for the head. Each of these things **is a small net one can wear**: the mouse's bow is
+tied in one line and ends where it began, the dog's collar has two dots and a line on it, and the ghost's has two dots and no line. The
+animal puts it on at once. In the album everybody can wear everything, and everybody has a wardrobe of its own. A full notebook brings its
+owner **a place at home**, where it lives whenever it does not come along. Touch it, and it comes along, and the place shows what it is:
+one stick falls out of the kennel, and the rest still hangs together.
+
 Those who live under the paper say hello for now.
 
 There is also a **page of the day**: one small puzzle, the same one for everybody, new at midnight. The hard part is
@@ -172,6 +178,7 @@ To look without playing everything first: press the key on the map (*every door 
 | `js/company/maths.js`, `field.js`, `worm.js` | their habits without any drawing, and how they move over a graph |
 | `js/company/<id>.js` | three rooms for each |
 | `js/company/tricks.js`, `along.js` | what each of them sees in any net (no state), and who sits on the speech line |
+| `js/company/clothes.js`, `fit.js` | who wears what and how it is earned (no DOM), and the clothes themselves: nets, pictures, and where they sit on whom |
 | `js/company/books.js`, `sheet.js` | the notebooks: nine pages each, with a net that will do or a reason (no DOM), and the blank page to fill them |
 | `js/luggage.js`, `suitcase.js` | the memory, packed for a journey: how it is folded and laid on top of another one, and the page where that is done |
 | `js/made.js`, `handover.js` | the shelf of one's own levels, the sheet where a drawing becomes one, and how links and files leave the page |

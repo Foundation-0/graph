@@ -80,7 +80,7 @@ export function fits(id, v, { N, E }) {
 
 // ── what is written down. 'mouse:o4' in the save, in the order it was found. A page nobody can fill is there once its bell has been rung
 const line = (id, p) => `${id}:${p}`;
-export const has = (id, p) => save.finds.includes(line(id, p)), found = id => BOOKS[id]?.pages.filter(p => has(id, p.id)).length ?? 0, full = id => !!BOOKS[id] && found(id) === BOOKS[id].pages.length;
+export const has = (id, p) => save.finds.includes(line(id, p)), found = (id, from = save) => BOOKS[id]?.pages.filter(p => from.finds.includes(line(id, p.id))).length ?? 0, full = id => !!BOOKS[id] && found(id) === BOOKS[id].pages.length;
 // What is new of it. Nobody writes down what can not be, whatever a clumsy picture looks like
 export const note = (id, pages) => pages.filter(p => !page(id, p).why && add('finds', line(id, p)));
 // "This can not be." True: then it is written down, with everything else that has the same reason. Otherwise there is a net that will do, and it says how large one of them is

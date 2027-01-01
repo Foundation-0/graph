@@ -13,6 +13,8 @@ import { FLOOR, GOODS, MORE, PAPERS, ROWS, THINGS, UNIT, WALL, WIDE, WING, box, 
 import { FRONT, FURNITURE, SEAT } from '../js/home/furniture.js';
 import { RULES, TROPHIES } from '../js/home/trophies.js';
 import { FLOORS, WALLS, paper } from '../js/home/papers.js';
+import { PLACES } from '../js/home/places.js';
+import { BOOKS } from '../js/company/books.js';
 import { home } from '../js/home/index.js';
 import { worlds } from '../js/worlds/index.js';
 import { start as sit } from '../js/two.js';
@@ -27,14 +29,14 @@ test('one thing from every world, and one after another for the points', () => {
   const L = P.sort((a, b) => a - b).filter(n => n <= 234); assert.equal(L.at(-1), 234, 'the paper map alone brings all of these'); for (let i = 1; i < L.length; i++) assert(L[i] - L[i - 1] <= 20, `a long way from ${L[i - 1]} to ${L[i]}`);
 });
 test('everything has a picture, few words and enough room', () => {
-  for (const x of THINGS) { const draw = (x.by.world ? TROPHIES : FURNITURE)[x.id]; assert.equal(typeof draw, 'function', x.id); for (const n of [0, 1, 2, 5, 99, 1234]) for (const a of [0, .4, 3, 1e9]) { draw(any, 1.5, { a, n }, { hour: 23.5, night: true }); FRONT[x.id]?.(any, 1.5, { a, n }); if (SEAT[x.id]) assert(SEAT[x.id](1.5, { a, n }).slice(0, 3).every(Number.isFinite)); } assert(x.w * UNIT < 320 && x.h * UNIT < (x.on === 'floor' ? 220 : WALL - 40), x.id); }
+  for (const x of THINGS) { const draw = (x.by.world ? TROPHIES : x.by.book ? PLACES : FURNITURE)[x.id]; assert.equal(typeof draw, 'function', x.id); for (const n of [0, 1, 2, 5, 99, 1234]) for (const a of [0, .4, 3, 1e9]) { draw(any, 1.5, { a, n }, { hour: 23.5, night: true }); FRONT[x.id]?.(any, 1.5, { a, n }); if (SEAT[x.id]) assert(SEAT[x.id](1.5, { a, n }).slice(0, 3).every(Number.isFinite)); } assert(x.w * UNIT < 320 && x.h * UNIT < (x.on === 'floor' ? 220 : WALL - 40), x.id); }
   for (const x of GOODS) { assert(x.name && x.say, x.id); assert.equal(x.name + x.say, (x.name + x.say).toLowerCase(), x.id); assert(!/[!'"]/.test(x.name + x.say), x.id); assert(x.say.length <= 62, `${x.id}: ${x.say.length}`); }
   for (const x of PAPERS) { const P = (x.kind === 'wall' ? WALLS : FLOORS)[x.id]; assert(P?.ground, x.id); P.draw(any, 0, 0, 400, 200, 1); } assert.equal(PAPERS.length, Object.keys(WALLS).length + Object.keys(FLOORS).length);
 });
 test('it comes with the points, wrapped, and once it is unwrapped it stays', () => {
   assert.deepEqual(parcels(tidy({})), []); assert.equal(next(tidy({})).id, 'cushion'); for (const n of [1, 2, 6, 40, 104, 150]) { const s = worth(n); assert.equal(all(s), n); assert.deepEqual(names(parcels(s)).sort(), names(GOODS.filter(x => x.by.points > 0 && x.by.points <= n)).sort(), `${n} points`); assert(next(s).by.points > n); }
   const s = worth(6), x = thing('stool'); assert(!seen(s, x)); unwrap(s, x); unwrap(s, x); assert.equal(s.seen.length, 1); assert(!parcels(s).includes(x)); s.done = {}; assert(seen(s, x), 'also when a room is measured again and the points are fewer'); assert(!earned(s, x));
-  const a = ACE(); assert.equal(parcels(a).length, GOODS.length - 2, 'everything but the bare wall and the boards'); for (const x of GOODS) unwrap(a, x); assert.deepEqual(parcels(a), []); assert.equal(next(a), null); assert.equal(wide(a), WIDE + WING); assert.equal(wide(tidy({})), WIDE);
+  const a = ACE(); assert.equal(parcels(a).length, GOODS.filter(x => !x.by.book).length - 2, 'everything but the bare wall and the boards'); a.finds = Object.entries(BOOKS).flatMap(([id, b]) => b.pages.map(p => `${id}:${p.id}`)); assert.equal(parcels(a).length, GOODS.length - 2, 'and with full notebooks the places, too'); for (const x of GOODS) unwrap(a, x); assert.deepEqual(parcels(a), []); assert.equal(next(a), null); assert.equal(wide(a), WIDE + WING); assert.equal(wide(tidy({})), WIDE);
 });
 test('the things of a world only come when all of it is swift', () => {
   const s = tidy({ v: 2, done: { hands: full.hands }, best: { hands: [...PAR.hands] } }), x = thing('hooks'); assert(parcels(s).includes(x)); assert.equal(names(parcels(s).filter(x => x.by.world)).join(), 'hooks'); s.best.hands[3]++; assert(!parcels(s).includes(x)); assert.equal(far(s, x), '14 of 15');
@@ -60,7 +62,7 @@ test('a home goes into the suitcase and comes out of it', async () => {
 test('walk, visits, trees, tangle: one line, one round, no loop, no crossing', () => {
   const L = RULES.CLAUS.slice(1).map((b, i) => [RULES.CLAUS[i], b].sort().join()); assert.equal(new Set(L).size, 8, 'the thread uses every line once'); assert.equal(L.length, 8); assert.deepEqual(G.degrees({ n: 5, edges: L.map(e => e.split(',').map(Number)) }).filter(d => d % 2).length, 2);
   assert.equal(new Set(RULES.CUBE.map(String)).size, 8); const T = RULES.TREE(); assert.equal(T.length, 14); for (let n = 1; n <= T.length; n++) assert(G.isTree({ n, edges: T.slice(1, n).map((p, i) => [i + 1, p[2]]) }), `${n} leaves`);
-  const net = { n: 8, edges: RULES.STRING }, at = P => P.map(([x, y]) => ({ x, y })), many = c => Array.isArray(c) ? c.length : c; assert(G.isomorphism(net, G.make.cube?.(3) ?? net)); assert.equal(many(G.crossings(net, at(RULES.NEAT))), 0); assert(many(G.crossings(net, at(RULES.KNOT))) > 4);
+  const net = { n: 8, edges: RULES.STRING }, at = P => P.map(([x, y]) => ({ x, y })), many = c => Array.isArray(c) ? c.length : c; assert(G.isomorphism(net, { n: 8, edges: G.pairs(8).filter(([a, b]) => [1, 2, 4].includes(a ^ b)) })); assert.equal(many(G.crossings(net, at(RULES.NEAT))), 0); assert(many(G.crossings(net, at(RULES.KNOT))) > 4);
 });
 test('sixes: whatever the two colours do, there is a triangle, and it is the one that is shown', () => { for (let n = 0; n < 3000; n++) { const { C, k, T } = RULES.mono(n); for (const [a, b] of [[0, 1], [1, 2], [0, 2]]) { const e = [T[a], T[b]].sort((p, q) => p - q).join(), i = RULES.ALL.findIndex(x => x.join() === e); assert.equal(C[i], k); } } });
 test('paint: five round one, never two alike side by side, and three colours would not do', () => { for (let n = 0; n < 20; n++) { const C = [0, 1, 2, 3, 4, 5].map(i => RULES.pane(n, i)); for (let i = 0; i < 5; i++) { assert.notEqual(C[i], C[(i + 1) % 5]); assert.notEqual(C[i], C[5]); } assert.equal(new Set(C).size, 4); } const wheel = { n: 6, edges: [0, 1, 2, 3, 4].flatMap(i => [[i, (i + 1) % 5], [i, 5]]) }; assert.equal(G.chromatic(wheel), 4); });

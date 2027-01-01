@@ -1,6 +1,6 @@
 // What the dot can be, wear, leave behind, walk on, sound like, and be followed by. Only names and prices here; the pictures are in js/wardrobe.js, and in js/closet.js for whatever one can put on.
 // by: how one comes to own it (see owns in js/score.js). {ink: n} falls out of the bottle once there is that much ink in the world.
-export const KINDS = { who: 'who walks', hat: 'on its head', nose: 'on its nose', hand: 'in its hand', trail: 'what is left behind', pen: 'what it is drawn with', paper: 'what the map is drawn on', voice: 'what it sounds like', pet: 'who comes along', wear: 'presents' };
+export const KINDS = { who: 'who walks', hat: 'on its head', nose: 'on its nose', hand: 'in its hand', trail: 'what is left behind', pen: 'what it is drawn with', paper: 'what the map is drawn on', voice: 'what it sounds like', neck: 'round its neck', cap: 'on its own head', pet: 'who comes along', wear: 'presents' };
 export const LOOKS = [
   { kind: 'who', id: 'dot', name: 'the dot', say: 'ink, eyes, legs. it is enough.', by: {} },
   { kind: 'who', id: 'square', name: 'the square', say: 'everyone keeps saying round. fine.', by: { ink: 200 } },
@@ -85,6 +85,27 @@ export const LOOKS = [
   { kind: 'pet', id: 'ghost', name: 'ghost', say: 'boo. sorry.', by: { ink: 1440 } },
   { kind: 'pet', id: 'dino', name: 'dino', say: 'nobody told it.', by: { ink: 2080 } },
   { kind: 'pet', id: 'kitten', name: 'kitten', say: 'it had its fish, its milk and its sun.', by: { sticker: 'culprits' } },
+  // for those who come along. Each of them is a small net (js/company/fit.js)
+  { kind: 'neck', id: 'none', name: 'nothing', say: 'it likes the breeze.', by: {} },
+  { kind: 'neck', id: 'scarf', name: 'a scarf', say: 'one stripe, two stripes, three. that is how far away its end is.', by: { of: 'duckling', pages: 3 } },
+  { kind: 'neck', id: 'garland', name: 'a garland', say: 'a twig with four leaves. no twig has fewer than two.', by: { of: 'caterpillar', pages: 3 } },
+  { kind: 'neck', id: 'bow', name: 'a bow', say: 'tied in one line. it ends where it began.', by: { of: 'mouse', pages: 3 } },
+  { kind: 'neck', id: 'wreath', name: 'a wreath', say: 'eight flowers, and the shortest way round is the ring.', by: { of: 'bee', pages: 3 } },
+  { kind: 'neck', id: 'collar', name: 'a collar', say: 'two dots and a line. some call it a bone.', by: { of: 'dog', pages: 3 } },
+  { kind: 'neck', id: 'pearls', name: 'pearls', say: 'eight of them, and each holds two hands.', by: { of: 'octopus', pages: 3 } },
+  { kind: 'neck', id: 'gap', name: 'two dots', say: 'and no line. the dog has the line.', by: { of: 'ghost', pages: 3 } },
+  { kind: 'neck', id: 'chain', name: 'a chain', say: 'lose a link in the middle, and there are two of them.', by: { of: 'dino', pages: 3 } },
+  { kind: 'neck', id: 'cloth', name: 'a checked cloth', say: 'two colours are enough for boxes like these.', by: { of: 'kitten', pages: 3 } },
+  { kind: 'cap', id: 'none', name: 'nothing', say: 'its own ears are fine.', by: {} },
+  { kind: 'cap', id: 'shell', name: 'half an egg', say: 'its first step was out of here. it counts the others from there.', by: { of: 'duckling', pages: 6 } },
+  { kind: 'cap', id: 'ends', name: 'a twig', say: 'two ends, and a leaf on each. it can not do with less.', by: { of: 'caterpillar', pages: 6 } },
+  { kind: 'cap', id: 'wool', name: 'a woolly hat', say: 'one thread, all the way up. so it has two ends.', by: { of: 'mouse', pages: 6 } },
+  { kind: 'cap', id: 'comb', name: 'a honeycomb', say: 'six corners. nothing is shorter than once round the rim.', by: { of: 'bee', pages: 6 } },
+  { kind: 'cap', id: 'twigs', name: 'antlers', say: 'ten sticks, and no ring anywhere.', by: { of: 'dog', pages: 6 } },
+  { kind: 'cap', id: 'captain', name: 'a captain’s cap', say: 'one in the middle looks after all the others.', by: { of: 'octopus', pages: 6 } },
+  { kind: 'cap', id: 'nohat', name: 'no hat', say: 'everything except a hat. it fits.', by: { of: 'ghost', pages: 6 } },
+  { kind: 'cap', id: 'helmet', name: 'a helmet', say: 'for the day when the one in the middle goes missing.', by: { of: 'dino', pages: 6 } },
+  { kind: 'cap', id: 'patches', name: 'a patched cap', say: 'each patch touches the other three. so it takes four colours.', by: { of: 'kitten', pages: 6 } },
 ];
 export const STEPS = LOOKS.map(l => l.by.ink).filter(Boolean).sort((a, b) => a - b); // where the bottle tips over
 export const key = l => `${l.kind}:${l.id}`;

@@ -17,8 +17,12 @@ import { FRONT, FURNITURE, SEAT } from './furniture.js';
 import { TROPHIES } from './trophies.js';
 import { paper } from './papers.js';
 import { badge } from './badge.js';
+import { INFRONT, PLACES, REST } from './places.js';
+import { PETS } from '../pets.js';
+import { CREW } from '../company/index.js';
+import { found } from '../company/books.js';
 
-const $ = id => document.getElementById(id), ART = { ...FURNITURE, ...TROPHIES }, R = 34, NEVER = -1e9, BY = { __proto__: null, ...Object.fromEntries(THINGS.map(x => [x.id, x])) }, key = x => (x.kind ? x.kind + '-' : '') + x.id;
+const $ = id => document.getElementById(id), ART = { ...FURNITURE, ...TROPHIES, ...PLACES }, OVER = { ...FRONT, ...INFRONT }, called = id => CREW.find(a => a.id === id).name, R = 34, NEVER = -1e9, BY = { __proto__: null, ...Object.fromEntries(THINGS.map(x => [x.id, x])) }, key = x => (x.kind ? x.kind + '-' : '') + x.id;
 const make = (tag, cls, str) => { const e = document.createElement(tag); if (cls) e.className = cls; if (str !== undefined) e.textContent = str; return e; };
 // What it sounds like. n: how often it was touched.
 const SONGS = [[0, 2, 4, 2, 0], [4, 4, 3, 2, 1, 0], [0, 4, 3, 4, 7], [7, 5, 4, 2, 4], [0, 1, 2, 4, 2, 1], [4, 2, 0, 2, 4, 4, 4]], tune = (L, gap = .2, vol = .22) => L.forEach((i, k) => sound.note(i, vol, k * gap, .5));
@@ -54,10 +58,10 @@ export const home = {
   },
   // What lies on the shelf: parcels, what one has, and what is not here yet, as a shadow.
   stock() {
-    const wrapped = new Set(parcels(save)), there = x => !!save.home.at[x.id], mine = GOODS.filter(x => seen(save, x) && x.kind !== 'more'), n = next(save), hearts = THINGS.filter(x => x.by.world && !seen(save, x) && !wrapped.has(x) && worlds[x.by.world]?.rooms && (isDeep(x.by.world) ? save.fell : isOpen(x.by.world))), focus = document.activeElement?.dataset?.key;
-    const list = [...wrapped, ...mine.filter(x => !x.kind && !there(x)), ...mine.filter(x => !x.kind && there(x)), ...mine.filter(x => x.kind), ...(n ? [n] : []), ...hearts.sort((a, b) => parseInt(far(save, b)) - parseInt(far(save, a)))]; this.goods = new Map(list.map(x => [key(x), x]));
+    const wrapped = new Set(parcels(save)), books = THINGS.filter(x => x.by.book && !seen(save, x) && !wrapped.has(x) && found(x.by.book)), there = x => !!save.home.at[x.id], mine = GOODS.filter(x => seen(save, x) && x.kind !== 'more'), n = next(save), hearts = THINGS.filter(x => x.by.world && !seen(save, x) && !wrapped.has(x) && worlds[x.by.world]?.rooms && (isDeep(x.by.world) ? save.fell : isOpen(x.by.world))), focus = document.activeElement?.dataset?.key;
+    const list = [...wrapped, ...mine.filter(x => !x.kind && !there(x)), ...mine.filter(x => !x.kind && there(x)), ...mine.filter(x => x.kind), ...(n ? [n] : []), ...books.sort((a, b) => parseInt(far(save, b)) - parseInt(far(save, a))), ...hearts.sort((a, b) => parseInt(far(save, b)) - parseInt(far(save, a)))]; this.goods = new Map(list.map(x => [key(x), x]));
     this.bar.replaceChildren(...list.map(x => {
-      const b = make('button', 'it'), c = make('canvas'), have = seen(save, x), on = have && (x.kind ? save.home[x.kind] === x.id : there(x)), name = x.name; c.width = c.height = 144; b.dataset.key = key(x); b.append(c); if (wrapped.has(x)) { b.classList.add('new'); this.parcel(c.getContext('2d'), x); b.setAttribute('aria-label', 'a parcel. open it'); } else { this.thumb(c.getContext('2d'), x); if (have) { b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', x.kind ? `${name}, ${x.kind}` : `${name}, ${on ? 'in the room' : 'on the shelf'}`); } else { b.classList.add('not'); b.append(make('small', '', x.by.world ? far(save, x).replace(' of ', '/') : x.by.points)); b.setAttribute('aria-label', x.by.world ? `not here yet. for whoever knows ${worlds[x.by.world].name} by heart: ${far(save, x)} points` : `not here yet. it comes at ${x.by.points} points`); } }
+      const b = make('button', 'it'), c = make('canvas'), have = seen(save, x), on = have && (x.kind ? save.home[x.kind] === x.id : there(x)), name = x.name; c.width = c.height = 144; b.dataset.key = key(x); b.append(c); if (wrapped.has(x)) { b.classList.add('new'); this.parcel(c.getContext('2d'), x); b.setAttribute('aria-label', 'a parcel. open it'); } else { this.thumb(c.getContext('2d'), x); if (have) { b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', x.kind ? `${name}, ${x.kind}` : `${name}, ${on ? 'in the room' : 'on the shelf'}`); } else { b.classList.add('not'); b.append(make('small', '', x.by.points ?? far(save, x).replace(' of ', '/'))); b.setAttribute('aria-label', x.by.book ? `not here yet. for a full notebook of the ${called(x.by.book)}: ${far(save, x)} pages` : x.by.world ? `not here yet. for whoever knows ${worlds[x.by.world].name} by heart: ${far(save, x)} points` : `not here yet. it comes at ${x.by.points} points`); } }
       b.onclick = () => { if (this.dragged || g.veil) return; sound.unlock(); this.pick(x); }; return b;
     })); if (focus) this.bar.querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
     const s = all(save); this.sum.textContent = `${s} ${s === 1 ? 'point' : 'points'}${n ? `. more at ${n.by.points}` : ''}`;
@@ -68,10 +72,12 @@ export const home = {
     const k = 118 / Math.max(x.w, x.h, 1.6); c.translate(72, x.on === 'floor' ? 72 + x.h * k / 2 : x.on === 'wall' ? 72 : 72 - x.h * k / 2); c.scale(k, k); if (x.id === 'swing') { c.translate(0, -1.5); } this.art(c, x, 1.2, { a: 1e9, n: this.q[x.id]?.n ?? 0 }); c.restore();
   },
   parcel(c, x) { const C = [['#ff4f9a', '#ffd400'], ['#00b8a9', '#fffdf6'], ['#ffd400', '#ff5136'], ['#7a45e0', '#a5f0c5'], ['#ff9326', '#fffdf6']][(x.name.length + x.id.length) % 5]; c.save(); c.translate(72, 76); c.lineJoin = c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 7; const Q = new Path2D(); Q.roundRect(-46, -30, 92, 78, 9); c.fillStyle = C[0]; c.fill(Q); c.fillStyle = C[1]; c.fillRect(-11, -30, 22, 78); c.fillRect(-46, 0, 92, 17); c.stroke(Q); for (const s of [-1, 1]) { const B = new Path2D(`M0-31C${s * 8}-66 ${s * 44}-62 ${s * 38}-42C${s * 34}-31 ${s * 12}-30 0-31Z`); c.fill(B); c.stroke(B); } c.restore(); },
-  art(c, x, t, q) { const o = { hour: this.hour, night: this.air?.night, wall: paper('wall', save.home.wall).ground, floor: paper('floor', save.home.floor).ground }; c.save(); ART[x.id](c, t, q, o); c.restore(); if (!this.front) { c.save(); FRONT[x.id]?.(c, t, q, o); c.restore(); } },
+  art(c, x, t, q, lives) { const o = { hour: this.hour, night: this.air?.night, wall: paper('wall', save.home.wall).ground, floor: paper('floor', save.home.floor).ground }; c.save(); ART[x.id](c, t, q, o); c.restore(); if (lives) this.lodger(c, x, t, q); if (!this.front) { c.save(); OVER[x.id]?.(c, t, q, o); c.restore(); } },
+  // Whoever lives there, if it does not come along today
+  lodger(c, x, t, q) { const id = x.by.book; if (!id || save.look.pet === id) return; const [a, b, r, naps] = REST[x.id], up = q.a < 1 ? Math.abs(Math.sin(q.a * TAU)) * .3 * (1 - q.a) : 0; c.save(); c.translate(a, b - r - up); try { PETS[id](c, r, t, { mood: q.a < 4 ? 'happy' : naps || this.air?.night ? 'sleep' : 'calm' }); } catch { /* shy */ } c.restore(); },
   pick(x) {
     this.still = 0; if (!seen(save, x)) {
-      if (!parcels(save).includes(x)) { sound.no(); return this.tell(x.by.world ? `for whoever knows ${worlds[x.by.world].name} by heart. ${far(save, x)} points so far.` : `it comes at ${x.by.points} points.`); }
+      if (!parcels(save).includes(x)) { sound.no(); return this.tell(x.by.book ? `for a full notebook of the ${called(x.by.book)}. ${far(save, x)} pages so far.` : x.by.world ? `for whoever knows ${worlds[x.by.world].name} by heart. ${far(save, x)} points so far.` : `it comes at ${x.by.points} points.`); }
       unwrap(save, x); sound.sticker(); this.tell(`${x.name}. ${x.say}`); if (x.kind === 'more') { g.tween(this, { W: wide(save) }, 1.6, ease.inOut, () => { this.cam = Math.max(this.cam, this.W - this.vw / 2); this.look(); }); } else if (x.kind) save.home[x.kind] = x.id; else this.place(x); keep(); return this.stock();
     }
     if (x.kind) { save.home[x.kind] = x.id; sound.pop(3); this.tell(`${x.name}. ${x.say}`); } else if (save.home.at[x.id]) { delete save.home.at[x.id]; if (this.me.on === x.id) this.off(); sound.sweep(700, 260, .14, .2); this.tell(`${x.name} is back on the shelf.`); } else { this.place(x); sound.pop(1); this.tell(`${x.name}. ${x.say}`); } keep(); this.stock();
@@ -105,9 +111,11 @@ export const home = {
   },
   // It was touched: it does what it does, and the dot comes to see.
   use(x, quiet) {
-    const Q = this.q[x.id] ??= { t: NEVER, n: 0 }; Q.t = g.t; Q.n++; if (!quiet) { (VOICE[x.id] ?? (n => sound.pop(n % 6)))(Q.n); this.tell(x.say); }
+    const Q = this.q[x.id] ??= { t: NEVER, n: 0 }; Q.t = g.t; Q.n++; if (!quiet) { (VOICE[x.id] ?? (n => sound.pop(n % 6)))(Q.n); this.tell(x.by.book ? `${this.swap(x.by.book)} ${x.say}` : x.say); }
     if (this.me.on !== x.id) this.visit(x);
   },
+  // It gets up and comes along, or it lies down again. Whoever came along until now goes to its own place, if it has one
+  swap(id) { const home = save.look.pet === id; save.look.pet = home ? null : id; wear(); keep(); return home ? `the ${called(id)} stays here.` : `the ${called(id)} comes along.`; },
   visit(x, look) { // look: it only comes to see, and sits down another time
     const [px, py] = save.home.at[x.id], w = x.w * UNIT / 2; if (SEAT[x.id] && !look) return this.go(px, x.on === 'top' ? 60 : Math.min(FLOOR - 12, py + 8), () => { if (save.home.at[x.id]) this.me.on = x.id; }); if (x.flat) return this.go(px, py - x.h * UNIT * .4); const s = this.me.x < px ? -1 : 1, X = px + s * (w + R + 6); this.go(X < R || X > this.W - R ? px - s * (w + R + 6) : X, x.on === 'floor' ? py + 2 : 40, () => { this.me.face = this.me.x < px ? 1 : -1; this.me.glad = 1.4; });
   },
@@ -147,7 +155,7 @@ export const home = {
   ring(c, b, t) { c.strokeStyle = INK; c.lineWidth = 5; c.setLineDash([12, 12]); c.lineDashOffset = -t * 30; const Q = new Path2D(); Q.roundRect(b.l - 6, b.t - 6, b.r - b.l + 12, b.b - b.t + 12, 22); c.stroke(Q); c.setLineDash([]); },
   thing(c, x, t, me, bare, at = save.home.at[x.id], k = 1) {
     const q = this.state(x), l = g.t - (this.landed[x.id] ?? NEVER), s = l < .45 ? Math.sin(l / .45 * TAU) * .12 * (1 - l / .45) : 0, D = me?.x1 === x; if (x.on === 'floor' && !x.flat && !bare) { c.fillStyle = 'rgba(21, 17, 13, .16)'; c.beginPath(); c.ellipse(at[0], at[1] - 2, x.w * UNIT * .5, 13, 0, 0, TAU); c.fill(); }
-    c.save(); c.translate(at[0], at[1]); c.scale(UNIT * k * (1 + s), UNIT * k * (1 - s)); this.front = D; try { this.art(c, x, t, q); if (D) { c.save(); c.scale(1 / UNIT, 1 / UNIT); c.translate(-at[0], -at[1]); this.dot(c, t, me); c.restore(); c.save(); FRONT[x.id]?.(c, t, q); c.restore(); } } finally { this.front = false; } c.restore();
+    c.save(); c.translate(at[0], at[1]); c.scale(UNIT * k * (1 + s), UNIT * k * (1 - s)); this.front = D; try { this.art(c, x, t, q, true); if (D) { c.save(); c.scale(1 / UNIT, 1 / UNIT); c.translate(-at[0], -at[1]); this.dot(c, t, me); c.restore(); c.save(); OVER[x.id]?.(c, t, q); c.restore(); } } finally { this.front = false; } c.restore();
   },
   dot(c, t, me) {
     const M = this.me, walking = !!M.to; if (!me.x1) { c.fillStyle = 'rgba(21, 17, 13, .16)'; c.beginPath(); c.ellipse(M.x, M.y, R * .95, 8, 0, 0, TAU); c.fill(); } hero(c, me.x, me.y, R, t, { walking, step: M.step, face: M.face, mood: walking ? 'happy' : me.mood, look: this.carry?.P ? this.into(this.carry.P) : g.pointer ? this.into(g.pointer) : null, gifts: g.gifts, hop: Math.sin(clamp(M.hop / .5) * Math.PI) * 46, rot: me.a });

@@ -8,6 +8,9 @@ import { ATLAS, LINKS, worlds } from './worlds/index.js';
 import { PAPERS, TRAIL, WHO } from './wardrobe.js';
 import { accessories } from './closet.js';
 import { PETS } from './pets.js';
+import { CAPS, NECKS } from './company/fit.js';
+import { worn } from './company/clothes.js';
+import { save } from './save.js';
 import { ASH, BLOOD, BONE, BRASS, COAL, LAPIS, LIME, ROSE, SMOKE, SOOT, VERDIGRIS, VIOLET, burst, gaze, gouge, hatch, relief, teeth } from './deep/cut.js';
 import { ODD } from './deep/odd.js';
 import { DEEP } from './deep/index.js';
@@ -267,11 +270,15 @@ const VOICE = {
     const S = [[-38, -16, 15, LIL, 0], [0, -26, 15, SKY, 1], [38, -16, 15, GRN, 0], [-21, 18, 18, PINK, 1], [21, 18, 18, YEL, 0]]; S.forEach(([x, y, r, col, k], i) => { const o = Math.max(0, Math.sin(t * 2.2 + k * 1.4 + i * .3)); shape(c, `M${x - r * .9} ${y + r * .5}L${x - r * 1.1} ${y + r * 2.3}H${x + r * 1.1}L${x + r * .9} ${y + r * .5}Z`, i < 3 ? RED : BLUE, 3.4, 0); shape(c, `M${x - r * .6} ${y + r * .8}L${x} ${y + r * 1.4}L${x + r * .6} ${y + r * .8}Z`, PAPER, 2.6, 0); disc(c, x, y - o * 2, r, col, 3.6); for (const s of [-1, 1]) lash(c, x + s * r * .38, y - r * .1 - o * 2, r * .22, INK, 2.8); c.fillStyle = INK; c.beginPath(); c.ellipse(x, y + r * .42 - o * 2, r * .2 + o * 2, r * .1 + o * r * .28, 0, 0, TAU); c.fill(); }); for (let i = 0; i < 3; i++) { const f = loop(t + i * .8, 2.4); c.save(); c.globalAlpha *= bump(f); note(c, -30 + i * 30 + Math.sin(f * 7) * 4, -40 - f * 20, .72); c.restore(); }
   },
 };
+// A companion in it: the one that is with the dot, or the one it was made for. Until somebody has it, only the thing itself
+function clad(c, l, t) { const pet = PETS[save.look.pet] ? save.look.pet : l.by?.of ?? 'duckling'; PETS[pet](c, 46, t, { mood: Math.sin(t * .7) > .3 ? 'happy' : 'calm', wear: { ...worn(pet), [l.kind]: l.id } }); }
+const ALONE = { cap: (c, l, t) => at(c, 0, 26, 50, 0, () => CAPS[l.id]?.(c, t, .9)), neck: (c, l, t) => at(c, 0, -22, 42, 0, () => NECKS[l.id]?.(c, t, .9)) };
 const PICTURE = {
   who(c, l, t) { hero(c, 0, -14, 34, t, { walking: true, step: t * 7, mood: Math.sin(t * .7) > .4 ? 'happy' : 'calm', gifts: wearing(l.id) }); },
   hat(c, l, t) { dressed(c, l, t, 0, 8, 36); },
   nose(c, l, t) { dressed(c, l, t, 0, -10, 34); },
   hand(c, l, t) { dressed(c, l, t, -25, 6, 35); },
+  cap(c, l, t) { clad(c, l, t); }, neck(c, l, t) { clad(c, l, t); },
   trail(c, l, t) { // round and round a small hill
     const T = TRAIL[l.id], v = 1.15, gap = 13, L = 262, at = s => { const a = s / L * TAU; return [Math.cos(a) * 47, 14 + Math.sin(a) * 30]; }, s = t * v * 48 + L, k1 = Math.floor(s / gap), n = 17; c.strokeStyle = '#15110d1c'; c.lineWidth = 15; c.beginPath(); c.ellipse(0, 14, 47, 30, 0, 0, TAU); c.stroke(); const M = [], me = at(s), dir = Math.sin(s / L * TAU) > 0 ? -1 : 1; for (let k = k1 - n; k <= k1; k++) { const [x, y] = at(k * gap); M.push([x, y, k, clamp((s / gap - k) / n)]); }
     if (T) for (const [x, y, k, age] of M) { c.save(); T(c, x, y, 13, { k, age, t, dir: Math.sin(k * gap / L * TAU) > 0 ? -1 : 1, dark: false }); c.restore(); } hero(c, me[0], me[1] - 24, 15.5, t, { walking: true, step: s * .16, face: dir, mood: T ? 'happy' : 'calm' });
@@ -292,5 +299,5 @@ const SHEET = 'M-54-50L50-54L54 34L34 54L-52 50Z';
 function unlit(c, l) { const p = PAPERS[l.id] ?? PAPERS.plain, S = path(SHEET); c.save(); c.clip(S); c.fillStyle = p.ground; c.fillRect(-80, -80, 160, 160); c.save(); c.scale(.42, .42); p.back?.(c, { x: -132, y: -132, w: 264, h: 264 }, 0); c.restore(); c.globalCompositeOperation = 'multiply'; c.fillStyle = p.dark ? '#8a7f74' : '#4b4238'; c.fillRect(-80, -80, 160, 160); c.restore(); line(c, S, 4, '#2a241e'); c.fillStyle = '#6d6256'; c.fill(path('M54 34L34 54L32 33Z')); line(c, 'M54 34L34 54L32 33Z', 3, '#2a241e'); }
 export const look = (...a) => plainly(() => show(...a));
 function show(ctx, l, t = 0, { have = true, ink = INK } = {}) {
-  const P = PICTURE[l.kind]; if (!P) return; ctx.save(); if (have) P(ctx, l, t); else if (l.kind === 'paper') shade(ctx, `paper:${l.id}`, '', c => unlit(c, l)); else { ctx.globalAlpha *= .8; shade(ctx, `${l.kind}:${l.id}:${!!worlds[l.id]?.[l.kind === 'pet' ? 'pet' : 'gift']}`, ink, c => P(c, l, 1.6)); } ctx.restore();
+  const P = PICTURE[l.kind]; if (!P) return; ctx.save(); if (have) P(ctx, l, t); else if (l.kind === 'paper') shade(ctx, `paper:${l.id}`, '', c => unlit(c, l)); else { ctx.globalAlpha *= .8; shade(ctx, `${l.kind}:${l.id}:${!!worlds[l.id]?.[l.kind === 'pet' ? 'pet' : 'gift']}`, ink, c => (ALONE[l.kind] ?? P)(c, l, 1.6)); } ctx.restore();
 }

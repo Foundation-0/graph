@@ -15,7 +15,9 @@ import { ink, onInk, tell } from './feats.js';
 import { ATLAS, worlds } from './worlds/index.js';
 import { DEEP } from './deep/index.js';
 import { BEDS, known as sprung } from './garden/index.js';
-import { friends } from './company/index.js';
+import { CREW, friends, isFriend } from './company/index.js';
+import { put, worn } from './company/clothes.js';
+import { NUMBER } from './garden/stars-maths.js';
 import { BOOKS, found as leaves, full } from './company/books.js';
 import { PAPERS, TRAIL } from './wardrobe.js';
 import { INSTEAD, covered } from './closet.js';
@@ -62,17 +64,18 @@ function flask(c, t, sea, f, { rot = 0, look, mood, cork = true } = {}) {
 const spill = (c, sea) => { for (const p of sea.drops) { c.fillStyle = PAPER; c.beginPath(); c.arc(p.x, p.y, p.r + 3, 0, TAU); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill(); } };
 
 // ── putting things on
-const ZOOM = { who: 1.5, hat: 1.3, nose: 1.7, hand: 1.2, trail: 1.24, pen: 1.16, paper: 1.14, voice: 1.24, pet: 1.3, wear: 1.3 }, show = (c, l, t, o) => { c.save(); c.scale(ZOOM[l.kind], ZOOM[l.kind]); c.translate(0, { who: 6, wear: 6, hat: 14, nose: 10, hand: 14, trail: -2 }[l.kind] ?? 0); try { art.look?.(c, l, t, o); } catch { /* still wet */ } c.restore(); }; // as large as a small card allows
-const ASK = { who: 'be it now?', pet: 'take it along now?', hat: 'put it on now?', nose: 'look through it now?', hand: 'carry it now?', trail: 'leave it behind now?', pen: 'draw with it now?', paper: 'walk on it now?', voice: 'sound like it now?' }, DONE = { who: 'that is you, then.', pet: 'it was coming anyway.', hat: 'it fits.', nose: 'so that is what it looks like.', hand: 'do not let go.', trail: 'mind the floor.', pen: 'mind your sleeves.', paper: 'the map has changed its shirt.', voice: 'la.' };
+const SLOTS = ['cap', 'neck'], called = id => CREW.find(a => a.id === id).name, ZOOM = { neck: 1.3, cap: 1.3, who: 1.5, hat: 1.3, nose: 1.7, hand: 1.2, trail: 1.24, pen: 1.16, paper: 1.14, voice: 1.24, pet: 1.3, wear: 1.3 }, show = (c, l, t, o) => { c.save(); c.scale(ZOOM[l.kind], ZOOM[l.kind]); c.translate(0, { who: 6, wear: 6, hat: 14, nose: 10, hand: 14, trail: -2 }[l.kind] ?? 0); try { art.look?.(c, l, t, o); } catch { /* still wet */ } c.restore(); }; // as large as a small card allows
+const ASK = { neck: 'put it on now?', cap: 'put it on now?', who: 'be it now?', pet: 'take it along now?', hat: 'put it on now?', nose: 'look through it now?', hand: 'carry it now?', trail: 'leave it behind now?', pen: 'draw with it now?', paper: 'walk on it now?', voice: 'sound like it now?' }, DONE = { neck: 'just the right length.', cap: 'it can still see.', who: 'that is you, then.', pet: 'it was coming anyway.', hat: 'it fits.', nose: 'so that is what it looks like.', hand: 'do not let go.', trail: 'mind the floor.', pen: 'mind your sleeves.', paper: 'the map has changed its shirt.', voice: 'la.' };
 const TUNE = [[5, 0], [6, .17], [8, .34], [7, .68], [6, .85], [5, 1.02], [3, 1.36], [5, 1.7]]; // a dot went for a walk. it came back.
 let sung = -9;
 function sing(id) { const was = sound.voice; sound.voice = id; for (const [i, at] of TUNE) sound.note(i, .32, at + .05, .6); sound.voice = was; sung = performance.now() / 1000; }
 const changed = () => { keep(); wear(); tell('look'); };
-function equip(l) { save.look[l.kind] = l.kind === 'pet' && l.id === 'none' ? null : l.id; if (l.kind === 'voice') sing(l.id); else sound.pop(3); changed(); if (l.kind === 'paper') map.repaper(); }
+const whose = l => isFriend(save.look.pet) ? save.look.pet : l.by.of; // whoever comes along puts it on. If nobody does, then the one that has earned it
+function equip(l) { if (SLOTS.includes(l.kind)) { put(whose(l), l.kind, l.id); sound.pop(3); return changed(); } save.look[l.kind] = l.kind === 'pet' && l.id === 'none' ? null : l.id; if (l.kind === 'voice') sing(l.id); else sound.pop(3); changed(); if (l.kind === 'paper') map.repaper(); }
 
 // ── unwrapping
 const spaced = s => { const w = s.replaceAll(' ', '  '), L = fitSpell(w, g.full.w * .84, g.full.h * .2, 130); return L.h === L.size ? w : s; }; // on one line "a board" must not go aboard
-const ORDER = ['pet', 'who', 'hat', 'nose', 'hand', 'voice', 'trail', 'pen', 'paper'], GROUND = { pet: '#7ed9ff', who: '#ff4f9a', hat: '#86d63f', nose: '#ffd400', hand: '#ff5136', trail: '#00b8a9', pen: '#7ed9ff', paper: '#ff9326', voice: '#b79cff' }, fresh = new Set(); // fresh: things that still carry a label saying so
+const ORDER = ['pet', 'cap', 'neck', 'who', 'hat', 'nose', 'hand', 'voice', 'trail', 'pen', 'paper'], GROUND = { neck: '#ffd400', cap: '#00b8a9', pet: '#7ed9ff', who: '#ff4f9a', hat: '#86d63f', nose: '#ffd400', hand: '#ff5136', trail: '#00b8a9', pen: '#7ed9ff', paper: '#ff9326', voice: '#b79cff' }, fresh = new Set(); // fresh: things that still carry a label saying so
 let run = null; // {list, l, gone}: what is being unwrapped
 function best3(U) { // the dearest first, and not three of a kind if it can be helped
   const cost = l => l.by.ink ?? 5000, L = [...U].sort((a, b) => cost(b) - cost(a)), out = []; for (const twice of [0, 1]) for (const l of L) if (out.length < 3 && !out.includes(l) && (twice || !out.some(o => o.kind === l.kind))) out.push(l); return out.sort((a, b) => cost(a) - cost(b));
@@ -176,9 +179,10 @@ function turn(id, move = true) {
   body.className = `body ${id}`; body.replaceChildren(); PAGE[id](body); if (move) { sound.whoosh(.16); sound.tick(); A.tale.hidden = true; page.scrollTop = Math.min(page.scrollTop, body.offsetTop - nav.offsetHeight); }
 }
 // Something happened while we were looking (all presents left at home, say).
-function refresh() { if (!A) return; const n = ink(); if (n === A.n) return; A.n = n; const f = document.activeElement?.dataset?.key, y = A.page.scrollTop; A.shown = n; head(); A.sea.slosh(.5); turn(tab, false); A.page.scrollTop = y; f && A.body.querySelector(`[data-key="${f}"]`)?.focus({ preventScroll: true }); }
+function refresh() { if (!A) return; const n = ink(); if (n === A.n) return; A.n = n; const f = document.activeElement?.dataset?.key, y = A.page.scrollTop; A.shown = n; head(); A.sea.slosh(.5); again(f, y); }
+function again(f = document.activeElement?.dataset?.key, y = A?.page.scrollTop) { if (!A) return; turn(tab, false); A.page.scrollTop = y; f && A.body.querySelector(`[data-key="${f}"]`)?.focus({ preventScroll: true }); }
 
-const wayTo = l => { const { by } = l, S = by.sticker && STICKERS.find(s => s.id === by.sticker); return by.ink ? `falls out of the bottle at ${by.ink}. ${by.ink - A.n} to go.` : S ? S.secret ? 'a secret. one of the stickers is humming about it.' : S.how : by.world ? DEEP.some(d => d.id === by.world) && !save.fell ? 'a secret. it is not up here.' : `finish “${worlds[by.world]?.name ?? by.world}”, and it is yours.` : 'a secret. it is a long way down.'; };
+const wayTo = l => { const { by } = l, S = by.sticker && STICKERS.find(s => s.id === by.sticker); return by.ink ? `falls out of the bottle at ${by.ink}. ${by.ink - A.n} to go.` : S ? S.secret ? 'a secret. one of the stickers is humming about it.' : S.how : by.of ? `comes with ${NUMBER[by.pages]} pages in the notebook of the ${called(by.of)}. ${leaves(by.of)} so far.` : by.world ? DEEP.some(d => d.id === by.world) && !save.fell ? 'a secret. it is not up here.' : `finish “${worlds[by.world]?.name ?? by.world}”, and it is yours.` : 'a secret. it is a long way down.'; };
 // The sticker that is a name one has to type. Whoever has no keys can whisper it.
 const touched = e => e.pointerType === 'touch' || matchMedia('(pointer: coarse)').matches;
 function whisper(x, draw) {
@@ -192,17 +196,18 @@ const PAGE = {
     const n = A.n, all = [], rack = (kind, title, L, multi) => {
       all.push(...L); const s = make('section'), h = make('h2', '', title), box = make('div', 'rack'), have = L.filter(l => l.have).length; h.append(make('small', '', ` ${have} of ${L.length}`)); s.append(h, box); racks.append(s); box.setAttribute('role', 'group'); box.setAttribute('aria-label', title);
       for (const l of L) {
-        const b = make('button', l.have ? 'have' : 'not'), name = make('span', '', l.have || l.show ? l.name : l.by?.ink ?? '?'), k = `${kind}:${l.id}`; b.dataset.key = k; if (l.by?.ink && !l.have) name.innerHTML = DROP + l.by.ink; const it = pic(b, 172, l.draw ?? ((c, t) => show(c, l, t, { have: l.have, ink: A?.ink })), { idle: !l.have }); b.append(name); if (fresh.has(k)) { b.classList.add('new'); b.append(make('i', '', 'new')); }
-        const on = () => l.have && (multi ? !save.look.off.includes(l.id) && !covered(l.id, save.look) : (save.look[kind] ?? 'none') === l.id); l.b = b; l.lit = () => { if (l.have) b.setAttribute('aria-pressed', on()); }; l.lit(); b.setAttribute('aria-label', l.have ? `${l.name}. ${l.say}` : `something you do not have. ${l.way}`);
+        const b = make('button', l.have ? 'have' : 'not'), name = make('span', '', l.have || l.show ? l.name : l.by?.of ? `${Math.min(leaves(l.by.of), l.by.pages)} of ${l.by.pages}` : l.by?.ink ?? '?'), k = `${kind}:${l.id}`; b.dataset.key = k; if (l.by?.ink && !l.have) name.innerHTML = DROP + l.by.ink; const it = pic(b, 172, l.draw ?? ((c, t) => show(c, l, t, { have: l.have, ink: A?.ink })), { idle: !l.have }); b.append(name); if (fresh.has(k)) { b.classList.add('new'); b.append(make('i', '', 'new')); }
+        const on = () => l.have && (multi ? !save.look.off.includes(l.id) && !covered(l.id, save.look) : ((SLOTS.includes(kind) ? worn(save.look.pet)[kind] : save.look[kind]) ?? 'none') === l.id); l.b = b; l.lit = () => { if (l.have) b.setAttribute('aria-pressed', on()); }; l.lit(); b.setAttribute('aria-label', l.have ? `${l.name}. ${l.say}` : `something you do not have. ${l.way}`);
         b.onclick = () => {
           fresh.delete(k); b.classList.remove('new'); b.querySelector('i')?.remove(); if (!l.have) { sound.no(); b.classList.remove('shy'); void b.offsetWidth; b.classList.add('shy'); return speak('', l.way, it.draw); }
-          if (multi) { const { look } = save, was = on(); look.off = look.off.filter(x => x !== l.id); if (was) look.off.push(l.id); else if (covered(l.id, look)) look[INSTEAD[l.id]] = 'none'; sound[was ? 'snip' : 'pop'](4); changed(); } else equip(l); for (const o of all) o.lit(); A?.react?.(kind); it.eager = true; setTimeout(() => { it.eager = false; }, 900); speak(l.name, multi ? on() ? 'back on.' : 'left at home.' : l.say, it.draw, 3.2);
+          if (multi) { const { look } = save, was = on(); look.off = look.off.filter(x => x !== l.id); if (was) look.off.push(l.id); else if (covered(l.id, look)) look[INSTEAD[l.id]] = 'none'; sound[was ? 'snip' : 'pop'](4); changed(); } else { equip(l); if (kind === 'pet') setTimeout(again); /* another one, and another wardrobe */ } for (const o of all) o.lit(); A?.react?.(kind); it.eager = true; setTimeout(() => { it.eager = false; }, 900); speak(l.name, multi ? on() ? 'back on.' : 'left at home.' : l.say, it.draw, 3.2);
         }; box.append(b);
       }
     };
     for (const kind of ['who', 'hat', 'nose', 'hand', 'trail', 'pen', 'voice', 'paper']) rack(kind, KINDS[kind], LOOKS.filter(l => l.kind === kind).map(l => { const have = mine(l, n); return { ...l, have, way: have ? '' : wayTo(l) }; }));
     rack('wear', KINDS.wear, ATLAS.filter(a => worlds[a.id]?.gift).map(a => ({ kind: 'wear', id: a.id, name: a.name, show: true, have: finished(a.id), say: `a present from “${a.name}”.`, way: `a present. finish “${a.name}”, and it is yours.` })), true);
     rack('pet', KINDS.pet, [{ kind: 'pet', id: 'none', name: 'nobody', have: true, say: 'just you, then.', draw(c, t) { const P = blob(0, 6, 44, { seed: 4, n: 26 }); c.setLineDash([9, 11]); c.lineDashOffset = -t * 6; c.strokeStyle = '#15110d66'; c.lineWidth = 4; c.lineCap = 'round'; c.stroke(P); c.setLineDash([]); } }, ...LOOKS.filter(l => l.kind === 'pet').map(l => { const have = mine(l, n); return { ...l, have, way: have ? '' : wayTo(l) }; }), ...(save.fell ? DEEP : []).map(a => ({ kind: 'pet', id: a.id, name: a.name, have: finished(a.id) && !!worlds[a.id]?.pet, say: `it followed you home from “${a.name}”.`, way: `somebody lives in “${a.name}”. finish it, and see who follows.` }))]);
+    const pet = save.look.pet; if (isFriend(pet)) for (const kind of SLOTS) rack(kind, `${kind === 'cap' ? 'on the head of' : 'round the neck of'} the ${called(pet)}`, LOOKS.filter(l => l.kind === kind).map(l => { const have = mine(l, n); return { ...l, have, way: have ? '' : wayTo(l) }; }));
   },
   // Pages with places for stickers.
   stickers(body) {
