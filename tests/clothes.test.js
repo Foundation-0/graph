@@ -68,3 +68,9 @@ test('a full notebook is a parcel at home, and its owner lives in it until it is
     save.look.pet = 'dog'; wear(); home.use(x, true); assert.equal(save.look.pet, 'dog', 'when nobody touches it, it only plays');
   } finally { PETS.mouse = was; }
 });
+test('on the shelf a started notebook says how far it is, and one nobody has opened says nothing', async () => {
+  const shelf = () => { const L = [], was = home.bar; home.bar = { replaceChildren: (...B) => L.push(...B), querySelector() {}, classList: { toggle() {}, remove() {} } }; try { home.stock(); } finally { home.bar = was; } return [...home.goods.values()]; };
+  const made = [], doc = globalThis.document, el = () => { const e = { dataset: {}, classList: { add() {} }, attrs: {}, kids: [], append(...K) { e.kids.push(...K); }, setAttribute(k, v) { e.attrs[k] = v; }, getContext: () => any, textContent: '' }; made.push(e); return e; }; fresh({ finds: [...pages('bee', 2), ...pages('mouse', 9)] }); g.go(home); await run(.3);
+  globalThis.document = new Proxy(doc, { get: (d, k) => k === 'createElement' ? el : d[k] }); let L; try { L = shelf(); } finally { globalThis.document = doc; } assert.deepEqual(L.filter(x => x.by.book).map(x => x.by.book).sort(), ['bee', 'mouse']);
+  const b = made.find(e => e.dataset.key === 'hive'); assert.equal(b.kids.at(-1).textContent, '2/9'); assert.equal(b.attrs['aria-label'], 'not here yet. for a full notebook of the bee: 2 of 9 pages'); assert.equal(made.find(e => e.dataset.key === 'cheese').attrs['aria-label'], 'a parcel. open it'); for (const e of made) assert(!/undefined/.test(`${e.textContent}${e.attrs['aria-label'] ?? ''}`), e.dataset.key);
+});

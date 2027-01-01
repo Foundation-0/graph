@@ -57,7 +57,7 @@ export const sheet = {
     this.gift(got); if (full(this.id)) return this.done(); if (so) g.say(so.so);
   },
   // Three pages, or six: something to wear. It has put it on already, unless it was wearing something there
-  gift(got) { for (const l of got) { const S = g.stage, { id } = this; g.after(2.6, () => { if (g.scene !== this || this.id !== id || g.stage !== S || this.busy) return; sound.sticker(); g.party(); g.say(`${NUMBER[l.by.pages]} pages. for the ${this.name}: ${l.name}. ${l.say}`); along.bubble(l.name); }); } },
+  gift(got) { for (const [i, l] of got.entries()) { const S = g.stage, { id } = this; g.after(2.6 + i * 4, () => { if (g.scene !== this || this.id !== id || g.stage !== S || this.busy) return; sound.sticker(); g.party(); g.say(`${NUMBER[l.by.pages]} pages. for the ${this.name}: ${l.name}. ${l.say}`); along.bubble(l.name); }); } },
   done() { sound.win(); g.party(); g.say(`every page is filled: with a net, or with a reason. there is a parcel for the ${this.name} at home.`); },
 
   // ── "this can not be"

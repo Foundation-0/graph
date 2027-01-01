@@ -27,7 +27,7 @@ export const along = {
   // Only what stays for a moment: a line that is there and gone again is not worth the ink
   write() {
     if (this.away || g.t < next && next - g.t < 1) return; next = g.t + .25; const N = net(g.stage), L = fits(may, view(), N), now = L.join(); if (now !== saw) { saw = now; return; } const before = found(may), news = note(may, L); if (!news.length) return;
-    const first = save.finds.length === news.length, P = news.map(p => page(may, p)), got = gain(may, before); this.bubble(first ? 'it writes that down' : P.map(p => p.n ?? 'oh!').join(', ')); $('heard').textContent = `in its notebook: ${P.map(p => p.what).join(' ')}`; sound.pluck(7, .5); sound.pluck(11, .4); if (this.wrote) this.wrote(P, got); else for (const l of got) { const on = g.scene, S = g.stage; g.after(1.5, () => { if (g.scene === on && g.stage === S && may) { this.bubble(`for it: ${l.name}`); $('heard').textContent = `${l.name}. ${l.say}`; sound.sticker(); } }); }
+    const first = save.finds.length === news.length, P = news.map(p => page(may, p)), got = gain(may, before); this.bubble(first ? 'it writes that down' : P.map(p => p.n ?? 'oh!').join(', ')); $('heard').textContent = `in its notebook: ${P.map(p => p.what).join(' ')}`; sound.pluck(7, .5); sound.pluck(11, .4); if (this.wrote) this.wrote(P, got); else for (const [i, l] of got.entries()) { const on = g.scene, S = g.stage; g.after(1.5 + i * 2.7, () => { if (g.scene === on && g.stage === S && may) { this.bubble(`for it: ${l.name}`); $('heard').textContent = `${l.name}. ${l.say}`; sound.sticker(); } }); }
   },
   touch(p) { const n = g.stage?.hitNode(p); if (n && n !== last) { last = n; if (on && FROM.includes(may) && !g.stage.walker) { since = g.t; } } },
   draw(c, t) {
